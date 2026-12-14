@@ -12,6 +12,7 @@ dist
 dist-ssr
 dist-a02
 dist-foundation
+art-source/**/*.blend1
 *.local
 
 # Editor directories and files

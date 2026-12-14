@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "status": "study",
+  "variants": {
+    "full": {
+      "path": "/foundation/lab/lab-full.glb",
+      "bytes": 977808,
+      "sha256": "0efb2447be84595525b1b95ebe6383f2fb7616d20dd02cd6d6b50e8ad857e81a",
+      "objectIds": [
+        "arch_pier_-1",
+        "arch_pier_1",
+        "carved_arch",
+        "carved_fragment",
+        "carved_relief_0",
+        "carved_relief_1",
+        "carved_relief_2",
+        "carved_relief_3",
+        "carved_relief_4",
+        "crystal_0",
+        "crystal_1",
+        "crystal_2",
+        "crystal_cluster",
+        "inclusion_0",
+        "inclusion_1",
+        "inclusion_2",
+        "organic_rig",
+        "organic_segment",
+        "organic_skin",
+        "rock_cluster",
+        "rock_fracture",
+        "rock_main",
+        "segment_0",
+        "segment_1",
+        "segment_2"
+      ],
+      "meshes": 17,
+      "skins": 1,
+      "textureBytes": 445331,
+      "extensions": [],
+      "materialSlots": [
+        "carved_stone",
+        "crystal",
+        "organic",
+        "stone"
+      ],
+      "alphaModes": [
+        "OPAQUE",
+        "OPAQUE",
+        "OPAQUE",
+        "OPAQUE"
+      ]
+    },
+    "low": {
+      "path": "/foundation/lab/lab-low.glb",
+      "bytes": 817224,
+      "sha256": "1b6ed565bdcbe5d1f7df8172e38c072f786a7ea84ebdbb00cc17650b239dd3a1",
+      "objectIds": [
+        "arch_pier_-1",
+        "arch_pier_1",
+        "carved_arch",
+        "carved_fragment",
+        "carved_relief_0",
+        "carved_relief_1",
+        "carved_relief_2",
+        "carved_relief_3",
+        "carved_relief_4",
+        "crystal_0",
+        "crystal_1",
+        "crystal_2",
+        "crystal_cluster",
+        "inclusion_0",
+        "inclusion_1",
+        "inclusion_2",
+        "organic_rig",
+        "organic_segment",
+        "organic_skin",
+        "rock_cluster",
+        "rock_fracture",
+        "rock_main",
+        "segment_0",
+        "segment_1",
+        "segment_2"
+      ],
+      "meshes": 17,
+      "skins": 1,
+      "textureBytes": 445331,
+      "extensions": [],
+      "materialSlots": [
+        "carved_stone",
+        "crystal",
+        "organic",
+        "stone"
+      ],
+      "alphaModes": [
+        "OPAQUE",
+        "OPAQUE",
+        "OPAQUE",
+        "OPAQUE"
+      ]
+    },
+    "draco": {
+      "path": "/foundation/lab/lab-draco.glb",
+      "bytes": 583612,
+      "sha256": "a008301acaf076c81e0666ed725016cc5edf145864e2510ab50ef4d875e4f127",
+      "objectIds": [
+        "arch_pier_-1",
+        "arch_pier_1",
+        "carved_arch",
+        "carved_fragment",
+        "carved_relief_0",
+        "carved_relief_1",
+        "carved_relief_2",
+        "carved_relief_3",
+        "carved_relief_4",
+        "crystal_0",
+        "crystal_1",
+        "crystal_2",
+        "crystal_cluster",
+        "inclusion_0",
+        "inclusion_1",
+        "inclusion_2",
+        "organic_rig",
+        "organic_segment",
+        "organic_skin",
+        "rock_cluster",
+        "rock_fracture",
+        "rock_main",
+        "segment_0",
+        "segment_1",
+        "segment_2"
+      ],
+      "meshes": 17,
+      "skins": 1,
+      "textureBytes": 445331,
+      "extensions": [
+        "KHR_draco_mesh_compression"
+      ],
+      "materialSlots": [
+        "carved_stone",
+        "crystal",
+        "organic",
+        "stone"
+      ],
+      "alphaModes": [
+        "OPAQUE",
+        "OPAQUE",
+        "OPAQUE",
+        "OPAQUE"
+      ]
+    }
+  },
+  "decoders": [
+    {
+      "path": "/foundation/decoders/draco/draco_wasm_wrapper.js",
+      "bytes": 58456,
+      "sha256": "8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6"
+    },
+    {
+      "path": "/foundation/decoders/draco/draco_decoder.wasm",
+      "bytes": 192420,
+      "sha256": "a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac"
+    },
+    {
+      "path": "/foundation/decoders/draco/LICENSE",
+      "bytes": 13898,
+      "sha256": "d3709b0fb4b8a94bbb1d02b8a2e484f258b0d9c5c5a01f940391f3fe662cd1a4"
+    }
+  ]
+}

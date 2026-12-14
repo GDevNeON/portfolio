@@ -1,4 +1,5 @@
 import type { SceneId } from '../config/types'
+import type { MaterialVariant } from '../lab/materialVariants'
 
 export type Quality = 'full' | 'low'
 export type CameraPose = { position: [number, number, number]; target: [number, number, number] }
@@ -16,4 +17,12 @@ export type RuntimeSnapshot = {
   completedItems: number
   totalItems: number
   error: string | null
+  specimen: 'tracer' | 'lab'
+  materialVariant: MaterialVariant
+  inspectionTarget: string
+  inspectionDistance: 'near' | 'far'
+  inspectionLight: 'lit' | 'shaded'
+  assetCodec: 'baseline' | 'draco'
+  orbiting: boolean
+  labStats: { meshes: number; triangles: number; skins: number; mappedMaterials: number; roots: readonly string[] } | null
 }

@@ -1,7 +1,7 @@
 """Author the Phase 1 laboratory in a disposable Blender background process.
 
 Usage: blender --background --factory-startup --python tools/foundation/build_lab.py
-Requires Blender 4.5 with its bundled glTF exporter. This is a labelled study,
+Uses Blender's bundled glTF exporter (executed with Blender 5.3.0). This is a labelled study,
 not a reconstruction or approval of any source artwork. No source JPG is used.
 """
 import json
@@ -168,6 +168,7 @@ def organic(parent, mat, low):
     rig = bpy.data.objects.new("organic_rig", armature)
     bpy.context.collection.objects.link(rig)
     rig.parent = parent
+    obj.parent = rig
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
     bpy.context.view_layer.objects.active = rig
@@ -219,7 +220,7 @@ def inspect_import(file):
     missing = [name for name in ROOT_NAMES if name not in bpy.data.objects]
     if missing:
         raise RuntimeError("Round-trip lost roots: " + str(missing))
-    meshes = [obj for obj in bpy.data.objects if obj.type == "MESH"]
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
     if not meshes or not all(obj.data.uv_layers for obj in meshes):
         raise RuntimeError("Round-trip missing mesh/UV")
     if not any(obj.type == "ARMATURE" for obj in bpy.data.objects):

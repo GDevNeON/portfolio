@@ -2,7 +2,8 @@
 .foundationRoot * { box-sizing: border-box; }
 .foundationRoot header, .foundationRoot nav { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
 .foundationRoot a { color: var(--accent); display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; text-underline-offset: .2em; }
-.foundationRoot button, .foundationRoot input { min-height: 48px; font: inherit; accent-color: var(--accent); }
+.foundationRoot button, .foundationRoot input, .foundationRoot select { min-height: 48px; font: inherit; accent-color: var(--accent); max-width: 100%; }
+.foundationRoot pre { overflow: auto; max-width: 100%; font-size: .875rem; }
 .foundationRoot button { background: var(--quiet); color: var(--ink); border: 0; padding: 8px 16px; cursor: pointer; }
 .foundationRoot button:hover, .foundationRoot button:active { background: var(--accent); color: var(--paper); }
 .foundationRoot :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
