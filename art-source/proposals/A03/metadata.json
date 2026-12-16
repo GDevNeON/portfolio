@@ -1,0 +1,160 @@
+{
+  "featureDifference": {
+    "bbox": {
+      "x": 0.059722222222222225,
+      "y": 0.49506172839506174,
+      "width": 0.5611111111111111,
+      "height": 0.23333333333333334
+    },
+    "changedPixelRatio": 0.04907750342935528,
+    "changedPixels": 57244,
+    "threshold": "max(abs(RGB on - RGB off)) > 8/255"
+  },
+  "sceneId": "A03",
+  "sourceHash": "577488d5b0484a2bbefd906d84531591cba41e61114d3f3c1574b8046c7b1d9f",
+  "tool": "Blender 5.3.1",
+  "method": "Art-directed 3D relief and sculpted volumes; vertex pigments with directional baked colors and procedural dry brush. No source texture.",
+  "settings": {
+    "engine": "Cycles CPU",
+    "samples": 4,
+    "seed": 3291,
+    "sampleSeed": 117,
+    "colorManagement": "Standard sRGB",
+    "units": "m",
+    "lighting": "Hand-directed pigment ramps; no physical GI",
+    "up": "Z",
+    "localOcclusionRadius": 0.35,
+    "source": "art-source/proposals/A03/A03.blend",
+    "generator": "art-source/proposals/A03/scene.py",
+    "library": "art-source/proposals/A01/atelier.py"
+  },
+  "generatedAt": "2026-12-14T15:49:30+00:00",
+  "camera": {
+    "wide": {
+      "target": [
+        8,
+        0,
+        4.637761332074541
+      ],
+      "width": 16,
+      "yaw": 0,
+      "tilt": 14.0,
+      "size": [
+        1600,
+        900
+      ],
+      "position": [
+        8.0,
+        -35.900943756103516,
+        13.588871955871582
+      ],
+      "projection": "orthographic"
+    },
+    "side": {
+      "target": [
+        8.05,
+        0.55,
+        4.376957294988804
+      ],
+      "width": 11.8,
+      "yaw": -23,
+      "tilt": 12.8,
+      "size": [
+        1440,
+        810
+      ],
+      "position": [
+        22.147785186767578,
+        -32.66230010986328,
+        12.574251174926758
+      ],
+      "projection": "orthographic"
+    },
+    "addition": {
+      "target": [
+        6.59,
+        0.42,
+        4.594880388641399
+      ],
+      "width": 11.7,
+      "yaw": 10,
+      "tilt": 16.1,
+      "size": [
+        1440,
+        810
+      ],
+      "position": [
+        0.4170112609863281,
+        -34.58876419067383,
+        14.855524063110352
+      ],
+      "projection": "orthographic"
+    }
+  },
+  "feature": "Flowering spur breaking out from the western lip of the gorge.",
+  "images": {
+    "wide": {
+      "path": "/foundation/review/proposals/A03/wide.png",
+      "width": 1600,
+      "height": 900,
+      "bytes": 2248119,
+      "sha256": "f64eae340a9d7aa493304ba15a2da7131509b52265e14ad8f04a1cfd3eb6b74a",
+      "luma": {
+        "stdDev": 60.357,
+        "p05_p50_p95": [
+          41.473,
+          132.231,
+          242.667
+        ]
+      }
+    },
+    "side": {
+      "path": "/foundation/review/proposals/A03/side.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1889219,
+      "sha256": "22efd35f7cce2264d34d2db4cb15f4111a00f71e745eb57def70e5b347e7efeb",
+      "luma": {
+        "stdDev": 55.111,
+        "p05_p50_p95": [
+          41.772,
+          142.534,
+          231.188
+        ]
+      }
+    },
+    "addition-on": {
+      "path": "/foundation/review/proposals/A03/addition-on.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1853124,
+      "sha256": "9c221ff4c2d9c9266604745cfa56d6b563de2e1c4cb8687f6c6f36c5f6aed113",
+      "luma": {
+        "stdDev": 51.57,
+        "p05_p50_p95": [
+          48.035,
+          151.332,
+          230.26
+        ]
+      }
+    },
+    "addition-off": {
+      "path": "/foundation/review/proposals/A03/addition-off.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1830154,
+      "sha256": "f946b012df6e7356f238f5c9fc062a6f1d6735f553832c7e5f3f751ef42b2931",
+      "luma": {
+        "stdDev": 48.926,
+        "p05_p50_p95": [
+          53.833,
+          154.584,
+          230.26
+        ]
+      }
+    }
+  },
+  "status": "proposed",
+  "approval": "pending",
+  "runtime": "pending Phase 2"
+}
