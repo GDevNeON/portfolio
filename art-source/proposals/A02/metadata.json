@@ -1,0 +1,160 @@
+{
+  "featureDifference": {
+    "bbox": {
+      "x": 0.19791666666666666,
+      "y": 0.19753086419753085,
+      "width": 0.21458333333333332,
+      "height": 0.674074074074074
+    },
+    "changedPixelRatio": 0.02165980795610425,
+    "changedPixels": 25264,
+    "threshold": "max(abs(RGB on - RGB off)) > 8/255"
+  },
+  "sceneId": "A02",
+  "sourceHash": "f4ddf31e4df79b8d0853bf0d95ddc823323b135fe9abae1dbe9d56718fcdb327",
+  "tool": "Blender 5.3.1",
+  "method": "Art-directed 3D relief and sculpted volumes; vertex pigments with directional baked colors and procedural dry brush. No source texture.",
+  "settings": {
+    "engine": "Cycles CPU",
+    "samples": 4,
+    "seed": 2211,
+    "sampleSeed": 117,
+    "colorManagement": "Standard sRGB",
+    "units": "m",
+    "lighting": "Hand-directed pigment ramps; no physical GI",
+    "up": "Z",
+    "localOcclusionRadius": 0.41,
+    "source": "art-source/proposals/A02/A02.blend",
+    "generator": "art-source/proposals/A02/scene.py",
+    "library": "art-source/proposals/A01/atelier.py"
+  },
+  "generatedAt": "2026-12-14T15:51:41+00:00",
+  "camera": {
+    "wide": {
+      "target": [
+        8,
+        0,
+        4.556093066046013
+      ],
+      "width": 16,
+      "yaw": 0,
+      "tilt": 9.0,
+      "size": [
+        1600,
+        900
+      ],
+      "position": [
+        8.0,
+        -36.54446792602539,
+        10.344167709350586
+      ],
+      "projection": "orthographic"
+    },
+    "side": {
+      "target": [
+        8.9,
+        3.6,
+        3.864413265783122
+      ],
+      "width": 12.8,
+      "yaw": -14,
+      "tilt": 8,
+      "size": [
+        1440,
+        810
+      ],
+      "position": [
+        17.76399803161621,
+        -31.951555252075195,
+        9.013818740844727
+      ],
+      "projection": "orthographic"
+    },
+    "addition": {
+      "target": [
+        8.63,
+        0.72,
+        2.9436078828461025
+      ],
+      "width": 10.2,
+      "yaw": 6,
+      "tilt": 8,
+      "size": [
+        1440,
+        810
+      ],
+      "position": [
+        4.80008602142334,
+        -35.719200134277344,
+        8.093012809753418
+      ],
+      "projection": "orthographic"
+    }
+  },
+  "feature": "Low selenite fans rising out of the left salt bank.",
+  "images": {
+    "wide": {
+      "path": "/foundation/review/proposals/A02/wide.png",
+      "width": 1600,
+      "height": 900,
+      "bytes": 2100438,
+      "sha256": "423dea6bd575407474c318c516682caae7aebb957147b66fd8e645ee9b12b2f2",
+      "luma": {
+        "stdDev": 64.643,
+        "p05_p50_p95": [
+          30.814,
+          75.715,
+          232.634
+        ]
+      }
+    },
+    "side": {
+      "path": "/foundation/review/proposals/A02/side.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1743054,
+      "sha256": "cda4ea53352ed3b84e94e904f314a28b396b864adc230b2c7cec48fa44e24e21",
+      "luma": {
+        "stdDev": 66.924,
+        "p05_p50_p95": [
+          29.328,
+          101.97,
+          232.41
+        ]
+      }
+    },
+    "addition-on": {
+      "path": "/foundation/review/proposals/A02/addition-on.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1875745,
+      "sha256": "d9650ffda49c250266a068f9ccb11f96dc56b4df1b8eca76a389bb3834fe72e7",
+      "luma": {
+        "stdDev": 59.774,
+        "p05_p50_p95": [
+          48.542,
+          121.419,
+          235.392
+        ]
+      }
+    },
+    "addition-off": {
+      "path": "/foundation/review/proposals/A02/addition-off.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1868491,
+      "sha256": "e53ef2137530b7367db386b692fbdfb3e2fd9aacb13cf85a8f3dd688bf78e002",
+      "luma": {
+        "stdDev": 59.492,
+        "p05_p50_p95": [
+          48.542,
+          121.176,
+          234.761
+        ]
+      }
+    }
+  },
+  "status": "proposed",
+  "approval": "pending",
+  "runtime": "pending Phase 2"
+}
