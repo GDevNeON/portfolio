@@ -1,0 +1,160 @@
+{
+  "featureDifference": {
+    "bbox": {
+      "x": 0.7694444444444445,
+      "y": 0.3074074074074074,
+      "width": 0.10416666666666667,
+      "height": 0.2518518518518518
+    },
+    "changedPixelRatio": 0.015330932784636488,
+    "changedPixels": 17882,
+    "threshold": "max(abs(RGB on - RGB off)) > 8/255"
+  },
+  "sceneId": "A05",
+  "sourceHash": "0373ce91f1bd47d0465573a4771a46dcd5d9a34d2d0d62324fd9c7ec45eeb96f",
+  "tool": "Blender 5.3.1",
+  "method": "Art-directed 3D relief and sculpted volumes; vertex pigments with directional baked colors and procedural dry brush. No source texture.",
+  "settings": {
+    "engine": "Cycles CPU",
+    "samples": 4,
+    "seed": 5312,
+    "sampleSeed": 117,
+    "colorManagement": "Standard sRGB",
+    "units": "m",
+    "lighting": "Hand-directed pigment ramps; no physical GI",
+    "up": "Z",
+    "localOcclusionRadius": 0.33,
+    "source": "art-source/proposals/A05/A05.blend",
+    "generator": "art-source/proposals/A05/scene.py",
+    "library": "art-source/proposals/A01/atelier.py"
+  },
+  "generatedAt": "2026-12-14T15:56:47+00:00",
+  "camera": {
+    "wide": {
+      "target": [
+        10,
+        0,
+        4.315563100514416
+      ],
+      "width": 20,
+      "yaw": 0,
+      "tilt": 10.0,
+      "size": [
+        1920,
+        816
+      ],
+      "position": [
+        10.0,
+        -36.43788528442383,
+        10.740545272827148
+      ],
+      "projection": "orthographic"
+    },
+    "side": {
+      "target": [
+        9.42,
+        0.1,
+        4.328393200800142
+      ],
+      "width": 16.34,
+      "yaw": 18,
+      "tilt": 6.58,
+      "size": [
+        1440,
+        810
+      ],
+      "position": [
+        -1.9383134841918945,
+        -34.857295989990234,
+        8.5682373046875
+      ],
+      "projection": "orthographic"
+    },
+    "addition": {
+      "target": [
+        13.04,
+        1,
+        4.738337820818541
+      ],
+      "width": 11.52,
+      "yaw": -3,
+      "tilt": 9.2,
+      "size": [
+        1440,
+        810
+      ],
+      "position": [
+        14.951520919799805,
+        -35.4739875793457,
+        10.653942108154297
+      ],
+      "projection": "orthographic"
+    }
+  },
+  "feature": "Mossy floating outcrop isolated beyond the right tail tip.",
+  "images": {
+    "wide": {
+      "path": "/foundation/review/proposals/A05/wide.png",
+      "width": 1920,
+      "height": 816,
+      "bytes": 2231297,
+      "sha256": "73d2afb09567a342af5652d34455764747209d9da663dacddcbf0b23e20ead34",
+      "luma": {
+        "stdDev": 59.928,
+        "p05_p50_p95": [
+          39.872,
+          158.53,
+          237.15
+        ]
+      }
+    },
+    "side": {
+      "path": "/foundation/review/proposals/A05/side.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1632615,
+      "sha256": "8ed4874f810f994c7726de9bb4517199a6cba159ce9963c806551b15f8fff5b3",
+      "luma": {
+        "stdDev": 55.384,
+        "p05_p50_p95": [
+          43.084,
+          139.9,
+          238.35
+        ]
+      }
+    },
+    "addition-on": {
+      "path": "/foundation/review/proposals/A05/addition-on.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1527632,
+      "sha256": "72674c56aa68bba7e077ce3ea3c6882cc2b3dfb9acd4f42fa5dd51dc33142053",
+      "luma": {
+        "stdDev": 49.51,
+        "p05_p50_p95": [
+          64.791,
+          167.328,
+          238.35
+        ]
+      }
+    },
+    "addition-off": {
+      "path": "/foundation/review/proposals/A05/addition-off.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1507888,
+      "sha256": "e85778ebda0e8db2953d90d5690875c54d4090417f709f9436de74ea9c9b117b",
+      "luma": {
+        "stdDev": 49.472,
+        "p05_p50_p95": [
+          66.004,
+          168.023,
+          239.358
+        ]
+      }
+    }
+  },
+  "status": "proposed",
+  "approval": "pending",
+  "runtime": "pending Phase 2"
+}
