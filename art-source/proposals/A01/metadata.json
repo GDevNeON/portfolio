@@ -1,0 +1,160 @@
+{
+  "featureDifference": {
+    "bbox": {
+      "x": 0.4701388888888889,
+      "y": 0.3493827160493827,
+      "width": 0.4305555555555556,
+      "height": 0.3345679012345679
+    },
+    "changedPixelRatio": 0.019955418381344306,
+    "changedPixels": 23276,
+    "threshold": "max(abs(RGB on - RGB off)) > 8/255"
+  },
+  "sceneId": "A01",
+  "sourceHash": "90a674b1fe09c69cbb61380ec76120ab87a2ea0cb6f0b7b8115cd49904bcd29b",
+  "tool": "Blender 5.3.1",
+  "method": "Art-directed 3D relief and sculpted volumes; vertex pigments with directional baked colors and procedural dry brush. No source texture.",
+  "settings": {
+    "engine": "Cycles CPU",
+    "samples": 4,
+    "seed": 1471,
+    "sampleSeed": 117,
+    "colorManagement": "Standard sRGB",
+    "units": "m",
+    "lighting": "Hand-directed pigment ramps; no physical GI",
+    "up": "Z",
+    "localOcclusionRadius": 0.47,
+    "source": "art-source/proposals/A01/A01.blend",
+    "generator": "art-source/proposals/A01/scene.py",
+    "library": "art-source/proposals/A01/atelier.py"
+  },
+  "generatedAt": "2026-12-14T15:41:27+00:00",
+  "camera": {
+    "wide": {
+      "target": [
+        10,
+        0,
+        4.380107924737067
+      ],
+      "width": 20,
+      "yaw": 0,
+      "tilt": 14.0,
+      "size": [
+        1920,
+        816
+      ],
+      "position": [
+        10.0,
+        -35.900943756103516,
+        13.331218719482422
+      ],
+      "projection": "orthographic"
+    },
+    "side": {
+      "target": [
+        13,
+        3.9,
+        3.0985446248436928
+      ],
+      "width": 15.6,
+      "yaw": 23,
+      "tilt": 17,
+      "size": [
+        1440,
+        810
+      ],
+      "position": [
+        -0.8253469467163086,
+        -28.67047691345215,
+        13.916297912597656
+      ],
+      "projection": "orthographic"
+    },
+    "addition": {
+      "target": [
+        13.0,
+        4.3,
+        2.102179566172009
+      ],
+      "width": 9.86,
+      "yaw": 17,
+      "tilt": 11,
+      "size": [
+        1440,
+        810
+      ],
+      "position": [
+        2.3809995651245117,
+        -30.433185577392578,
+        9.16211223602295
+      ],
+      "projection": "orthographic"
+    }
+  },
+  "feature": "Grass-covered return arch linking the castle bank to the bridge.",
+  "images": {
+    "wide": {
+      "path": "/foundation/review/proposals/A01/wide.png",
+      "width": 1920,
+      "height": 816,
+      "bytes": 2575380,
+      "sha256": "86928677f5c4a37e9c90ef7d6b5b5f45fda800ab947b9588506e89b8fda5c159",
+      "luma": {
+        "stdDev": 57.61,
+        "p05_p50_p95": [
+          48.673,
+          121.032,
+          238.757
+        ]
+      }
+    },
+    "side": {
+      "path": "/foundation/review/proposals/A01/side.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1940121,
+      "sha256": "cfc03698b578d2dd275940f88d83371fa85cc1a8b1da6dd18a137b239ec52289",
+      "luma": {
+        "stdDev": 59.897,
+        "p05_p50_p95": [
+          50.145,
+          143.051,
+          245.199
+        ]
+      }
+    },
+    "addition-on": {
+      "path": "/foundation/review/proposals/A01/addition-on.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1845196,
+      "sha256": "2af0b0e4393689e3dc33f5f3d82d8577bd6f87f51fb68a11c933ad006cabb02b",
+      "luma": {
+        "stdDev": 57.027,
+        "p05_p50_p95": [
+          50.015,
+          147.873,
+          241.34
+        ]
+      }
+    },
+    "addition-off": {
+      "path": "/foundation/review/proposals/A01/addition-off.png",
+      "width": 1440,
+      "height": 810,
+      "bytes": 1833105,
+      "sha256": "2e84775e189a009a70f7e9289c7e44ae03e9fd36f56a192348bb13b0df17731e",
+      "luma": {
+        "stdDev": 56.861,
+        "p05_p50_p95": [
+          50.001,
+          148.464,
+          241.337
+        ]
+      }
+    }
+  },
+  "status": "proposed",
+  "approval": "pending",
+  "runtime": "pending Phase 2"
+}
