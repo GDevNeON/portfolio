@@ -1,31 +1,6 @@
 /* The preview owns this body; do not reset the main or contact entry. */
 body:has(> #foundation-root > .foundationRoot) { margin: 0; }
 
-.foundationRoot {
-  --muted: #5c5142;
-  --stroke: #77664f;
-  --response: 160ms cubic-bezier(.22, 1, .36, 1);
-  min-height: 100svh;
-  color-scheme: light;
-  caret-color: var(--accent);
-  font-synthesis: none;
-}
-
-.foundationRoot[data-theme="dark"] {
-  --paper: #24211d;
-  --quiet: #342d25;
-  --accent: #e4bb77;
-  --ink: #f2e7d4;
-  --muted: #c4b49d;
-  --stroke: #9d896c;
-  color-scheme: dark;
-}
-
-.foundationRoot[data-still="true"] { --response: 0s; }
-@media (prefers-reduced-motion: reduce) {
-  .foundationRoot { --response: 0s; }
-}
-
 .foundationRoot :is(h1, h2, h3, strong, b) { font-weight: 600; }
 .foundationRoot :is(nav, .viewControls, .viewControls label) { min-width: 0; max-width: 100%; }
 .foundationRoot :is(nav, header) { row-gap: 8px; }

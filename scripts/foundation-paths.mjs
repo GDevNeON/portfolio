@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 export const appRoot = fileURLToPath(new URL('../', import.meta.url))
+// New runs belong to the active batch. Historical receipts remain immutable.
+export const evidenceBatch = '01-06'
 
 // Keep sources and receipts in the same planning checkout. Never silently
 // create an empty sibling if a developer opens the app on its own.

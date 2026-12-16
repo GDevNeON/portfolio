@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
-import { appRoot, evidenceRoot } from './foundation-paths.mjs'
+import { appRoot, evidenceBatch, evidenceRoot } from './foundation-paths.mjs'
 import { gitIdentity, sourceIdentity } from './foundation-evidence.mjs'
 
 const commands = {
@@ -15,9 +15,9 @@ const commands = {
   review: ['node_modules/vitest/vitest.mjs', 'run', 'tests/foundation/review', '--pool=threads', '--maxWorkers=1'],
   motion: ['node_modules/vitest/vitest.mjs', 'run', 'tests/a02/motion.test.ts', '--pool=threads', '--maxWorkers=1', '--environment=node'],
   lint: ['node_modules/eslint/bin/eslint.js', 'src/foundation', 'tests/foundation', 'scripts/foundation-public.ts', 'vite.config.ts', 'vite.a02.config.ts'],
-  main: ['node_modules/vite/bin/vite.js', 'build'],
+  main: ['run', 'build'],
   a02: ['node_modules/vite/bin/vite.js', 'build', '--config', 'vite.a02.config.ts'],
-  foundation: ['node_modules/vite/bin/vite.js', 'build', '--config', 'vite.foundation.config.ts'],
+  foundation: ['run', 'build:foundation'],
 }
 
 const emit = (file, data) => writeFile(file, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
@@ -52,6 +52,15 @@ async function verifyDistribution(mode) {
     assert.ok(output.has(key), `Missing public file: ${key}`)
     assert.equal(await digest(output.get(key)), await digest(original), `Changed public file: ${key}`)
   }
+  const auditedBundles = []
+  for (const [name, filename] of output) {
+    if (!/\.(?:m?js|html)$/.test(name) || assets.has(name)) continue
+    const contents = await readFile(filename, 'utf8')
+    assert.doesNotMatch(contents, /__foundation(?:Remount)?\b|__(?:lifeAudit|contextAudit|storageCase|progressAudit|boundaryAudit|networkAudit|motionAudit|readingAudit)\b/,
+      'Development bridge in production output: ' + name)
+    auditedBundles.push(name)
+  }
+  assert.ok(auditedBundles.some(name => /\.m?js$/.test(name)), 'No compiled application bundle found')
   const baseline = []
   let privateFingerprints = 0
   if (release) {
@@ -85,18 +94,21 @@ async function verifyDistribution(mode) {
   }
   return {
     folder, release: mode === 'main', localOnly: mode !== 'main',
-    totalFiles: output.size, preservedPublicFiles: wanted.length,
+    totalFiles: output.size, preservedPublicFiles: wanted.length, auditedBundles,
     privateFilesInBuild: [...output.keys()].filter(privateMedia).length,
     privateFingerprintsChecked: privateFingerprints, preexistingParkedImports: baseline,
     sourceHashesExcluded: release ? forbidden.size - baseline.length : null,
   }
 }
 
-async function exec(args, timeout) {
+async function exec(command, timeout) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, args, {
-      cwd: appRoot, windowsHide: true, timeout, stdio: ['ignore', 'pipe', 'pipe'],
-    })
+    const options = { cwd: appRoot, windowsHide: true, timeout, stdio: ['ignore', 'pipe', 'pipe'] }
+    // Only the two fixed build commands above use npm's Windows launcher.
+    const [tool, ...args] = command
+    const child = tool === 'npm.cmd'
+      ? spawn(process.env.ComSpec, ['/d', '/s', '/c', command.join(' ')], options)
+      : spawn(tool === 'node' ? process.execPath : tool, args, options)
     let log = ''
     const record = chunk => { log = (log + chunk).slice(-24000) }
     child.stdout.setEncoding('utf8').on('data', record)
@@ -109,9 +121,11 @@ async function exec(args, timeout) {
 async function check(id) {
   assert.ok(Object.hasOwn(commands, id), `Unknown check: ${id}`)
   const timestamp = new Date().toISOString()
-  const root = path.join(evidenceRoot(), '01-03-regression')
+  const root = path.join(evidenceRoot(), evidenceBatch + '-regression')
+  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+  const command = [['main', 'foundation'].includes(id) ? npm : 'node', ...commands[id]]
   const receipt = {
-    id, command: ['node', ...commands[id]], timestamp, node: process.version,
+    id, command, timestamp, node: process.version,
     host: `${process.platform} ${process.arch}`, source: null, buildIdentity: null,
     cases: [id], status: 'incomplete', exitCode: 1,
     limitations: ['Local checks only. Not a browser, art, publication or target-device acceptance.'],
@@ -120,12 +134,18 @@ async function check(id) {
   const filename = path.join(root, `${timestamp.replaceAll(':', '-')}-${id}.json`)
   try {
     receipt.source = gitIdentity()
-    receipt.buildIdentity = await sourceIdentity({ release: ['main', 'a02'].includes(id) })
-    receipt.process = await exec(commands[id], 300000)
+    const scope = { release: ['main', 'a02'].includes(id) }
+    receipt.buildIdentity = await sourceIdentity(scope)
+    receipt.process = await exec(command, 300000)
     if (receipt.process.exitCode !== 0) {
       throw new Error(receipt.process.signal || `Process exited ${receipt.process.exitCode}`)
     }
     if (['main', 'a02', 'foundation'].includes(id)) receipt.distribution = await verifyDistribution(id)
+    receipt.completedBuildIdentity = await sourceIdentity(scope)
+    if (receipt.buildIdentity !== receipt.completedBuildIdentity) {
+      receipt.failure = 'Source changed during check; rerun on a stable revision'
+      return
+    }
     receipt.status = 'complete'
     receipt.exitCode = 0
   } catch (error) {

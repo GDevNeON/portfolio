@@ -1,15 +1,40 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import assert from 'node:assert/strict'
-import { browserPath, evidenceRoot } from './foundation-paths.mjs'
+import { browserPath, evidenceBatch, evidenceRoot } from './foundation-paths.mjs'
 import { gitIdentity, previewIdentity, sourceIdentity } from './foundation-evidence.mjs'
 import { checkRegistry } from './foundation-registry.mjs'
 import { captureLab } from './foundation-lab-capture.mjs'
 import { checkProposals, writeProposalIndex } from './foundation-proposal-media.mjs'
 import { verifyReview, verifyReviewSources, verifyReviewFixtures } from './foundation-review-checks.mjs'
+import { verifyIndependentClocks } from './foundation-clock-proof.mjs'
+import { changeLabQuality, closeSettings, motionDescription, openSettings } from './foundation-settings-proof.mjs'
+import { verifyPreferenceMatrix } from './foundation-preference-proof.mjs'
+import { lifecycleCases, verifyLifecycle } from './foundation-lifecycle-proof.mjs'
+import { createProgressWire } from './foundation-progress-wire.mjs'
+import { verifyRealProgress } from './foundation-progress-proof.mjs'
+import { verifyBoundaryHold } from './foundation-boundary-proof.mjs'
+import { networkCases, verifyNetworkEntry } from './foundation-network-proof.mjs'
+import { indexLoading } from './foundation-network-matrix.mjs'
+import { semanticControls } from './foundation-controls-proof.mjs'
+import { motionPolicy } from './foundation-motion-proof.mjs'
+import { readingAnchor } from './foundation-reading-proof.mjs'
+import { observeDesign } from './foundation-design-transport.mjs'
+
+async function openLabControls(page) {
+  const details = page.locator('details.labControls')
+  await details.waitFor()
+  if (!await details.evaluate(node => node.open)) await details.locator('summary').click()
+}
 
 const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1] }
 const suites = {
+  design: ['semantic-controls', 'motion-policy', 'reading-anchor'],
+  loading: ['real-progress', 'boundary-hold', ...networkCases],
+  network: networkCases,
+  clocks: ['independent-clocks'],
+  preferences: ['preference-matrix'],
+  lifecycle: [...lifecycleCases, 'independent-clocks', 'preference-matrix'],
   tracer: ['tracer-open', 'old-home', 'old-contact', 'renderer-failure'],
   assets: ['lab-roundtrip', 'material-compare', 'resource-cycles'],
   art: ['dossier-registry', 'proposal-media', 'review-sources', 'review-pair', 'review-fixtures'],
@@ -17,12 +42,13 @@ const suites = {
 
 export async function runFoundationSuite() {
   const suite = arg('--suite', 'tracer'), selected = arg('--case', null)
-  const cases = selected ? [selected] : suite === 'all' ? Object.values(suites).flat() : suites[suite]
+  const cases = selected ? [selected] : suite === 'all' ? [...new Set(Object.values(suites).flat())] : suites[suite]
   const preview = process.argv.includes('--preview')
   const timestamp = new Date().toISOString()
   const key = String(selected || suite || 'missing-argument').replace(/[^a-z0-9-]/gi, '_').slice(0, 64)
   const category = selected ? Object.keys(suites).find(name => suites[name].includes(selected)) : suite
-  const folder = category === 'art' || selected === 'capture-lab' ? '01-03' : '01-03-regression'
+  const loading = category === 'loading' || category === 'network'
+  const folder = category === 'design' ? evidenceBatch : evidenceBatch + '-regression'
   const evidence = path.join(evidenceRoot(), folder, timestamp.replaceAll(':', '-') + '-' + key)
   const receipt = {
     timestamp, command: process.argv.join(' '), source: null, buildIdentity: null,
@@ -32,7 +58,7 @@ export async function runFoundationSuite() {
     limitations: ['Automated behavior only; no art approval or G500s acceptance'],
     status: 'incomplete', exitCode: 1, unrunCases: [...(cases || [])],
   }
-  let server, legacy, browser, timer, currentCase
+  let server, legacy, browser, wire, timer, currentCase
   await fs.mkdir(evidence, { recursive: true })
   try {
     receipt.source = gitIdentity()
@@ -45,23 +71,55 @@ export async function runFoundationSuite() {
     const run = async () => {
       const { chromium } = await import('playwright')
       const { startFoundationServer } = await import('./foundation-server.mjs')
+      const includeAnnex = cases.includes('boundary-hold') || cases.some(id => networkCases.includes(id))
+      if (cases.includes('real-progress') || includeAnnex || cases.includes('motion-policy')) {
+        assert.ok(!process.env.FOUNDATION_URL && !preview, 'Loading proof requires an isolated local dev server')
+        wire = await createProgressWire({ includeAnnex })
+      }
       if (process.env.FOUNDATION_URL) {
         const url = new URL(process.env.FOUNDATION_URL)
         assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) && ['http:', 'https:'].includes(url.protocol), 'Use a local preview URL')
         server = { url: url.origin, close: () => {} }
-      } else server = await startFoundationServer({ production: preview })
+      } else server = await startFoundationServer({ production: preview, proofPlugin: wire?.plugin })
       browser = await chromium.launch({ headless: true, executablePath: browserPath(arg('--executable-path')) })
       receipt.browser = browser.version()
       receipt.browserName = path.basename(browserPath(arg('--executable-path')) ?? 'chromium')
       receipt.preview = server.url
-      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
-      page.setDefaultTimeout(45000)
-      page.on('pageerror', error => receipt.errors.push(error.message))
-      page.on('console', message => { if (message.type() === 'error') receipt.errors.push(message.text()) })
-      page.on('response', response => { if (response.status() >= 400) receipt.failedResponses.push({ url: response.url(), status: response.status() }) })
+      const observe = surface => {
+        surface.setDefaultTimeout(45000)
+        if (suites.design.includes(currentCase)) return observeDesign(surface, currentCase, receipt)
+        surface.on('pageerror', error => receipt.errors.push(error.message))
+        surface.on('console', message => { if (message.type() === 'error') receipt.errors.push(message.text()) })
+        surface.on('response', response => { if (response.status() >= 400) receipt.failedResponses.push({ url: response.url(), status: response.status() }) })
+      }
       for (const id of cases) {
         currentCase = id
-        if (id === 'capture-lab') {
+        // New contexts keep a user choice in one case from seeding the next.
+        const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'en-US' })
+        // Network cases own their exact per-request fault list. Never relax
+        // the default observer for any other case.
+        const network = networkCases.includes(id)
+        if (!network) observe(page)
+        let outcome = 'pass'
+        if (network) {
+          outcome = await verifyNetworkEntry(id, page, server.url, wire, evidence, receipt)
+        } else if (id === 'semantic-controls') {
+          await semanticControls(page, server.url, evidence, receipt, observe)
+        } else if (id === 'motion-policy') {
+          await motionPolicy(page, server.url, evidence, receipt, observe, wire)
+        } else if (id === 'reading-anchor') {
+          outcome = await readingAnchor(page, server.url, evidence, receipt, observe)
+        } else if (id === 'real-progress') {
+          await verifyRealProgress(page, server.url, evidence, receipt, observe, wire)
+        } else if (id === 'boundary-hold') {
+          await verifyBoundaryHold(page, server.url, evidence, receipt, observe, wire)
+        } else if (lifecycleCases.includes(id)) {
+          outcome = await verifyLifecycle(id, page, server.url, evidence, receipt, observe)
+        } else if (id === 'preference-matrix') {
+          await verifyPreferenceMatrix(page, server.url, evidence, receipt, observe)
+        } else if (id === 'independent-clocks') {
+          await verifyIndependentClocks(page, server.url, evidence, receipt, observe)
+        } else if (id === 'capture-lab') {
           await captureLab(page, server.url, receipt, evidence, process.argv.includes('--refresh-stills'))
         } else if (id === 'review-sources') {
           await verifyReviewSources(page, server.url, receipt)
@@ -107,11 +165,10 @@ export async function runFoundationSuite() {
           assert.equal(full.labStats.roots.length, 4); assert.equal(full.labStats.skins, 1)
           assert.equal(full.labStats.meshes, 17); assert.equal(full.labStats.mappedMaterials, 17)
           for (const [name, progress] of [['front', '0'], ['side', '0.5'], ['rear', '1']]) {
-            await page.getByLabel('Góc nhìn', { exact: true }).fill(progress)
+            await page.getByRole('slider', { name: 'Góc nhìn', exact: true }).fill(progress)
             await page.locator('canvas').screenshot({ path: path.join(evidence, `01-02-lab-${name}.png`) })
           }
-          await page.getByLabel('Chi tiết', { exact: true }).selectOption('low')
-          await page.locator('[data-phase=ready]').waitFor()
+          await changeLabQuality(page, 'low')
           const low = await stats()
           assert.equal(low.quality, 'low'); assert.equal(low.cameraProgress, 1)
           assert.deepEqual(full.labStats.roots, low.labStats.roots)
@@ -121,7 +178,7 @@ export async function runFoundationSuite() {
         } else if (id === 'material-compare') {
           await page.goto(`${server.url}/foundation.html`, { waitUntil: 'domcontentloaded' })
           await page.locator('[data-phase=ready]').waitFor()
-          await page.getByText('Khám phá mẫu', { exact: true }).click()
+          await openLabControls(page)
           const stats = () => page.getByTestId('runtime-diagnostics').textContent().then(JSON.parse)
           const images = []
           for (const target of ['rock_cluster', 'crystal_cluster', 'carved_fragment']) {
@@ -136,14 +193,23 @@ export async function runFoundationSuite() {
           await page.getByLabel('Quan sát', { exact: true }).selectOption('crystal_cluster')
           await page.getByLabel('Khoảng cách', { exact: true }).selectOption('near')
           await page.getByLabel('Ánh sáng', { exact: true }).selectOption('lit')
-          const pbr = await stats()
+          // Isolate a material change from the independent animation. The
+          // specimen, pose, lights and ambient phase must match in both images.
+          const pause = page.locator('[data-action="pause"]')
+          await pause.click()
+          const pbr = await page.evaluate(() => window.__foundation.diagnostics())
+          assert.ok(pbr.paused && pbr.materialVariant === 'authored-pbr')
           const opaqueImage = await page.locator('canvas').screenshot({ path: path.join(evidence, '01-02-material-pbr.png') })
           await page.getByLabel('Vật liệu', { exact: true }).selectOption('authored-transmission')
-          const physical = await stats()
+          const physical = await page.evaluate(() => window.__foundation.diagnostics())
+          assert.ok(physical.paused && physical.materialVariant === 'authored-transmission')
+          assert.equal(physical.ambientSeconds, pbr.ambientSeconds)
+          assert.deepEqual(physical.ambientMatrix, pbr.ambientMatrix)
           const physicalImage = await page.locator('canvas').screenshot({ path: path.join(evidence, '01-02-material-transmission.png') })
           assert.deepEqual(physical.cameraPose, pbr.cameraPose)
           assert.deepEqual(physical.labStats, pbr.labStats)
           assert.notDeepEqual(opaqueImage, physicalImage)
+          await pause.click()
           await page.getByLabel('Tệp mẫu', { exact: true }).selectOption('draco')
           await page.locator('[data-phase=ready]').waitFor()
           const compressed = await stats()
@@ -155,14 +221,29 @@ export async function runFoundationSuite() {
           await page.locator('canvas').screenshot({ path: path.join(evidence, '01-02-material-draco.png') })
           assert.equal(compressed.orbiting, false)
           await page.getByRole('button', { name: 'Xoay chậm', exact: true }).click()
-          await page.waitForFunction(() => JSON.parse(document.querySelector('[data-testid=runtime-diagnostics]').textContent).cameraProgress > .002)
-          await page.getByRole('button', { name: 'Tạm dừng', exact: true }).click()
-          const paused = await stats(); assert.equal(paused.orbiting, false)
+          await page.waitForFunction(() => window.__foundation.diagnostics().cameraProgress > .002)
+          await pause.click()
+          const paused = await page.evaluate(() => window.__foundation.diagnostics())
+          assert.ok(paused.paused && !paused.orbiting)
+          await pause.click()
           await page.emulateMedia({ reducedMotion: 'reduce' })
-          await page.getByText('Đang giảm chuyển động theo thiết bị.', { exact: false }).waitFor()
+          await page.waitForFunction(() => {
+            const d = window.__foundation.diagnostics()
+            return d.reducedMotion && d.motionOverride === null && d.activeLoop === 0
+          })
+          assert.match(await page.locator('#study-status').innerText(), /Đang giảm chuyển động\./)
           assert.equal(await page.getByRole('button', { name: 'Xoay chậm', exact: true }).isDisabled(), true)
+          await openSettings(page)
+          const deviceMotion = await page.evaluate(() => {
+            const { reducedMotion, motionOverride, paused, activeLoop } = window.__foundation.diagnostics()
+            const locale = document.querySelector('main.foundationRoot').lang
+            return { reducedMotion, motionOverride, paused, activeLoop, locale }
+          })
+          await motionDescription(page, deviceMotion)
+          assert.equal(await page.locator('[data-action="follow-motion"]').getAttribute('aria-pressed'), 'true')
+          await closeSettings(page)
           const decoderTransfers = await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => entry.name.includes('/decoders/')).map(entry => ({ url: entry.name, duration: entry.duration, transferSize: entry.transferSize, decodedBodySize: entry.decodedBodySize })))
-          receipt.materialComparison = { pbr, physical, compressed, decoderTransfers, images, fidelityVerdict: 'proposed; awaiting Long', performanceChoice: 'pending 01-07', opaqueHasTrueTransmission: false }
+          receipt.materialComparison = { pbr, physical, compressed, deviceMotion, decoderTransfers, images, fidelityVerdict: 'proposed; awaiting Long', performanceChoice: 'pending 01-07', opaqueHasTrueTransmission: false }
         } else if (id === 'resource-cycles') {
           await page.goto(`${server.url}/foundation.html`, { waitUntil: 'domcontentloaded' })
           await page.locator('[data-phase=ready]').waitFor()
@@ -173,8 +254,7 @@ export async function runFoundationSuite() {
             await page.evaluate(() => window.__foundation.reloadAsset())
             await page.locator('[data-phase=ready]').waitFor()
             const beforeSwap = await page.evaluate(() => window.__foundation.diagnostics())
-            await page.getByLabel('Chi tiết', { exact: true }).selectOption(i % 2 ? 'full' : 'low')
-            await page.locator('[data-phase=ready]').waitFor()
+            await changeLabQuality(page, i % 2 ? 'full' : 'low')
             const loaded = await page.evaluate(() => window.__foundation.diagnostics())
             assert.equal(loaded.labStats.meshes, 17)
             assert.deepEqual(loaded.cameraPose, beforeSwap.cameraPose)
@@ -192,7 +272,7 @@ export async function runFoundationSuite() {
           assert.equal(response.status(), 200)
           await page.locator(id === 'old-home' ? 'main' : '#email').first().waitFor()
         } else if (id === 'renderer-failure') {
-          const fallback = await browser.newPage()
+          const fallback = page
           await fallback.addInitScript(() => {
             const getContext = HTMLCanvasElement.prototype.getContext
             HTMLCanvasElement.prototype.getContext = function(type, ...args) { return type.startsWith('webgl') ? null : getContext.call(this, type, ...args) }
@@ -201,16 +281,24 @@ export async function runFoundationSuite() {
           await fallback.locator('[data-phase=error]').waitFor()
           assert.equal(await fallback.locator('article').count(), 3)
           assert.equal(await fallback.locator('section[aria-label="Chín nguồn art"] li').count(), 9)
-          await fallback.close()
         } else if (id === 'intentional-failure') {
           assert.fail('Deliberate failure fixture: must produce failed receipt and process exit 1')
         } else throw new Error(`Unknown case ${id}`)
-        receipt.cases.push({ id, status: 'pass' }); receipt.unrunCases.shift(); currentCase = null
+        if (!page.isClosed()) await page.close()
+        receipt.cases.push({ id, status: outcome }); receipt.unrunCases.shift(); currentCase = null
       }
       assert.deepEqual(receipt.errors, [], 'No browser errors')
       assert.deepEqual(receipt.failedResponses, [], 'No HTTP failures')
+      const failed = receipt.network?.scenarios.filter(row => row.status !== 'pass')
+        .map(row => [row.id, row.locale, row.failure?.split('\n')[0] ?? row.cleanupError]) ?? []
+      assert.deepEqual(failed, [], 'Failed network scenarios: ' + JSON.stringify(failed))
     }
     const budgets = {
+      ...Object.fromEntries(networkCases.map(id => [id, 120000])),
+      'semantic-controls': 600000, 'motion-policy': 600000, 'reading-anchor': 600000,
+      'real-progress': 360000, 'boundary-hold': 540000,
+      'renderer-cycles': 210000, 'runtime-retry': 180000, 'context-loss': 210000,
+      'independent-clocks': 240000, 'preference-matrix': 420000,
       'dossier-registry': 90000, 'proposal-media': 150000,
       'review-pair': 120000, 'review-fixtures': 120000,
     }
@@ -218,34 +306,53 @@ export async function runFoundationSuite() {
     await Promise.race([run(), new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error('Whole suite deadline exceeded')), deadline)
     })])
-    receipt.status = 'complete'; receipt.exitCode = 0
+    if (receipt.cases.some(c => c.status === 'unavailable')) {
+      receipt.failure = 'A required capability was unavailable; see case details'
+    } else {
+      receipt.status = 'complete'; receipt.exitCode = 0
+    }
   } catch (error) {
     receipt.status = 'failed'; receipt.failure = error.stack || String(error)
     if (currentCase) receipt.cases.push({ id: receipt.unrunCases.shift(), status: 'failed' })
   } finally {
     clearTimeout(timer)
-    for (const resource of [browser, legacy, server]) {
+    for (const resource of [wire, browser, legacy, server]) {
       try { await resource?.close() } catch (error) {
         receipt.status = 'failed'; receipt.exitCode = 1; receipt.errors.push(String(error))
       }
     }
     // Never certify a mixed revision after a long browser run. capture-lab
     // intentionally produces new files, so its before/after hashes can differ.
-    if (receipt.status === 'complete') {
+    // Keep the end hash even when a case failed. A changed source may
+    // explain a failure, but must never replace the original evidence.
+    if (receipt.buildIdentity) {
       try {
         receipt.completedBuildIdentity = await sourceIdentity()
         if (preview) receipt.completedPreviewIdentity = await previewIdentity()
         if (selected !== 'capture-lab' && (receipt.completedBuildIdentity !== receipt.buildIdentity ||
             (preview && receipt.completedPreviewIdentity !== receipt.previewBuildIdentity))) {
-          throw new Error('Source or preview files changed during verification; rerun against one revision')
+          receipt.sourceChanged = true
+          if (receipt.status === 'complete') {
+            receipt.status = 'incomplete'; receipt.exitCode = 1
+            receipt.failure = 'Source or preview files changed during verification; rerun against one revision'
+          }
         }
       } catch (error) {
-        receipt.status = 'incomplete'; receipt.exitCode = 1; receipt.failure = String(error)
+        receipt.identityFailure = String(error)
+        if (receipt.status === 'complete') {
+          receipt.status = 'incomplete'; receipt.exitCode = 1; receipt.failure = receipt.identityFailure
+        }
       }
     }
     receipt.completedAt = new Date().toISOString()
     const saveReceipt = () => fs.writeFile(path.join(evidence, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n')
     await saveReceipt()
+    if (loading) {
+      try { await indexLoading(evidence, receipt, cases ?? []) } catch (error) {
+        receipt.status = 'failed'; receipt.exitCode = 1; receipt.indexFailure = error.stack || String(error)
+        await saveReceipt()
+      }
+    }
     if (receipt.status === 'complete' && receipt.proposalMedia) {
       try { await writeProposalIndex(evidence, receipt) } catch (error) {
         receipt.status = 'failed'; receipt.exitCode = 1; receipt.failure = error.stack || String(error)

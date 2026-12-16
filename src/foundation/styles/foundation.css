@@ -1,24 +1,36 @@
 @import './spectral.css';
+@import './tokens.css';
 @import './registry.css';
+@import './components.css';
 @import './review.css';
+@import './viewport.css';
+@import './settings.css';
+@import './recovery.css';
+@import './loading.css';
+@import './journey.css';
 
-.foundationRoot { --paper: #f4ead8; --ink: #25221c; --accent: #7a4c1f; --quiet: #e6d8bd; color: var(--ink); background: var(--paper); font-family: 'Spectral', Georgia, serif; font-size: 1.125rem; line-height: 1.6; padding: clamp(16px, 3vw, 32px); overflow-wrap: anywhere; }
+.foundationRoot {
+  min-height: 100svh;
+  color: var(--ink);
+  background: var(--paper);
+  font: var(--weight-regular) var(--type-body)/var(--line-body) var(--font-default);
+  padding: clamp(var(--space-md), 3vw, var(--space-xl));
+  overflow-wrap: anywhere;
+}
 .foundationRoot * { box-sizing: border-box; }
 .foundationRoot header, .foundationRoot nav { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
-.foundationRoot a { color: var(--accent); display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; text-underline-offset: .2em; }
-.foundationRoot button, .foundationRoot input, .foundationRoot select { min-height: 48px; font: inherit; accent-color: var(--accent); max-width: 100%; }
+.foundationRoot a { color: var(--accent); display: inline-flex; align-items: center; min-width: var(--touch); min-height: var(--touch); text-underline-offset: .2em; }
+.foundationRoot button, .foundationRoot input, .foundationRoot select { min-height: var(--touch); font: inherit; accent-color: var(--accent); max-width: 100%; }
 .foundationRoot pre { overflow: auto; max-width: 100%; font-size: .875rem; }
-.foundationRoot button { background: var(--quiet); color: var(--ink); border: 0; padding: 8px 16px; cursor: pointer; }
-.foundationRoot button:hover, .foundationRoot button:active { background: var(--accent); color: var(--paper); }
+.foundationRoot button:where(:not(.uiButton)) { background: var(--quiet); color: var(--ink); border: 0; padding: 8px 16px; cursor: pointer; }
+.foundationRoot button:where(:not(.uiButton)):is(:hover,:active) { background: var(--accent); color: var(--paper); }
 .foundationRoot :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .foundationRoot ::selection { background: var(--accent); color: var(--paper); }
-.foundationRoot h1 { font-size: clamp(1.75rem, 3vw, 3.5rem); max-width: 100%; text-wrap: balance; line-height: 1.25; }
-.foundationRoot h2 { font-size: 1.75rem; text-wrap: balance; margin-block: 48px 16px; }
+.foundationRoot h1 { font-size: clamp(var(--type-heading), 3vw, var(--type-display)); max-width: 100%; text-wrap: balance; line-height: var(--line-heading); }
+.foundationRoot h2 { font-size: var(--type-heading); text-wrap: balance; margin-block: var(--space-2xl) var(--space-md); }
 .foundationRoot h3 { font-size: 1.25rem; }
 .foundationRoot .viewControls, .foundationRoot .viewControls label { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
-.foundationRoot summary { padding-block: 12px; min-height: 48px; cursor: pointer; color: var(--accent); }
+.foundationRoot summary { padding-block: 12px; min-height: var(--touch); cursor: pointer; color: var(--ink); }
 .foundationRoot details p { margin-block: 8px 16px; }
-.foundationRoot section > p { max-width: 62ch; }
-.foundationRoot .runtimeHost { height: 48vh; min-height: 240px; }
-.foundationRoot .runtimeHost canvas { display: block; }
-.foundationRoot article { max-width: 62ch; margin-block: 48px; }
+.foundationRoot section > p { max-width: var(--measure); }
+.foundationRoot article { max-width: var(--measure); margin-block: 48px; }
