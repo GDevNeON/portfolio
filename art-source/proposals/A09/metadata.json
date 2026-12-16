@@ -1,0 +1,185 @@
+{
+  "sceneId": "A09",
+  "sourceHash": "5b8d612c7ca5da2caab99d7cf634328b1879eb72836f0ef72373b77468c1645c",
+  "sourceFilename": "zhaozhe-deng-dzzx-001.jpg",
+  "tool": "Blender 5.3.1",
+  "method": "Cycles DCC study from procedural solids, vertex pigments, brush shaders and sun shadows. No reference bitmap used on geometry.",
+  "settings": {
+    "engine": "CYCLES",
+    "device": "CPU",
+    "samples": 12,
+    "seed": 90731,
+    "keyDirection": [
+      -0.7945221066474915,
+      0.1531110256910324,
+      0.5876153111457825
+    ],
+    "viewTransform": "Standard",
+    "colorMode": "RGB PNG 8 bit",
+    "vertices": 863870,
+    "units": "m",
+    "up": "Z"
+  },
+  "generatedAt": "2026-12-14T15:57:10Z",
+  "camera": {
+    "wide": {
+      "position": [
+        0,
+        -28.0,
+        5.0
+      ],
+      "target": [
+        0,
+        0,
+        5.0
+      ],
+      "widthAtTarget": 20.0,
+      "verticalFovDegrees": 19.9187
+    },
+    "side": {
+      "position": [
+        6.76,
+        -21.18,
+        6.31
+      ],
+      "target": [
+        -2.49,
+        1.03,
+        6.08
+      ],
+      "widthAtTarget": 10.88,
+      "verticalFovDegrees": 14.496
+    },
+    "addition-on": {
+      "position": [
+        0.91,
+        -24.35,
+        5.61
+      ],
+      "target": [
+        0.91,
+        1.21,
+        5.25
+      ],
+      "widthAtTarget": 16.75,
+      "verticalFovDegrees": 20.8838
+    },
+    "addition-off": {
+      "position": [
+        0.91,
+        -24.35,
+        5.61
+      ],
+      "target": [
+        0.91,
+        1.21,
+        5.25
+      ],
+      "widthAtTarget": 16.75,
+      "verticalFovDegrees": 20.8838
+    }
+  },
+  "feature": "A detached moss-bearing fragment west of the right needle",
+  "proposal": "Broken ashlar returns and ivy under west arches; receding sunlit islands beyond the eastern tree.",
+  "featureNote": "A09-feature. Toggle only the near small hanging shard, rootlets and tree. Leave air on both sides, retain the original tower lines.",
+  "featureObjects": [
+    "Proposed  |  roots and crown",
+    "Proposed  |  mossy fragment"
+  ],
+  "featureDifference": {
+    "threshold": "max(abs(RGB on - RGB off)) > 8/255",
+    "changedPixelRatio": 0.0046313,
+    "changedPixels": 5402,
+    "bbox": {
+      "x": 0.634028,
+      "y": 0.362963,
+      "width": 0.046528,
+      "height": 0.182716
+    }
+  },
+  "pixelCheck": {
+    "changedFraction": 0.0046313,
+    "bounds98Percent": [
+      0.6368,
+      0.3704,
+      0.0403,
+      0.1654
+    ]
+  },
+  "approval": {
+    "status": "pending",
+    "receipt": null
+  },
+  "status": "proposal",
+  "productionScene": false,
+  "files": {
+    "source": "proposal.blend",
+    "build": "scene.py",
+    "atelier": "../A06/pigment.py",
+    "scriptHash": "956362df876f2921c3289e3cfecae4926c7f875f19958f66053e3ea8f57a5266",
+    "atelierHash": "61ef298b8a9334b980ec51dbaab3722a139256bc9656282fab91f3e037562b96",
+    "blendHash": "802b01ecd5524435d008b6a00047c5ebb259004acd3233a1afdb6dce8ca96e00"
+  },
+  "images": {
+    "wide": {
+      "path": "/foundation/review/proposals/A09/wide.png",
+      "width": 1920,
+      "height": 944,
+      "luma": {
+        "stdDev": 62.332,
+        "p05_p50_p95": [
+          34.482,
+          137.439,
+          230.954
+        ]
+      },
+      "bytes": 2338122,
+      "sha256": "5b2aa78e96acbf9e9dfec2bab9912e712a6241b3e8913289fee3f583bb9ccfcb"
+    },
+    "side": {
+      "path": "/foundation/review/proposals/A09/side.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 50.521,
+        "p05_p50_p95": [
+          73.009,
+          137.519,
+          226.003
+        ]
+      },
+      "bytes": 1339975,
+      "sha256": "3615ebb6a3cf0d83a9ab8fa2a37af53a2406ff85074db6e18052ab5123b31ea5"
+    },
+    "addition-on": {
+      "path": "/foundation/review/proposals/A09/addition-on.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 58.803,
+        "p05_p50_p95": [
+          44.349,
+          154.783,
+          235.836
+        ]
+      },
+      "bytes": 1533598,
+      "sha256": "3256f2115c1e8a47358a5cfa4a350a06d3ceb1009bb1cab9395a68e36b6a827b"
+    },
+    "addition-off": {
+      "path": "/foundation/review/proposals/A09/addition-off.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 58.792,
+        "p05_p50_p95": [
+          44.349,
+          155.464,
+          235.836
+        ]
+      },
+      "bytes": 1526815,
+      "sha256": "a4ea57b2904ab9b186a95867f13677fbfd01bf589813a166a0ce9c1a3da14313"
+    }
+  }
+}
