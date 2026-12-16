@@ -1,12 +1,13 @@
+import { performanceBudget } from '../config/performanceBudget'
 import type { RecoveryAttempt } from '../runtime/lifecycle'
 import type { AssetManifestEntry, AssetProgress, LoadState } from './loadState'
 import { computeProgress, freezeManifest } from './progress'
 
 export type { AssetManifestEntry, LoadState } from './loadState'
 
-// Provisional thresholds. Tune only against the device evidence in 01-07.
-const defaults = { stalledMs: 8_000, preparingMs: 20_000 }
-type Options = Readonly<Partial<typeof defaults>>
+const defaults = performanceBudget.loader
+type Delays = Readonly<Record<keyof typeof defaults, number>>
+type Options = Partial<Delays>
 type Stage = Pick<LoadState, 'phase' | 'step'>
 
 /**
@@ -17,7 +18,7 @@ export class AssetSession {
   private state: LoadState
   private readonly attempt: RecoveryAttempt
   private readonly notify: (state: LoadState) => void
-  private readonly delays: typeof defaults
+  private readonly delays: Delays
   private timer: ReturnType<typeof setTimeout> | undefined
   private closed = false
 

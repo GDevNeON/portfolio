@@ -1,3 +1,4 @@
+import { performanceBudget } from '../config/performanceBudget'
 import { JOURNEY_VIEWPOINTS } from '../runtime/navigation'
 
 export type Section = 'lab' | 'annex'
@@ -48,7 +49,7 @@ export class StudyCache {
         Promise.resolve().then(() => { signal.throwIfAborted(); return run() }).then(resolve, reject)
           .finally(() => { this.active--; this.queue.shift()?.() })
       }
-      if (this.active < 2) start()
+      if (this.active < performanceBudget.maxTransfers) start()
       else {
         this.queue.push(start)
         signal.addEventListener('abort', remove, { once: true })
