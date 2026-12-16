@@ -1,0 +1,184 @@
+{
+  "sceneId": "A07",
+  "sourceHash": "966a6e3bac731a84549a64c562a702716ba195632f5c05cb22a40b07e2101f47",
+  "sourceFilename": "g-xy-eart-cg.jpg",
+  "tool": "Blender 5.3.1",
+  "method": "Cycles DCC study from procedural solids, vertex pigments, brush shaders and sun shadows. No reference bitmap used on geometry.",
+  "settings": {
+    "engine": "CYCLES",
+    "device": "CPU",
+    "samples": 12,
+    "seed": 70719,
+    "keyDirection": [
+      0.8142219185829163,
+      0.2773723006248474,
+      0.5100071430206299
+    ],
+    "viewTransform": "Standard",
+    "colorMode": "RGB PNG 8 bit",
+    "vertices": 774457,
+    "units": "m",
+    "up": "Z"
+  },
+  "generatedAt": "2026-12-14T15:55:14Z",
+  "camera": {
+    "wide": {
+      "position": [
+        0,
+        -28.0,
+        5.0
+      ],
+      "target": [
+        0,
+        0,
+        5.0
+      ],
+      "widthAtTarget": 20.0,
+      "verticalFovDegrees": 22.7182
+    },
+    "side": {
+      "position": [
+        6.37,
+        -16.0,
+        4.3
+      ],
+      "target": [
+        -2.31,
+        0.63,
+        5.31
+      ],
+      "widthAtTarget": 10.81,
+      "verticalFovDegrees": 18.3859
+    },
+    "addition-on": {
+      "position": [
+        1.72,
+        -25.9,
+        4.87
+      ],
+      "target": [
+        0.02,
+        0.0,
+        4.93
+      ],
+      "widthAtTarget": 20.6,
+      "verticalFovDegrees": 25.1661
+    },
+    "addition-off": {
+      "position": [
+        1.72,
+        -25.9,
+        4.87
+      ],
+      "target": [
+        0.02,
+        0.0,
+        4.93
+      ],
+      "widthAtTarget": 20.6,
+      "verticalFovDegrees": 25.1661
+    }
+  },
+  "feature": "An open span suspended beneath the left canopy",
+  "proposal": "Open ribs beneath a gold station, receding cloud sea and curved tail beyond the original right edge.",
+  "featureNote": "A07-feature. Only the new arcade, its suspension lines and hanging lights toggle; all original volumes remain fixed.",
+  "featureObjects": [
+    "Proposed  |  suspension arcade"
+  ],
+  "featureDifference": {
+    "threshold": "max(abs(RGB on - RGB off)) > 8/255",
+    "changedPixelRatio": 0.0066487,
+    "changedPixels": 7755,
+    "bbox": {
+      "x": 0.259028,
+      "y": 0.485185,
+      "width": 0.171528,
+      "height": 0.092593
+    }
+  },
+  "pixelCheck": {
+    "changedFraction": 0.0066487,
+    "bounds98Percent": [
+      0.2625,
+      0.4889,
+      0.1618,
+      0.0765
+    ]
+  },
+  "approval": {
+    "status": "pending",
+    "receipt": null
+  },
+  "status": "proposal",
+  "productionScene": false,
+  "files": {
+    "source": "proposal.blend",
+    "build": "scene.py",
+    "atelier": "../A06/pigment.py",
+    "scriptHash": "13db0b462107d6f6e1e95029413dead1e89425bfa136c1d244c8b5c406aaf3e3",
+    "atelierHash": "61ef298b8a9334b980ec51dbaab3722a139256bc9656282fab91f3e037562b96",
+    "blendHash": "0de305a343ad2bb21c7dc85b1f94528eb55a0df0f8b95f25d07fd8edacba4c57"
+  },
+  "images": {
+    "wide": {
+      "path": "/foundation/review/proposals/A07/wide.png",
+      "width": 1600,
+      "height": 900,
+      "luma": {
+        "stdDev": 55.242,
+        "p05_p50_p95": [
+          54.28,
+          126.697,
+          222.256
+        ]
+      },
+      "bytes": 1617259,
+      "sha256": "6facec7615de156585e6ebbb79f39dd8276bfbed27d6a962a75ed738eca0c348"
+    },
+    "side": {
+      "path": "/foundation/review/proposals/A07/side.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 51.169,
+        "p05_p50_p95": [
+          44.304,
+          108.34,
+          213.26
+        ]
+      },
+      "bytes": 1434463,
+      "sha256": "093e4d9dfc58344d1e17ee067d27fca68ef61050fb8827d5103cce91ec2d81e5"
+    },
+    "addition-on": {
+      "path": "/foundation/review/proposals/A07/addition-on.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 55.519,
+        "p05_p50_p95": [
+          52.991,
+          128.62,
+          222.397
+        ]
+      },
+      "bytes": 1358305,
+      "sha256": "0cb6381e4e842cd0ae6dee3fb09336aa49ac77a86856009075ccebd2f9f99d88"
+    },
+    "addition-off": {
+      "path": "/foundation/review/proposals/A07/addition-off.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 55.412,
+        "p05_p50_p95": [
+          53.421,
+          129.264,
+          222.397
+        ]
+      },
+      "bytes": 1352349,
+      "sha256": "5d128e2d09c31ed5684fc454e6cf516d562402743ab16c6ac497744105c61a8d"
+    }
+  }
+}
