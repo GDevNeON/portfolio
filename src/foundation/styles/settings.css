@@ -1,0 +1,203 @@
+/* The paper responds to theme. The renderer and its clear color do not. */
+.foundationRoot[data-still="false"] { --response: 160ms cubic-bezier(.22, 1, .36, 1); }
+.foundationRoot[data-still="true"] { --response: 0s; }
+.foundationRoot {
+  transition: color var(--response), background-color var(--response);
+}
+.foundationRoot :where(header, h1, h2, h3, a, label, button, summary, input, textarea, select,
+  p, strong, em, span, section, article, details, fieldset, legend, dialog, .studyMenu, .sceneLead,
+  .settingsTitle, .settingsBody, .motionSettings) {
+  transition: color var(--response), background-color var(--response), border-color var(--response),
+    outline-color var(--response), accent-color var(--response);
+}
+
+/* One primary opener and a local one in the existing space before a reading block. */
+.foundationRoot .studyHeader {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
+}
+.foundationRoot .studyHeader .openSettings,
+.foundationRoot .settingsShelf .openSettings {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-width: 48px;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.foundationRoot .studyHeader nav { justify-content: flex-end; }
+.foundationRoot .openSettings { white-space: nowrap; }
+.openSettings svg, .labQuality svg { flex: none; }
+.foundationRoot .openSettings:hover { text-decoration-thickness: 2px; }
+.foundationRoot .settingsShelf {
+  display: flex;
+  justify-content: end;
+  min-height: max(48px, calc(1.4em + 8px));
+  margin: 24px auto 8px;
+  max-width: 76rem;
+}
+.foundationRoot .studyReading :is(#projects, #art-registry, #art-review) {
+  margin-top: 0;
+  scroll-margin-top: calc(56px + 1.5rem);
+}
+.foundationRoot .studyReading > .settingsShelf + div { display: flow-root; }
+.study .labQuality {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.study .pauseShort { display: none; }
+@container (width < 50rem) {
+  .foundationRoot .studyHeader {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .foundationRoot .studyHeader nav { grid-column: 1 / -1; justify-content: space-between; }
+  .foundationRoot .studyHeader .openSettings { justify-self: end; gap: 4px; }
+  .study .pauseLong { display: none; }
+  .study .pauseShort { display: inline; }
+}
+@container (width < 17rem) {
+  .foundationRoot .studyHeader { grid-template-columns: minmax(0, 1fr); }
+  .foundationRoot .studyHeader .openSettings { justify-self: start; }
+}
+
+/* A native, named dialog protects the active control. Only its body scrolls. */
+.foundationRoot .settingsPanel {
+  width: min(38rem, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--stroke);
+  background: var(--paper);
+  color: var(--ink);
+  container-type: inline-size;
+  overscroll-behavior: contain;
+  overflow: hidden;
+  --inset: 24px;
+}
+.foundationRoot .settingsPanel[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.foundationRoot .settingsPanel::backdrop { background: color-mix(in srgb, var(--ink) 28%, transparent); }
+.foundationRoot[data-theme="dark"] .settingsPanel::backdrop { background: color-mix(in srgb, var(--paper) 56%, transparent); }
+.settingsTitle {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  margin-inline: var(--inset);
+  padding-block: 16px;
+  border-bottom: 1px solid var(--stroke);
+}
+.foundationRoot .settingsTitle h2 { margin: 0; line-height: 1.25; }
+.settingsMore {
+  position: absolute;
+  left: calc(50% - 20px);
+  bottom: -6px;
+  color: var(--accent);
+  background: var(--paper);
+}
+.settingsBody {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px var(--inset) 24px;
+  scroll-padding: 24px;
+  scrollbar-color: var(--stroke) var(--quiet);
+}
+.settingsGroup { min-width: 0; margin: 0; padding: 0; border: none; }
+.settingsGroup + .settingsGroup { margin-top: 16px; }
+.settingsGroup legend, .foundationRoot .motionSettings h3 {
+  font: inherit;
+  font-weight: 600;
+  padding: 0;
+  margin: 0 0 8px;
+}
+.settingsPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+.settingsChoice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--stroke);
+  cursor: pointer;
+  line-height: var(--line-body);
+}
+.settingsChoice:has(input:checked) { background: var(--quiet); color: var(--ink); }
+.settingsChoice:has(input:disabled) { color: var(--muted); border-style: dashed; cursor: not-allowed; }
+.foundationRoot .settingsChoice input[type="radio"] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  margin: 0;
+  cursor: inherit;
+}
+.settingsChoice:has(input:enabled):hover { border-color: var(--ink); }
+.settingsChoice:has(input:enabled):hover span { text-decoration: underline; text-underline-offset: .2em; }
+.foundationRoot .settingsChoice input:focus-visible { outline: none; }
+.settingsChoice:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 4px; }
+.settingsChoice:has(input:focus-visible)::before,
+.settingsChoice:has(input:focus-visible)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 6px);
+  width: 3px;
+  height: 12px;
+  background: var(--accent);
+}
+.settingsChoice:has(input:focus-visible)::before { left: -11px; }
+.settingsChoice:has(input:focus-visible)::after { right: -11px; }
+.settingsPanel .settingNote, .foundationRoot .visitNotice {
+  font-size: .875rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.foundationRoot .visitNotice {
+  color: var(--ink);
+  margin-block: 16px;
+  padding: 12px 16px;
+  background: var(--quiet);
+}
+.study > .visitNotice[aria-hidden="true"] { visibility: hidden; }
+.settingsPanel .visitNotice { margin-top: 0; }
+.settingsPanel [data-state="error"] { font-weight: 600; color: var(--ink); }
+.motionSettings { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--stroke); }
+@container (width < 32rem) {
+  .settingsTitle, .settingsBody { --inset: 16px; }
+  .settingsPair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-height: 26rem) {
+  .settingsTitle { padding-block: 8px; gap: 4px 8px; }
+  .foundationRoot .settingsTitle h2 { font-size: 1.25rem; }
+}
+@media (max-height: 26rem) and (max-width: 26rem) {
+  .foundationRoot .settingsTitle h2 { font-size: 1.125rem; }
+  .settingsTitle button svg { display: none; }
+  .foundationRoot .study .settingsTitle button { padding-inline: 4px; }
+}
+@media (forced-colors: active) {
+  .settingsChoice:has(input:focus-visible) { outline-color: Highlight; }
+  .settingsChoice:has(input:checked) { border-color: Highlight; }
+}
