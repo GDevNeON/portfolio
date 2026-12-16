@@ -1,0 +1,93 @@
+/* The live region is permanent. At failure it expands into a single action
+   strip, in reading order after the title and the two study commands. */
+.foundationRoot .study .studyTitle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 12px;
+}
+.studyTitle #study-heading { justify-self: start; scroll-margin-block: 12px; }
+.studyTitle .studyCommands { grid-column: 2; grid-row: 1 / 3; }
+.studyTitle .studyStatus { margin: 0; }
+.studyTitle:has(.runtimeStatus[data-state]) { row-gap: 16px; }
+.studyTitle:has(.runtimeStatus[data-state]) .studyCommands { grid-row: 1; }
+.runtimeStatus[data-state] {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 24px;
+  padding: 24px;
+  align-items: center;
+  color: var(--ink);
+  background: var(--quiet);
+  border-block: 1px solid var(--stroke);
+  transition: color var(--response), background-color var(--response), border-color var(--response);
+}
+.runtimeStatus[data-state] .studyStatus { color: var(--ink); font-size: inherit; line-height: 1.6; }
+.runtimeStatus[data-state] .studyStatus strong { color: inherit; font-weight: 600; }
+/* Network hints never cover the scene. The actual error remains first and
+   the secondary sentence can wrap, even when type is doubled. */
+.runtimeStatus .networkNotice {
+  display: block;
+  font-size: .875rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+.runtimeStatus[data-state] .networkNotice { margin-top: 8px; }
+.study .journeyStatus .detailWarning strong { font-weight: 600; color: var(--ink); }
+.runtimeStatus:not([data-state]) .networkNotice strong { color: var(--accent); }
+.runtimeStatus[data-state] .studyNote { margin: 8px 0 0; color: var(--ink); }
+.foundationRoot .study .runtimeStatus button[aria-disabled="false"] {
+  background: var(--accent);
+  color: var(--paper);
+  border-color: var(--accent);
+}
+@media (hover: hover) {
+  .foundationRoot .study .runtimeStatus button[aria-disabled="false"]:hover {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    border-color: var(--ink);
+  }
+}
+.foundationRoot .study .runtimeStatus button[aria-disabled="false"]:active {
+  color: var(--paper);
+  background: var(--ink);
+  transition: none;
+}
+.foundationRoot .study .runtimeStatus button[aria-disabled="true"] { cursor: progress; }
+.foundationRoot .studyTitle:has(.runtimeStatus[data-state]) .pauseMotion:not([aria-pressed="true"]) {
+  color: var(--accent);
+  background: var(--paper);
+  border-color: var(--stroke);
+}
+
+/* The controller needs the true viewport size for the first recovered frame.
+   Collapse its parent instead of hiding or replacing the canvas. */
+.runtimeStage[inert] {
+  height: 0;
+  overflow: clip;
+  visibility: hidden;
+}
+.runtimeStage[inert] .runtimeHost { opacity: .75; }
+.runtimeStage:not([inert]) .runtimeHost { transition: opacity var(--response); }
+.foundationRoot .study:has(.runtimeStage[inert]) + .studyReading > .settingsShelf:first-child {
+  margin-block: 8px 0;
+}
+.foundationRoot .portfolioContent article p { text-wrap: pretty; }
+.foundationRoot .portfolioContent article a { max-width: 100%; }
+.foundationRoot .portfolioContent > a[href^="mailto:"] { margin-inline-end: 24px; }
+
+@container (width < 40rem) {
+  .foundationRoot .study .studyTitle { grid-template-columns: minmax(0, 1fr); }
+  .studyTitle .studyCommands { grid-column: 1; grid-row: 3; margin-top: 12px; }
+  .studyTitle:has(.runtimeStatus[data-state]) .studyCommands { grid-row: 2; margin-top: 0; }
+  .runtimeStatus[data-state] { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .runtimeStatus[data-state] button {
+    justify-self: start;
+    /* Keep the short explanation in view when the retry action is centered. */
+    scroll-margin-block: min(40svh, 6rem) 16px;
+  }
+}
+@container (width < 22rem) {
+  .runtimeStatus[data-state] button { justify-self: stretch; }
+}
