@@ -13,6 +13,8 @@ dist-ssr
 dist-a02
 dist-foundation
 art-source/**/*.blend1
+# Local comparison only. Originals and publication rights stay outside the app.
+/public/foundation/review/sources/*.jpg
 *.local
 
 # Editor directories and files

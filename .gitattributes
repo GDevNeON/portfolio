@@ -1,0 +1,7 @@
+# Preserve exact decoder payloads and license bytes on Windows checkouts.
+/public/foundation/decoders/draco/draco_wasm_wrapper.js text eol=lf
+/public/foundation/decoders/draco/LICENSE text eol=lf
+
+# Reproduce the generator and render metadata fingerprints on every checkout.
+/art-source/proposals/**/*.py text eol=lf
+/art-source/proposals/**/metadata.json text eol=crlf
