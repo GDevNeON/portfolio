@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "status": "study",
+  "variants": {
+    "full": {
+      "path": "/foundation/lab/study-annex-full.glb",
+      "bytes": 1544732,
+      "sha256": "8c0ff5516c6cb243d4f181bcd4fc64301d141f57b86737b69f890b256251123e",
+      "rootName": "annex",
+      "objectIds": [
+        "annex",
+        "annex_arcade",
+        "annex_bedrock",
+        "annex_bloom",
+        "annex_channel",
+        "annex_dial",
+        "annex_roots"
+      ],
+      "meshes": 6,
+      "triangles": 20622,
+      "bounds": {
+        "min": [
+          -3.9,
+          0.0,
+          -0.94
+        ],
+        "max": [
+          3.9,
+          2.72,
+          0.94
+        ]
+      },
+      "materialSlots": [
+        "carved_stone",
+        "crystal",
+        "organic",
+        "stone"
+      ],
+      "textureBytes": 445331,
+      "extensions": []
+    },
+    "low": {
+      "path": "/foundation/lab/study-annex-low.glb",
+      "bytes": 804008,
+      "sha256": "a74de6ddadcf24289ce4fa0d5d46085e6435f00b64a11cb592a869463e1b0bcb",
+      "rootName": "annex",
+      "objectIds": [
+        "annex",
+        "annex_arcade",
+        "annex_bedrock",
+        "annex_bloom",
+        "annex_channel",
+        "annex_dial",
+        "annex_roots"
+      ],
+      "meshes": 6,
+      "triangles": 5742,
+      "bounds": {
+        "min": [
+          -3.9,
+          0.0,
+          -0.94
+        ],
+        "max": [
+          3.9,
+          2.72,
+          0.94
+        ]
+      },
+      "materialSlots": [
+        "carved_stone",
+        "crystal",
+        "organic",
+        "stone"
+      ],
+      "textureBytes": 445331,
+      "extensions": []
+    },
+    "detail": {
+      "path": "/foundation/lab/study-annex-detail.glb",
+      "bytes": 122152,
+      "sha256": "ef1e6e4faba7a739ad7d1c6360970942fa8f831e6b9b3b50e01a4f45072415fe",
+      "rootName": "annex_detail",
+      "objectIds": [
+        "annex_copper",
+        "annex_detail",
+        "annex_enamel"
+      ],
+      "meshes": 2,
+      "triangles": 1976,
+      "bounds": {
+        "min": [
+          -2.782583,
+          0.636339,
+          0.206
+        ],
+        "max": [
+          2.116576,
+          2.628,
+          0.391
+        ]
+      },
+      "materialSlots": [
+        "aged_copper",
+        "lagoon_enamel"
+      ],
+      "textureBytes": 0,
+      "extensions": []
+    }
+  }
+}
