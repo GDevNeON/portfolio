@@ -1,0 +1,185 @@
+{
+  "sceneId": "A06",
+  "sourceHash": "8eebfdcc8e04fd8ae61b2d28263e5cda12a1b9b48d2881bed36d23bb9afb35d5",
+  "sourceFilename": "e65f183e096b8db681e3e7d7eeb47ed6.jpg",
+  "tool": "Blender 5.3.1",
+  "method": "Cycles DCC study from procedural solids, vertex pigments, brush shaders and sun shadows. No reference bitmap used on geometry.",
+  "settings": {
+    "engine": "CYCLES",
+    "device": "CPU",
+    "samples": 12,
+    "seed": 60713,
+    "keyDirection": [
+      0.7152099609375,
+      0.3401608169078827,
+      0.6105450987815857
+    ],
+    "viewTransform": "Standard",
+    "colorMode": "RGB PNG 8 bit",
+    "vertices": 420504,
+    "units": "m",
+    "up": "Z"
+  },
+  "generatedAt": "2026-12-14T15:47:57Z",
+  "camera": {
+    "wide": {
+      "position": [
+        0,
+        -28.0,
+        5.0
+      ],
+      "target": [
+        0,
+        0,
+        5.0
+      ],
+      "widthAtTarget": 20.0,
+      "verticalFovDegrees": 22.7182
+    },
+    "side": {
+      "position": [
+        7.3,
+        -25.3,
+        4.45
+      ],
+      "target": [
+        0.21,
+        0.3,
+        5.18
+      ],
+      "widthAtTarget": 21.1,
+      "verticalFovDegrees": 25.1772
+    },
+    "addition-on": {
+      "position": [
+        0.7,
+        -26.0,
+        5.08
+      ],
+      "target": [
+        0.26,
+        0.0,
+        4.82
+      ],
+      "widthAtTarget": 20.25,
+      "verticalFovDegrees": 24.7064
+    },
+    "addition-off": {
+      "position": [
+        0.7,
+        -26.0,
+        5.08
+      ],
+      "target": [
+        0.26,
+        0.0,
+        4.82
+      ],
+      "widthAtTarget": 20.25,
+      "verticalFovDegrees": 24.7064
+    }
+  },
+  "feature": "Grass-tufted broken slab on the right",
+  "proposal": "Whole six-winged guardian; joint and breast visible on a three-quarter pass. Meadow and clear sky continue beyond both ends of the span.",
+  "featureNote": "A06-feature. The slab and its grass are absent only in addition-off. The thin solar ring is separate from the eyes.",
+  "featureObjects": [
+    "Proposed  |  grass on the fracture",
+    "Proposed  |  broken right-hand slab"
+  ],
+  "featureDifference": {
+    "threshold": "max(abs(RGB on - RGB off)) > 8/255",
+    "changedPixelRatio": 0.0278687,
+    "changedPixels": 32506,
+    "bbox": {
+      "x": 0.745833,
+      "y": 0.693827,
+      "width": 0.192361,
+      "height": 0.264198
+    }
+  },
+  "pixelCheck": {
+    "changedFraction": 0.0278687,
+    "bounds98Percent": [
+      0.7514,
+      0.7099,
+      0.1792,
+      0.2309
+    ]
+  },
+  "approval": {
+    "status": "pending",
+    "receipt": null
+  },
+  "status": "proposal",
+  "productionScene": false,
+  "files": {
+    "source": "proposal.blend",
+    "build": "scene.py",
+    "atelier": "../A06/pigment.py",
+    "scriptHash": "5e50d69f92280fe313aa86a6ed3b9e40391b3d1cee59b2321f2b67f08da2a2f4",
+    "atelierHash": "61ef298b8a9334b980ec51dbaab3722a139256bc9656282fab91f3e037562b96",
+    "blendHash": "5e1131cf7c0460db25b571ba7313f9014ff7a1cbad21468bc70625d365ee6dfd"
+  },
+  "images": {
+    "wide": {
+      "path": "/foundation/review/proposals/A06/wide.png",
+      "width": 1600,
+      "height": 900,
+      "luma": {
+        "stdDev": 51.775,
+        "p05_p50_p95": [
+          58.79,
+          143.77,
+          226.218
+        ]
+      },
+      "bytes": 1687974,
+      "sha256": "f134e4825b7513f580c2e017a9cb4bca7a9f96b91ea41825bd002282847dce5a"
+    },
+    "side": {
+      "path": "/foundation/review/proposals/A06/side.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 52.725,
+        "p05_p50_p95": [
+          57.143,
+          139.991,
+          221.133
+        ]
+      },
+      "bytes": 1345839,
+      "sha256": "7aa47987a65377c235e6bc365a4bbbd1dc03368f825430ce1b71d88bad3790b5"
+    },
+    "addition-on": {
+      "path": "/foundation/review/proposals/A06/addition-on.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 52.253,
+        "p05_p50_p95": [
+          57.791,
+          141.557,
+          225.852
+        ]
+      },
+      "bytes": 1417714,
+      "sha256": "75b7573a9ac38e14ff222dae301d3785eac30b74b473a7be90861a0b5e11dd4f"
+    },
+    "addition-off": {
+      "path": "/foundation/review/proposals/A06/addition-off.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 53.087,
+        "p05_p50_p95": [
+          55.886,
+          142.629,
+          225.852
+        ]
+      },
+      "bytes": 1405860,
+      "sha256": "43c6430ad817b9dc9ddf169bc1839ca7e25c31d5266c5dbd59ae42b155057067"
+    }
+  }
+}
