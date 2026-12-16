@@ -1,0 +1,226 @@
+/* The specimen, not the diagnostic controls, owns the first view. */
+.foundationRoot .study {
+  max-width: 76rem;
+  margin-inline: auto;
+  container-type: inline-size;
+  font-variant-numeric: lining-nums tabular-nums;
+  scrollbar-color: var(--stroke) var(--quiet);
+}
+.foundationRoot .studyHeader { gap: 8px 24px; border-bottom: 1px solid var(--stroke); padding-bottom: 8px; }
+.foundationRoot .studyHeader nav { gap: 8px 24px; }
+.studyName { margin: 0; text-wrap: balance; }
+.studyName em { display: inline-block; position: relative; font-style: normal; margin-left: 8px; }
+.studyName svg { display: block; position: absolute; width: 100%; left: 0; bottom: -2px; }
+.foundationRoot .studyTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin: 24px 0 16px;
+}
+.studyTitle > div { min-width: 0; max-width: 100%; }
+.foundationRoot .studyTitle h1 { font-size: 1.75rem; margin: 0; }
+.study .studyStatus, .study .studyNote, .study .studyGuide p, .study .viewPosition {
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.study .studyStatus { margin: 4px 0 0; max-width: 62ch; }
+.study .studyStatus strong { color: var(--accent); }
+.studyCommands, .menuChoices, .stepActions, .fixedViews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.studyMenu:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 16px 24px;
+  margin-block: 16px 24px;
+  padding: 16px;
+  background: var(--quiet);
+  border-block: 1px solid var(--stroke);
+}
+.studyMenu .menuChoices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.studyMenu .menuChoices p { margin: 0; flex-basis: 100%; }
+.studyMenu .menuDestinations {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  overflow-y: auto;
+  /* Scale the floor with the row's text; leave a safe edge on short screens. */
+  max-height: clamp(min(12rem, calc(100svh - var(--space-xl))), 50svh, 30rem);
+  scrollbar-gutter: stable;
+  padding: 16px;
+  margin-block: -16px;
+  scroll-padding: 16px;
+}
+.studyMenu .menuDestinations p { margin: 0; max-width: 62ch; text-wrap: pretty; }
+.foundationRoot .menuDestinations button { justify-content: space-between; text-align: start; flex-wrap: wrap; }
+.foundationRoot .menuDestinations a { padding: 8px 16px; background: var(--paper); }
+.foundationRoot .menuDestinations a:hover { color: var(--ink); }
+
+.study .runtimeHost {
+  width: 100%;
+  height: clamp(240px, 48svh, 36rem);
+  position: relative;
+  scroll-margin: 24px;
+  touch-action: auto;
+  outline: 1px solid var(--stroke);
+  outline-offset: 3px;
+  /* Match the WebGL clear color at fractional CSS edges, independently of paper theme. */
+  background: #243b3a;
+}
+.study .runtimeHost canvas { display: block; max-width: 100%; max-height: 100%; }
+.foundationRoot .runtimeHost:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.runtimeHost:focus-visible::before, .runtimeHost:focus-visible::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 6px);
+  width: 3px;
+  height: 12px;
+  background: var(--accent);
+}
+.runtimeHost:focus-visible::before { left: -11px; }
+.runtimeHost:focus-visible::after { right: -11px; }
+.study .resumeStudy { margin-top: 8px; gap: 8px; }
+.study .studyDock { margin: 16px 0 24px; }
+.study .studyGuide {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-bottom: 16px;
+}
+.study .studyGuide p { margin: 0; max-width: 72ch; }
+.study .studyTravel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 16px 24px;
+  align-items: center;
+}
+.study .viewRange { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.study .viewRange input {
+  flex: 1 1 8rem;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  accent-color: var(--accent);
+  cursor: pointer;
+  appearance: none;
+}
+.study .viewRange input::-webkit-slider-runnable-track { height: 2px; background: var(--stroke); }
+.study .viewRange input::-moz-range-track { height: 2px; background: var(--stroke); }
+.study .viewRange input::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -9px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.study .viewRange input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.study .viewRange input:disabled { cursor: not-allowed; }
+.study .fixedViews { gap: var(--space-md); }
+.foundationRoot .fixedViews button { min-width: 48px; padding-inline: 8px; }
+.study .viewPosition { text-align: center; min-width: 8ch; }
+.foundationRoot .study .resetView { text-decoration: underline; text-underline-offset: .2em; }
+
+.study :is(.labControls,.studyDiagnostics,.controlSpecimens) { border-block-start: 1px solid var(--stroke); }
+.study :is(.labControls,.studyDiagnostics,.controlSpecimens) summary { font-weight: 600; }
+.study :is(.labControls,.studyDiagnostics,.controlSpecimens) summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.study .labResume { margin-bottom: 16px; }
+/* Keep the paused media mounted at its current time. The status and any loading
+   error remain readable without reserving a blank frame for an inert player. */
+.studyReading #lab-clips .reviewClips figure:has(video:not([controls])) { display: none; }
+.study .labControls > p { max-width: 62ch; text-wrap: pretty; }
+.foundationRoot .study .viewControls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px 24px;
+  margin-block: 16px 24px;
+}
+.foundationRoot .study .viewControls label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.study .viewControls select {
+  min-width: 0;
+  padding-inline: 8px;
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--stroke);
+}
+.study .viewControls select:disabled { color: var(--muted); border-style: dashed; opacity: 1; }
+.studyReading :is(#projects, #contact, article[id]) { scroll-margin-top: 32px; }
+
+@container (width < 60rem) {
+  .study .studyTravel { grid-template-columns: minmax(0, 1fr) auto; }
+  .study .viewRange, .study .fixedViews { grid-column: 1 / -1; }
+  .foundationRoot .study .viewControls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (width < 40rem) {
+  .study .runtimeHost { height: clamp(200px, min(65vw, 44svh), 320px); }
+  .foundationRoot .studyHeader nav {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-sm) var(--space-md);
+  }
+  .foundationRoot .studyTitle { margin-top: 16px; }
+  .foundationRoot .study button { padding-inline: 8px; }
+  .studyCommands { width: 100%; }
+  .studyCommands button { flex: 1 1 7rem; }
+  .studyMenu:not([hidden]) { grid-template-columns: minmax(0, 1fr); padding-inline: 0; gap: 24px; }
+  .studyMenu .menuChoices { display: flex; padding-inline: 16px; }
+  .studyMenu .menuChoices button { flex: 1 1 6rem; }
+  .study .studyTravel, .foundationRoot .study .viewControls { grid-template-columns: minmax(0, 1fr); }
+  .study .studyTravel { gap: 12px; }
+  .study .stepActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .study .viewPosition { grid-column: 1 / -1; grid-row: 1; }
+  .study .fixedViews { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; }
+  .study .fixedViews > span { grid-column: 1 / -1; }
+}
+@container (width < 22rem) {
+  .studyCommands {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+  .foundationRoot .study .studyCommands button { gap: 4px; }
+  .studyCommands svg { width: 16px; }
+}
+@container (width < 17rem) {
+  .studyCommands { row-gap: var(--space-md); }
+  .foundationRoot .studyHeader nav, .studyCommands, .study .stepActions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.study .guideTouch { display: none; }
+@media (pointer: coarse) {
+  .study .guideMouse { display: none; }
+  .study .guideTouch { display: inline; }
+}
+.study:has(.runtimeHost:focus-visible) .guidePointer { display: none; }
+.study:not(:has(.runtimeHost:focus-visible)) .guideKeys {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
