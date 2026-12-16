@@ -5,3 +5,33 @@
 # Reproduce the generator and render metadata fingerprints on every checkout.
 /art-source/proposals/**/*.py text eol=lf
 /art-source/proposals/**/metadata.json text eol=crlf
+/art-source/revisions/source-fidelity-v2/**/*.py text eol=lf
+/art-source/foundation/annex/**/*.py text eol=lf
+
+# Preserve official OFL digests and local font-source manifests on checkout.
+/public/foundation/fonts/spectral/OFL.txt text eol=lf
+/public/foundation/fonts/spectral/sources.json text eol=lf
+/public/foundation/fonts/crimson-text/OFL.txt text eol=lf
+/public/foundation/fonts/crimson-text/sources.json text eol=lf
+
+
+# Freeze working-tree bytes for local Foundation build and evidence IDs.
+# Existing CRLF sources keep their original endings; no release files here.
+/.gitattributes text eol=lf
+/scripts/foundation-*.mjs text eol=lf
+/scripts/foundation-assets.mjs text eol=crlf
+/scripts/foundation-server.mjs text eol=crlf
+/src/foundation/**/*.css text eol=lf
+/src/foundation/**/*.tsx text eol=lf
+/src/foundation/**/*.ts text eol=lf
+/src/foundation/config/*.ts text eol=crlf
+/src/foundation/config/annexManifest.ts text eol=lf
+/src/foundation/config/annex-assets.json text eol=lf
+/src/foundation/lab/materialVariants.ts text eol=crlf
+/src/foundation/runtime/loadGltf.ts text eol=crlf
+/src/foundation/runtime/ResourcePool.ts text eol=crlf
+/tests/foundation/*.test.ts* text eol=lf
+/tests/foundation/assets.test.ts text eol=crlf
+/tests/foundation/registry.test.ts text eol=crlf
+/tests/foundation/resources.test.ts text eol=crlf
+/tests/foundation/tracer.test.tsx text eol=crlf
