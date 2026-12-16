@@ -1,0 +1,223 @@
+/* The two approved palettes exchange dark and light. Cross-fading both
+   foreground and background would make the text disappear halfway through.
+   Flip the entire pair at the same midpoint; only the index lines travel. */
+@property --foundation-focus-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+main.foundationRoot {
+  --foundation-focus-ink: var(--accent);
+  transition: color var(--response), background-color var(--response), --foundation-focus-ink var(--response);
+}
+main.foundationRoot[data-still="false"] {
+  --response: 160ms steps(2, jump-none);
+  --panel-turn: 160ms cubic-bezier(.22, 1, .36, 1);
+}
+/* Travel is continuous, unlike the paper and ink exchange. */
+main.foundationRoot .runtimeStage:not([inert]) .runtimeHost {
+  transition: opacity var(--panel-turn, 0s);
+}
+main.foundationRoot .sceneTitle svg {
+  transition: transform var(--panel-turn, 0s);
+}
+
+/* A newly focused control needs its ring now, in the color of the current
+   surface. One inherited token follows the root, not the time of focus. */
+main.foundationRoot :is(:focus-visible, :is(.study .viewRange, .settingsChoice, .study .viewControls label):has(:focus-visible)) {
+  outline-color: var(--foundation-focus-ink);
+}
+main.foundationRoot :is(button, a, input, summary, label, .viewRange):focus-visible,
+main.foundationRoot :is(.study .viewRange, .settingsChoice, .study .viewControls label):has(:focus-visible) {
+  transition-property: color, background-color, border-color, accent-color;
+}
+main.foundationRoot :is(button, a, summary, .runtimeHost):focus-visible::before,
+main.foundationRoot :is(button, a, summary, .runtimeHost):focus-visible::after,
+main.foundationRoot :is(.study .viewRange, .settingsChoice, .study .viewControls label):has(:focus-visible)::before,
+main.foundationRoot :is(.study .viewRange, .settingsChoice, .study .viewControls label):has(:focus-visible)::after {
+  background-color: var(--foundation-focus-ink);
+}
+main.foundationRoot .uiButton:active > span:not(.panelEdge) { transition: none; }
+main.foundationRoot .loadingPath[data-static="true"] [data-motion-trail] {
+  /* Keep the saved dash offset intact, but show the complete route at rest. */
+  stroke-dasharray: none;
+}
+
+/* Edges live on the openers, not inside the panels. They finish retracting
+   after native dismissal without keeping a single hidden Tab stop around. */
+main.foundationRoot :is([data-action="toggle-menu"], .motionSpecimen > summary) {
+  position: relative;
+}
+main.foundationRoot .panelEdge {
+  pointer-events: none;
+  display: block;
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-end: 3px;
+  width: calc(100% - 24px);
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--panel-turn, 0s);
+}
+main.foundationRoot .motionSpecimen > summary .panelEdge {
+  inset-inline-start: 0;
+  width: min(15rem, 100%);
+  color: var(--accent);
+}
+main.foundationRoot :is([data-action="toggle-menu"][aria-expanded="true"],
+  .motionSpecimen[open] > summary) .panelEdge { transform: scaleX(1); }
+main.foundationRoot .motionSpecimen {
+  container: motion-sheet / inline-size;
+  margin-block: 0 var(--space-md);
+  border-block-start: 1px solid var(--stroke);
+  --inset: var(--space-lg);
+}
+main.foundationRoot .motionSpecimen summary {
+  font-weight: var(--weight-strong);
+  scroll-margin-block: var(--space-md);
+}
+main.foundationRoot .motionSpecimen summary:hover {
+  text-decoration: underline;
+  text-underline-offset: calc(.2em + 2px);
+}
+main.foundationRoot .motionBody {
+  margin-block: var(--space-lg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-lg) var(--space-2xl);
+}
+main.foundationRoot .motionSample {
+  min-width: 0;
+  max-width: var(--measure);
+}
+main.foundationRoot :is(.readingFrame, .imageFrame) {
+  transition: color var(--response), background-color var(--response), border-color var(--response);
+}
+main.foundationRoot .motionComposition {
+  /* A common measure and leading keep the timing comparison like-for-like. */
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 var(--space-lg);
+  color: var(--ink);
+  scroll-margin-block: var(--space-md);
+}
+main.foundationRoot .motionComposition[data-variant="plain"] {
+  padding-block: var(--space-md);
+}
+/* Inheriting a transitioning color on another transitioning span would
+   start a second exchange halfway through the first. Let the frame own it. */
+main.foundationRoot .motionComposition .motionText,
+main.foundationRoot .motionKeyword,
+main.foundationRoot .pauseMotion > span,
+main.foundationRoot .settingsChoice > span {
+  color: inherit;
+  transition: none;
+}
+main.foundationRoot .motionComposition .motionText {
+  font: var(--weight-strong) var(--type-heading)/var(--line-heading) var(--font-default);
+  margin: 0;
+  max-width: 32ch;
+  text-wrap: balance;
+  padding: .16em .06em;
+}
+main.foundationRoot [data-font-choice="crimson"] .motionComposition .motionText {
+  font-family: var(--font-comparison);
+}
+main.foundationRoot .motionKeyword {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  /* The stroke has its own space below descenders during the 3px travel. */
+  padding-block-end: .46em;
+}
+main.foundationRoot .motionKeyword svg {
+  display: block;
+  position: absolute;
+  inset-block-end: .16em;
+  inset-inline-start: 0;
+  width: 100%;
+  height: .21em;
+  color: var(--accent);
+  transition: color var(--response);
+}
+main.foundationRoot .motionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+  align-items: center;
+}
+main.foundationRoot .motionSample #motion-hint {
+  margin: var(--space-md) 0 0;
+  min-block-size: 2lh;
+  font-variant-numeric: tabular-nums;
+}
+main.foundationRoot .motionChoices {
+  min-width: 0;
+  container: motion-options / inline-size;
+}
+main.foundationRoot .motionChoices .settingsGroup + .settingsGroup { margin-top: var(--space-lg); }
+main.foundationRoot .motionChoices .settingsPair {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+main.foundationRoot .motionChoices .settingsGroup:has([name="motion-font"]) .settingsPair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+main.foundationRoot .motionChoices .settingsChoice { scroll-margin: var(--space-md); }
+main.foundationRoot .motionChoices .settingsChoice span { min-width: 0; text-wrap: balance; }
+main.foundationRoot .motionActions.motionFooter {
+  grid-column: 1 / -1;
+  padding-top: var(--space-lg);
+  border-block-start: 1px solid var(--stroke);
+}
+main.foundationRoot .motionFooter [data-action="close-motion"] { margin-inline-start: auto; }
+
+@container motion-sheet (width >= 54rem) {
+  main.foundationRoot .motionBody {
+    grid-template-columns: minmax(0, 3fr) minmax(24rem, 2fr);
+    row-gap: var(--space-xl);
+  }
+}
+@container motion-sheet (width < 40rem) {
+  main.foundationRoot .motionBody { --inset: var(--space-md); }
+}
+@container motion-sheet (width < 32rem) {
+  main.foundationRoot .motionActions .uiButton { flex: 1 1 7rem; }
+  main.foundationRoot .motionFooter [data-action="close-motion"] { flex-basis: 100%; }
+}
+@container motion-options (width < 26rem) {
+  main.foundationRoot .motionChoices .settingsChoice {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-xs);
+    padding-inline: var(--space-xs);
+    text-align: center;
+  }
+}
+@container motion-options (width < 17rem) {
+  main.foundationRoot .motionChoices .settingsPair,
+  main.foundationRoot .motionChoices .settingsGroup:has([name="motion-font"]) .settingsPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main.foundationRoot .motionChoices .settingsChoice {
+    flex-direction: row;
+    justify-content: start;
+    padding-inline: var(--space-sm);
+    gap: var(--space-sm);
+    text-align: start;
+  }
+}
+/* Tie the compact role to physical viewport width, not the user's font
+   setting. A 200% text preference must still double the sample. */
+@media (max-width: 479px) {
+  main.foundationRoot .motionComposition .motionText {
+    font-size: var(--type-body);
+    line-height: var(--line-body);
+  }
+}
+@media (forced-colors: active) {
+  main.foundationRoot { --foundation-focus-ink: Highlight; }
+  main.foundationRoot .panelEdge { forced-color-adjust: none; background: Highlight; }
+}
