@@ -1,0 +1,150 @@
+/* The projection shares the host's origin but never intercepts a gesture. */
+.foundationRoot .runtimeFrame { position: relative; }
+.foundationRoot .sceneGuide {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.foundationRoot .sceneCut {
+  position: absolute;
+  color: #f4ead8;
+  transform: translate(-50%, -50%);
+  transition: none;
+}
+.foundationRoot .crystalMark { display: block; flex: none; }
+.foundationRoot .anchorTools,
+.foundationRoot .readingLead,
+.foundationRoot .readingTitle,
+.foundationRoot .readingFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md) var(--space-lg);
+}
+.foundationRoot .anchorTools {
+  margin-block-start: var(--space-md);
+  justify-content: space-between;
+}
+.foundationRoot .anchorTools .uiControl { min-width: 0; max-width: 100%; }
+.foundationRoot .anchorTools .uiButton span { min-width: 0; color: inherit; transition: none; }
+.foundationRoot .anchorTools .uiButton[aria-disabled="true"] .crystalMark { color: inherit; }
+
+/* A short introduction is available even when the renderer cannot start.
+   Expanding it adds a readable page to the document, never to the WebGL layer. */
+.foundationRoot .readingStory {
+  border-block-start: 1px solid var(--stroke);
+  padding-block: var(--space-lg);
+  container: story / inline-size;
+}
+.foundationRoot .readingStory [hidden] { display: none; }
+.foundationRoot .readingLead {
+  justify-content: space-between;
+  max-width: calc(var(--measure) + 16rem);
+}
+.foundationRoot .readingLead p {
+  margin: 0;
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+.foundationRoot .readingLead strong {
+  display: block;
+  margin-block-end: var(--space-xs);
+  color: var(--accent);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-heading);
+}
+.foundationRoot .readingLead:has([aria-expanded="true"]) strong {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.foundationRoot #reading-trigger { position: relative; scroll-margin-block: var(--space-lg); }
+main.foundationRoot #reading-trigger[aria-expanded="true"] .panelEdge { transform: scaleX(1); }
+.foundationRoot #reading-panel {
+  max-width: calc(var(--measure) + 16rem);
+  margin: var(--space-lg) 0 0;
+  scroll-margin-block: var(--space-md);
+}
+.foundationRoot .readingTitle { justify-content: space-between; }
+.foundationRoot #reading-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-weight: var(--weight-strong);
+  padding-inline: var(--space-xs);
+}
+.foundationRoot #reading-heading .readingMark,
+.foundationRoot #reading-panel .readingMark svg {
+  display: block;
+  color: var(--accent);
+  margin: 0;
+}
+.foundationRoot #reading-panel .uiIcon { margin: 0; color: inherit; flex: none; }
+.foundationRoot .readingBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-lg);
+  margin-block: var(--space-lg);
+}
+.foundationRoot .readingBody > div { min-width: 0; max-width: var(--measure); }
+.foundationRoot #reading-description { margin-block-start: 0; }
+/* Allow for the side bearings of italic-shaped serif terminals at 200%. */
+.foundationRoot .readingLead p,
+.foundationRoot #reading-panel :is(.readingBody p, figcaption, legend, .settingsChoice span),
+.foundationRoot #reading-panel .readingBody a {
+  padding-inline: .06em;
+}
+.foundationRoot #reading-panel[data-variant="book"] figcaption { color: var(--ink); }
+.foundationRoot .readingBody .imageFrame[data-variant="project"] {
+  width: min(calc(100% - 8px), 14rem);
+  margin: 0 var(--space-xs);
+  justify-self: center;
+  text-align: center;
+}
+.foundationRoot .readingBody .imageMat {
+  max-width: clamp(132px, 34svh, 184px);
+  margin-inline: auto;
+}
+.foundationRoot .readingFooter {
+  /* Contain both 11px focus ticks even when the radio spans the row. */
+  padding-inline: 12px;
+  margin-block-start: var(--space-xl);
+  align-items: end;
+  justify-content: space-between;
+}
+.foundationRoot .readingFooter .settingsGroup { flex: 1 1 26rem; }
+.foundationRoot .readingFooter .settingsPair { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.foundationRoot .readingFooter .settingsChoice { gap: var(--space-sm); scroll-margin: var(--space-md); }
+.foundationRoot .readingFooter .settingsChoice span { min-width: 0; text-wrap: balance; }
+.foundationRoot #reading-panel[data-variant="book"] .settingsChoice:has(:checked) { background: var(--paper); }
+
+@container story (min-width: 45rem) {
+  /* Keep the controls directly below the text, beside the tall phone shot. */
+  .foundationRoot #reading-panel:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
+    gap: var(--space-lg);
+    align-items: start;
+  }
+  .foundationRoot .readingTitle { grid-column: 1 / -1; }
+  .foundationRoot .readingBody { display: contents; }
+  .foundationRoot .readingBody > div { grid-column: 1; grid-row: 2; }
+  .foundationRoot .readingBody .imageFrame { grid-column: 2; grid-row: 2 / 4; }
+  .foundationRoot .readingBody .imageMat { max-width: 136px; }
+  .foundationRoot .readingFooter { grid-column: 1; grid-row: 3; margin-block-start: 0; }
+  .foundationRoot .readingFooter .uiButton { margin-inline-start: auto; }
+}
+@container story (max-width: 35rem) {
+  .foundationRoot #reading-panel { --inset: var(--space-md); }
+  .foundationRoot .readingFooter .settingsPair { grid-template-columns: minmax(0, 1fr); }
+  .foundationRoot .readingFooter .settingsGroup { flex-basis: 100%; }
+  .foundationRoot .readingFooter .uiButton { width: 100%; }
+}
+@container story (max-width: 26rem) {
+  .foundationRoot .readingLead, .foundationRoot .readingTitle { flex-direction: column; align-items: start; }
+  .foundationRoot .readingLead .uiButton { width: 100%; }
+}
