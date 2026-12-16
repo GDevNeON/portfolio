@@ -1,0 +1,44 @@
+{
+  "family": "Crimson Text",
+  "distribution": "Google Fonts v19",
+  "license": "OFL-1.1",
+  "date": "2026-12-15T01:27:50.590Z",
+  "designer": "Sebastian Kosch",
+  "copyright": "Copyright 2010 The Crimson Text Project Authors (https://github.com/googlefonts/Crimson)",
+  "stylesheet": "https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&display=swap",
+  "metadata": "https://raw.githubusercontent.com/google/fonts/main/ofl/crimsontext/METADATA.pb",
+  "repository": "https://github.com/googlefonts/Crimson",
+  "sourceCommit": "4f1458ae64c6c0d9c5fdfbf5095c7fabe0fa063f",
+  "files": [
+    {
+      "name": "crimson-text-v19-400-vietnamese.woff2",
+      "url": "https://fonts.gstatic.com/s/crimsontext/v19/wlp2gwHKFkZgtmSR3NB0oRJfYAhTM_I.woff2",
+      "bytes": 8784,
+      "sha256": "a15974b0cdb5de5767067d3679d2f07404e7f316d83cc95f99518263e0ec4cb4"
+    },
+    {
+      "name": "crimson-text-v19-400-latin.woff2",
+      "url": "https://fonts.gstatic.com/s/crimsontext/v19/wlp2gwHKFkZgtmSR3NB0oRJfbwhT.woff2",
+      "bytes": 25184,
+      "sha256": "538c7067580f457dd3dd98ebaabeb19405c12bdd01674d3db8fd9948ee73c862"
+    },
+    {
+      "name": "crimson-text-v19-600-vietnamese.woff2",
+      "url": "https://fonts.gstatic.com/s/crimsontext/v19/wlppgwHKFkZgtmSR3NB0oRJXsCxGA9NQ5LE.woff2",
+      "bytes": 8628,
+      "sha256": "7b5fcbc3b2d586ade714f135d75d999fb16bafabee1b6c416065c226f9aeeb13"
+    },
+    {
+      "name": "crimson-text-v19-600-latin.woff2",
+      "url": "https://fonts.gstatic.com/s/crimsontext/v19/wlppgwHKFkZgtmSR3NB0oRJXsCxGDNNQ.woff2",
+      "bytes": 26012,
+      "sha256": "e2ca4f57a77f4db70d61c4d16e748545ce2000e0252be1f67fa1c964040f9b9b"
+    },
+    {
+      "name": "OFL.txt",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/crimsontext/OFL.txt",
+      "bytes": 4393,
+      "sha256": "50fd67cddc097377a5c871e8452b778bc5aedfa3480a705cb27c5e3a078218df"
+    }
+  ]
+}
