@@ -1,0 +1,102 @@
+/* Keep a measured viewport behind the page of the journal. Long text can
+   grow the grid row without changing the camera's aspect ratio. */
+.foundationRoot .runtimeFrame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.foundationRoot .runtimeFrame > :is(.runtimeHost, .loadingScreen) { grid-area: 1 / 1; }
+.foundationRoot .runtimeFrame .runtimeHost[inert] { visibility: hidden; }
+.foundationRoot .loadingAccessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.foundationRoot .studyStatus:has(.loadingAccessible) { min-height: 1.45em; }
+.foundationRoot .loadingScreen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 16px;
+  padding-block: 24px;
+  border-block: 1px solid var(--stroke);
+  transition: border-color var(--response);
+}
+.foundationRoot .loadingCopy { min-width: 0; max-width: 62ch; }
+.foundationRoot .loadingCopy p { margin: 0; text-wrap: pretty; }
+.foundationRoot .loadingCopy h2 {
+  margin: 0 0 24px;
+  max-width: 100%;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.foundationRoot .loadingPhrase { display: inline-block; max-width: 100%; }
+.foundationRoot .loadingMeasure > span:not(.loadingPhrase) { white-space: nowrap; }
+.foundationRoot .loadingMeasure strong {
+  display: inline-block;
+  min-width: 4ch;
+  text-align: end;
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.foundationRoot .loadingCopy progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-block: 8px 16px;
+  border: 1px solid var(--stroke);
+  background: var(--paper);
+  color: var(--accent);
+  accent-color: var(--accent);
+}
+.foundationRoot .loadingCopy progress::-webkit-progress-bar { background: var(--paper); }
+.foundationRoot .loadingCopy progress::-webkit-progress-value { background: var(--accent); }
+.foundationRoot .loadingCopy progress::-moz-progress-bar { background: var(--accent); }
+.foundationRoot .loadingCopy .loadingDetail {
+  font-size: .875rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.foundationRoot .loadingCopy .loadingPreparation + .loadingDetail { margin-top: 8px; }
+.foundationRoot .loadingPath {
+  display: block;
+  width: min(100%, 28rem);
+  justify-self: center;
+  color: var(--stroke);
+  transition: color var(--response);
+}
+.foundationRoot .passContours { stroke-width: 1.2; }
+.foundationRoot .passTrail { stroke: var(--accent); transition: stroke var(--response); }
+
+@container (width >= 40rem) {
+  .foundationRoot .loadingScreen {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 24px;
+    padding: 32px 24px;
+  }
+  .foundationRoot .loadingPath { width: 100%; }
+  /* Reserve room for the preparation message plus the current step. */
+  .foundationRoot .loadingNotes { min-block-size: calc(2lh + 8px + 1.27rem); }
+}
+@container (width >= 58rem) {
+  .foundationRoot .loadingScreen { gap: 48px; padding: 48px; }
+  .foundationRoot .loadingNotes { min-block-size: calc(1lh + 8px + 1.27rem); }
+  .foundationRoot .loadingCopy h2 { font-size: 3.5rem; line-height: 1.2; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .foundationRoot .loadingPath {
+    max-height: 30svh;
+    max-width: calc(30svh * 520 / 228);
+  }
+}
+@media (forced-colors: active) {
+  .foundationRoot .loadingCopy progress { appearance: auto; }
+}
