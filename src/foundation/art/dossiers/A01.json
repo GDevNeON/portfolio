@@ -1,0 +1,114 @@
+{
+  "sceneId": "A01",
+  "filename": "young-qin-10re.jpg",
+  "sourceHash": "90a674b1fe09c69cbb61380ec76120ab87a2ea0cb6f0b7b8115cd49904bcd29b",
+  "summary": "Các dòng nước ngọc len qua vòm đá dưới dãy núi xanh xòe như cánh hoa. Cụm tháp mái lam nằm bên phải.",
+  "checklist": [
+    "Giữ ba lớp núi, sông và lâu đài. Tách mái tháp bên phải khỏi tán cây tiền cảnh.",
+    "Phân biệt tường vôi, mái ngói và mặt đá bằng nét cọ, cạnh mòn và độ bắt sáng khác nhau.",
+    "Đối chiếu xanh lam của núi, ngọc trong lòng sông và vàng cỏ trên mặt cầu đá.",
+    "Để nắng mềm lướt trên đồng cỏ, ánh trời hắt xanh vào khe đá và bóng sâu dưới vòm.",
+    "Giữ cụm tháp nhỏ dưới chân núi tách khỏi tháp mái lam ở tiền cảnh bên phải.",
+    "Khi tiến qua mặt nước, kiểm tra chiều sâu dưới từng vòm và khoảng hở giữa các mái.",
+    "Đặt chữ ngắn ở khe trời giữa đỉnh núi và tháp. Tránh vệt nắng trắng nhất."
+  ],
+  "exceptions": [
+    "Bỏ cờ; giữ tương quan núi, nước và lâu đài."
+  ],
+  "textSafeRegion": { "x": 0.623, "y": 0.127, "width": 0.096, "height": 0.093 },
+  "views": [
+    {
+      "id": "A01-overall",
+      "kind": "overall",
+      "label": "Núi, sông và cụm lâu đài",
+      "sourceCrop": { "x": 0, "y": 0, "width": 1, "height": 1 },
+      "camera": {
+        "position": [ 0, 5, 15 ],
+        "target": [ 0, 2, -4 ],
+        "fov": 32
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A01-subject",
+      "kind": "subject",
+      "label": "Mái lam và sân vòm sáng",
+      "sourceCrop": { "x": 0.74, "y": 0, "width": 0.26, "height": 0.91 },
+      "camera": {
+        "position": [ 5, 3.6, 7 ],
+        "target": [ 6.8, 3, -1 ],
+        "fov": 26
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A01-addition",
+      "kind": "addition",
+      "label": "Mặt dưới nhịp nối bờ phải",
+      "sourceCrop": { "x": 0.59, "y": 0.37, "width": 0.25, "height": 0.46 },
+      "camera": {
+        "position": [ 3.8, 1.9, 6 ],
+        "target": [ 4.4, 1.5, -2 ],
+        "fov": 37
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    }
+  ],
+  "extensionProposals": [
+    {
+      "id": "A01-side",
+      "kind": "side",
+      "region": { "x": 0.34, "y": 0.43, "width": 0.47, "height": 0.37 },
+      "description": "Nối lòng vòm với trụ đá và gờ đất dưới thảm cỏ phía lâu đài.",
+      "rationale": "Góc gốc chỉ lộ miệng vòm, chưa cho thấy độ dày và điểm tựa.",
+      "visibility": "Nhìn chéo dọc mặt cầu, kiểm tra bề dày từng nhịp và vệt bóng dưới vòm.",
+      "media": "/foundation/review/proposals/A01/side.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A01-wide",
+      "kind": "wide",
+      "region": { "x": 0, "y": 0.4, "width": 0.32, "height": 0.6 },
+      "description": "Nối mũi đá tối bên trái vào các thềm cỏ thấp. Bù khoảng nước và nền gần khi bỏ cờ.",
+      "rationale": "Ảnh đã rất rộng. Cần bù chiều sâu và mép đứng khi đổi tỷ lệ, không kéo giãn thung lũng.",
+      "visibility": "Khi chuyển từ khung nguồn rất ngang sang khung cao hơn, giữ dòng sông dẫn tới mái lam.",
+      "media": "/foundation/review/proposals/A01/wide.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A01-feature",
+      "kind": "feature",
+      "region": { "x": 0.598, "y": 0.33, "width": 0.215, "height": 0.375 },
+      "description": "Thêm một nhịp vòm phủ cỏ ở bờ phải gần tháp mái lam.",
+      "rationale": "Thử kéo đường cầu tới sân lâu đài mà vẫn chừa khe nước dưới vòm.",
+      "visibility": "So hai ảnh cùng máy: khoảng sáng dưới nhịp mới phải còn đọc được.",
+      "media": "/foundation/review/proposals/A01/addition-on.png",
+      "before": "/foundation/review/proposals/A01/addition-off.png",
+      "approval": { "status": "pending", "receipt": null }
+    }
+  ],
+  "reviewIssues": [
+    {
+      "id": "A01-focus",
+      "viewId": "A01-overall",
+      "proposalId": "A01-wide",
+      "region": { "x": 0.36, "y": 0.15, "width": 0.57, "height": 0.72 },
+      "comment": "Khi bỏ cờ, đường nước còn dẫn mắt từ chân núi đến lâu đài hay nhịp cầu mới lấn át cụm tháp?"
+    }
+  ],
+  "credit": {
+    "title": null,
+    "creditedArtist": null,
+    "sourceUrl": null,
+    "permission": null
+  },
+  "approval": { "status": "pending", "receipt": null }
+}

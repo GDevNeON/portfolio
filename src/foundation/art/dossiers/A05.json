@@ -1,0 +1,112 @@
+{
+  "sceneId": "A05",
+  "filename": "8f0a87deb581ad38e298e2b21495296c.jpg",
+  "sourceHash": "0373ce91f1bd47d0465573a4771a46dcd5d9a34d2d0d62324fd9c7ec45eeb96f",
+  "summary": "Một sinh vật trắng có vây dài lướt sang trái dưới vòng sáng xanh. Bên dưới, bóng người nhỏ đứng giữa vách cỏ và dòng nước.",
+  "checklist": [
+    "Giữ đường cong từ đầu ngẩng qua sống lưng đến đuôi tách nhánh. Không cắt chóp vây hay ép dẹt bụng.",
+    "Đối chiếu bề mặt nhẵn có đốm quanh đầu, vân trên vây mỏng và đá phủ rêu xù bên dưới.",
+    "Giữ trắng ngà pha xanh non trên thân, xanh ngọc ở vòng sáng, sắc cỏ đậm hơn dưới đất.",
+    "Nắng trắng trượt trên lưng; ánh trời lạnh làm rõ vây trong bóng bụng. Không tô toàn thân sáng đều.",
+    "Giữ đầu và nét miệng hướng lên trái, người ở góc dưới trái, đá nhỏ lơ lửng quanh thân để đọc tỷ lệ.",
+    "Xem cận biểu cảm rồi lùi đến khi thấy cả vây, đuôi và thung lũng. Vị trí sinh vật không rời dải trời gốc.",
+    "Đặt chữ trong khoảng trời phía trên bên trái, dừng trước vòng sáng."
+  ],
+  "exceptions": [],
+  "textSafeRegion": { "x": 0.107, "y": 0.033, "width": 0.103, "height": 0.151 },
+  "views": [
+    {
+      "id": "A05-overall",
+      "kind": "overall",
+      "label": "Sinh vật trên thung lũng",
+      "sourceCrop": { "x": 0, "y": 0, "width": 1, "height": 1 },
+      "camera": {
+        "position": [ 0, 2.1, 16 ],
+        "target": [ 0, 5, -4 ],
+        "fov": 38
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A05-subject",
+      "kind": "subject",
+      "label": "Nét mặt và vây trước",
+      "sourceCrop": { "x": 0.2, "y": 0.06, "width": 0.29, "height": 0.43 },
+      "camera": {
+        "position": [ -3.8, 5, 6 ],
+        "target": [ -4, 6.6, -1 ],
+        "fov": 25
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A05-addition",
+      "kind": "addition",
+      "label": "Đá bay ngoài đuôi",
+      "sourceCrop": { "x": 0.71, "y": 0.15, "width": 0.24, "height": 0.51 },
+      "camera": {
+        "position": [ 4.8, 3.4, 8 ],
+        "target": [ 5.2, 4.4, -2 ],
+        "fov": 34
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    }
+  ],
+  "extensionProposals": [
+    {
+      "id": "A05-side",
+      "kind": "side",
+      "region": { "x": 0.212, "y": 0.18, "width": 0.475, "height": 0.466 },
+      "description": "Nối đường gân dưới hàm qua bụng đến gốc vây xa. Chuyển dần từ trắng ngà sang tím mát ở mặt khuất.",
+      "rationale": "Góc nghiêng phải cho thấy khối thân liên tục, không thành một dải trắng phẳng.",
+      "visibility": "Từ dưới vây nhìn lên, so đường cong của hàm và độ tách giữa hai lớp vây.",
+      "media": "/foundation/review/proposals/A05/side.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A05-wide",
+      "kind": "wide",
+      "region": { "x": 0, "y": 0.422, "width": 1, "height": 0.578 },
+      "description": "Mở thêm vách xanh bên mép và lòng suối gần máy, không kéo dài thân sinh vật.",
+      "rationale": "Nguồn đã là toàn cảnh rộng. Chỉ bù phần địa hình lộ ra khi đổi điểm nhìn.",
+      "visibility": "Nhìn qua lòng suối, giữ khoảng trời rộng quanh thân và dáng người trên bờ trái.",
+      "media": "/foundation/review/proposals/A05/wide.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A05-feature",
+      "kind": "feature",
+      "region": { "x": 0.754, "y": 0.287, "width": 0.136, "height": 0.291 },
+      "description": "Thử một mỏm đá bay phủ rêu ở mép phải ngoài thân.",
+      "rationale": "Một mốc nhỏ ở xa giúp đọc tỷ lệ đuôi mà không đổi dáng bơi.",
+      "visibility": "Bật hoặc tắt mỏm đá, vẫn thấy khoảng trời giữa đá và chóp đuôi.",
+      "media": "/foundation/review/proposals/A05/addition-on.png",
+      "before": "/foundation/review/proposals/A05/addition-off.png",
+      "approval": { "status": "pending", "receipt": null }
+    }
+  ],
+  "reviewIssues": [
+    {
+      "id": "A05-focus",
+      "viewId": "A05-overall",
+      "proposalId": "A05-wide",
+      "region": { "x": 0.17, "y": 0.05, "width": 0.64, "height": 0.86 },
+      "comment": "Khuôn mặt và tư thế có còn thong thả khi nhìn từ phía người đứng dưới, với đủ khoảng trống quanh vây và đuôi?"
+    }
+  ],
+  "credit": {
+    "title": null,
+    "creditedArtist": null,
+    "sourceUrl": null,
+    "permission": null
+  },
+  "approval": { "status": "pending", "receipt": null }
+}

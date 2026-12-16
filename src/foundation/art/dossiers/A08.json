@@ -1,0 +1,114 @@
+{
+  "sceneId": "A08",
+  "filename": "umeshu-lovers-mirokai-wide-environment-a.jpg",
+  "sourceHash": "96ca8ea887d005f3a9cd4a524b3a4be3ecf977bc69f02ad1d5ed71e90e5e3a55",
+  "summary": "Quả cầu lớn có vân hồng nằm giữa hai vành vàng. Từ thác bên trái, một dải hoa vắt qua mây đến sườn đồi bên phải.",
+  "checklist": [
+    "Giữ khoảng hở giữa quả cầu lớn và cặp vành cong. Quả cầu nhỏ dưới thấp không cạnh tranh với tâm cảnh.",
+    "Tách đá vỡ, lá rộng ở tiền cảnh và tinh thể lam bằng mặt cắt, vân và độ sắc khác nhau.",
+    "Giữ sắc lam ngọc, hồng và lục non của nguồn. Không thay bảng màu bằng vàng cỏ của A01.",
+    "So bản gốc cạnh bản chỉnh: ánh tán xạ theo A01 làm sáng viền mây, bóng lá gần vẫn đậm và có lớp.",
+    "Giữ thác ở trái, quả cầu lớn gần trục giữa, quả cầu nhỏ thấp bên phải và dải hoa chạy chếch lên đồi.",
+    "Khi đi qua sườn đồi, kiểm tra vân trên cầu ở gần và cụm sáng ở xa; không biến cả nền thành điểm sáng dày đặc.",
+    "Dành khoảng mây trên phải cho chữ. Tránh vành vàng, đỉnh đá và sườn hoa."
+  ],
+  "exceptions": [
+    "Điều chỉnh ánh sáng và mật độ chi tiết theo A01."
+  ],
+  "textSafeRegion": { "x": 0.721, "y": 0.125, "width": 0.091, "height": 0.092 },
+  "views": [
+    {
+      "id": "A08-overall",
+      "kind": "overall",
+      "label": "Nguồn và bản chỉnh ánh sáng",
+      "sourceCrop": { "x": 0, "y": 0, "width": 1, "height": 1 },
+      "camera": {
+        "position": [ 0, 4.5, 16 ],
+        "target": [ 0, 3.9, -5 ],
+        "fov": 38
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A08-subject",
+      "kind": "subject",
+      "label": "Vân cầu và hai vành vàng",
+      "sourceCrop": { "x": 0.3, "y": 0.1, "width": 0.28, "height": 0.45 },
+      "camera": {
+        "position": [ -1.1, 4.7, 6 ],
+        "target": [ -1.25, 5.5, -2 ],
+        "fov": 30
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A08-addition",
+      "kind": "addition",
+      "label": "Bờ thác và tinh thể mới",
+      "sourceCrop": { "x": 0.12, "y": 0.33, "width": 0.28, "height": 0.35 },
+      "camera": {
+        "position": [ -5, 2.3, 5 ],
+        "target": [ -4.5, 2, -1 ],
+        "fov": 38
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    }
+  ],
+  "extensionProposals": [
+    {
+      "id": "A08-side",
+      "kind": "side",
+      "region": { "x": 0.14, "y": 0.178, "width": 0.471, "height": 0.554 },
+      "description": "Nối mặt trong hai vành vàng với đế, đồng thời khép vách đá sau dòng thác.",
+      "rationale": "Máy dịch ngang sẽ để lộ độ dày của vành và đoạn nước rời vách.",
+      "visibility": "Khi nhìn nghiêng qua thác, so độ dày của hai vành và khoảng trời ngăn chúng với khối cầu.",
+      "media": "/foundation/review/proposals/A08/side.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A08-wide",
+      "kind": "wide",
+      "region": { "x": 0.54, "y": 0.147, "width": 0.46, "height": 0.578 },
+      "description": "Nối sườn đồi và bãi hoa bên phải theo đường chéo có sẵn.",
+      "rationale": "Ảnh đủ rộng cho tổng thể. Chỉ cần phần ngoài khung khi máy men theo sườn đồi.",
+      "visibility": "Ở góc toàn và góc lệch, dải hoa dẫn mắt tới quả cầu, không thành một dải phẳng.",
+      "media": "/foundation/review/proposals/A08/wide.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A08-feature",
+      "kind": "feature",
+      "region": { "x": 0.177, "y": 0.512, "width": 0.158, "height": 0.341 },
+      "description": "Thử chùm tinh thể lam trước chân thác bên trái.",
+      "rationale": "Tạo một điểm phản sáng dịu để phân tách vách, nước và cỏ mà không thêm một quả cầu.",
+      "visibility": "Bật và tắt chùm tinh thể ở cùng độ sáng; tâm quả cầu phải nổi rõ hơn cụm bên thác.",
+      "media": "/foundation/review/proposals/A08/addition-on.png",
+      "before": "/foundation/review/proposals/A08/addition-off.png",
+      "approval": { "status": "pending", "receipt": null }
+    }
+  ],
+  "reviewIssues": [
+    {
+      "id": "A08-focus",
+      "viewId": "A08-overall",
+      "proposalId": "A08-wide",
+      "region": { "x": 0.15, "y": 0.1, "width": 0.68, "height": 0.69 },
+      "comment": "Đặt cạnh ảnh gốc, ánh sáng và nét chi tiết theo A01 có làm rõ khối cầu mà vẫn giữ cảm giác trong trẻo của cảnh?"
+    }
+  ],
+  "credit": {
+    "title": null,
+    "creditedArtist": null,
+    "sourceUrl": null,
+    "permission": null
+  },
+  "approval": { "status": "pending", "receipt": null }
+}

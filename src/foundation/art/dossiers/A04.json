@@ -1,0 +1,114 @@
+{
+  "sceneId": "A04",
+  "filename": "7b19b5803e15801d4ba7eb6bcd3b122d.jpg",
+  "sourceHash": "f5cfda97df8156ba997077768fd7e4ea89a474ab205eb0b3834b761abda96e68",
+  "summary": "Mèo đen ngồi giữa hai cọc trên bờ kè. Dưới khối mây trắng dựng đứng, chân trời cắt thành một đường xanh mỏng.",
+  "checklist": [
+    "Giữ đỉnh mây lệch trái, đáy mây sát chân trời và dải nước ngang rất hẹp.",
+    "Tách mép đá khô, phần kè sẫm sát nước và vệt sóng mỏng. Họa tiết chìm không biến thành hàng rào.",
+    "Đối chiếu xanh thẫm của đỉnh trời, xanh sáng sát bờ và màu đá ngà; mèo vẫn là điểm tối.",
+    "Nắng làm trắng mặt trái khối mây, mặt phải nhận sắc trời. Bóng mát trên nền dừng trước mèo.",
+    "Mèo giữ nguyên dáng ngồi và đuôi cong về bên phải, giữa hai cọc thấp. Không nâng bờ che biển.",
+    "Kiểm tra riêng ba ranh giới: nền và kè, kè và biển, biển và trời. Máy trượt ngang không làm nghiêng chân trời.",
+    "Giữ chữ ở khoảng trời xanh đậm phía trên bên trái, tránh đàn chim và ngọn mây."
+  ],
+  "exceptions": [
+    "Fantasy hóa bờ kè; giữ mèo và bố cục gốc."
+  ],
+  "textSafeRegion": { "x": 0.07, "y": 0.08, "width": 0.25, "height": 0.18 },
+  "views": [
+    {
+      "id": "A04-overall",
+      "kind": "overall",
+      "label": "Bờ kè, mặt biển và chân trời",
+      "sourceCrop": { "x": 0, "y": 0, "width": 1, "height": 1 },
+      "camera": {
+        "position": [ 0, 1.3, 6 ],
+        "target": [ 0, 2.5, -5 ],
+        "fov": 46
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A04-subject",
+      "kind": "subject",
+      "label": "Dáng mèo giữa hai cọc",
+      "sourceCrop": { "x": 0.23, "y": 0.73, "width": 0.54, "height": 0.13 },
+      "camera": {
+        "position": [ 0, 0.55, 2.9 ],
+        "target": [ 0, 0.32, 0 ],
+        "fov": 22
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A04-addition",
+      "kind": "addition",
+      "label": "Cạnh ngoài bờ kè",
+      "sourceCrop": { "x": 0.14, "y": 0.77, "width": 0.69, "height": 0.13 },
+      "camera": {
+        "position": [ 2.3, 0.62, 2.1 ],
+        "target": [ 0.8, 0.25, 0 ],
+        "fov": 39
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    }
+  ],
+  "extensionProposals": [
+    {
+      "id": "A04-side",
+      "kind": "side",
+      "region": { "x": 0.437, "y": 0.792, "width": 0.563, "height": 0.208 },
+      "description": "Bo bờ kè về phía phải. Nối bậc đá xuống nước và để lộ các hàng đá sẫm dưới gờ sáng.",
+      "rationale": "Ảnh gốc không lộ mặt hướng ra biển; góc chéo cần thể hiện được bề dày kè.",
+      "visibility": "Dịch máy dọc bờ, lộ cạnh vát và gờ dưới mà không chen lên đường chân trời.",
+      "media": "/foundation/review/proposals/A04/side.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A04-wide",
+      "kind": "wide",
+      "region": { "x": 0, "y": 0.106, "width": 1, "height": 0.864 },
+      "description": "Nối trời, mép mây và nước thành dải ngang yên; kéo đường kè về hai mép.",
+      "rationale": "Khung dọc chứa một khối mây lớn. Thêm nền hai bên thay vì nhân đôi mây hoặc dịch mèo.",
+      "visibility": "Nhìn toàn cảnh, mèo vẫn ở giữa, hai bên để trống cho mắt nghỉ.",
+      "media": "/foundation/review/proposals/A04/wide.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A04-feature",
+      "kind": "feature",
+      "region": { "x": 0.272, "y": 0.709, "width": 0.456, "height": 0.225 },
+      "description": "Thử viền vòm sóng màu vàng nhạt dọc mép kè và hoa văn xanh trên hai thân cọc.",
+      "rationale": "Gợi một bến biển kỳ ảo bằng nét viền nhỏ, không cần nâng bờ hay thêm cọc mới.",
+      "visibility": "Cặp có và không có phù điêu phải giữ nguyên dáng mèo, khoảng hở và nền biển.",
+      "media": "/foundation/review/proposals/A04/addition-on.png",
+      "before": "/foundation/review/proposals/A04/addition-off.png",
+      "approval": { "status": "pending", "receipt": null }
+    }
+  ],
+  "reviewIssues": [
+    {
+      "id": "A04-focus",
+      "viewId": "A04-overall",
+      "proposalId": "A04-wide",
+      "region": { "x": 0.22, "y": 0.7, "width": 0.56, "height": 0.19 },
+      "comment": "Khi đổi bờ kè, dáng mèo và ba lớp bờ, biển, chân trời có còn tách bạch như ảnh gốc?"
+    }
+  ],
+  "credit": {
+    "title": null,
+    "creditedArtist": null,
+    "sourceUrl": null,
+    "permission": null
+  },
+  "approval": { "status": "pending", "receipt": null }
+}

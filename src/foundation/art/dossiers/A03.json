@@ -1,0 +1,114 @@
+{
+  "sceneId": "A03",
+  "filename": "by Anton Fadeev.jpg",
+  "sourceHash": "577488d5b0484a2bbefd906d84531591cba41e61114d3f3c1574b8046c7b1d9f",
+  "summary": "Áo choàng đỏ nổi trên mũi đá phủ cỏ vàng. Bên kia vực, các tầng đá xanh chìm dần vào màn nước trắng.",
+  "checklist": [
+    "Đọc tách mũi đá tiền cảnh, hai bậc vách trái và khối vách cao bên phải qua lòng thác.",
+    "So cạnh đá gãy với cụm lá đậm, cỏ quệt dài và hoa tím; dùng nét cọ A01 thay vì phủ một lớp nhiễu đều.",
+    "Giữ nền xanh lam ngả lục, dải cỏ mật ong, viền tím và điểm đỏ của áo choàng.",
+    "Ánh trắng quanh thác chiếu ngược vai áo, hắt xanh vào mặt đá. Giữ bóng tím trong khe dưới chân người.",
+    "Đặt lữ hành gần trục giữa, đứng trên mép nhô sang phải; gậy và áo phải tách khỏi nền.",
+    "Theo chiều nước đổ, kiểm tra khoảng sâu giữa thác, cành gần và người đứng trên vực.",
+    "Dành khoảng sương bên trái phía trên cho chữ; không che chim, gậy hoặc dải sáng của thác."
+  ],
+  "exceptions": [
+    "Chuyển nét vẽ theo A01; giữ bố cục và bảng màu của A03."
+  ],
+  "textSafeRegion": { "x": 0.121, "y": 0.024, "width": 0.122, "height": 0.117 },
+  "views": [
+    {
+      "id": "A03-overall",
+      "kind": "overall",
+      "label": "Vách vực, thác và lữ hành",
+      "sourceCrop": { "x": 0, "y": 0, "width": 1, "height": 1 },
+      "camera": {
+        "position": [ 0, 2.4, 11 ],
+        "target": [ 0, 2, -3 ],
+        "fov": 44
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A03-subject",
+      "kind": "subject",
+      "label": "Áo choàng sát nguồn sáng",
+      "sourceCrop": { "x": 0.35, "y": 0.4, "width": 0.3, "height": 0.2 },
+      "camera": {
+        "position": [ 0, 1.7, 5 ],
+        "target": [ 0, 1.45, 0 ],
+        "fov": 25
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A03-addition",
+      "kind": "addition",
+      "label": "Mép đá và hoa phía trái",
+      "sourceCrop": { "x": 0.03, "y": 0.48, "width": 0.38, "height": 0.32 },
+      "camera": {
+        "position": [ -2.4, 1.6, 4 ],
+        "target": [ -2, 0.9, -1 ],
+        "fov": 36
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    }
+  ],
+  "extensionProposals": [
+    {
+      "id": "A03-side",
+      "kind": "side",
+      "region": { "x": 0.24, "y": 0.47, "width": 0.366, "height": 0.39 },
+      "description": "Xếp các lớp đá xẻ dưới bậc cỏ nơi lữ hành đứng. Giữ lòng vực tối dưới mép nhô.",
+      "rationale": "Nhìn chếch sẽ lộ chỗ tiếp đất của người và mép vực hiện bị cỏ che.",
+      "visibility": "Nhìn xiên về phía thác, giữ khoảng sáng sau cây gậy và kiểm tra điểm đặt chân sát mép đá.",
+      "media": "/foundation/review/proposals/A03/side.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A03-wide",
+      "kind": "wide",
+      "region": { "x": 0, "y": 0.081, "width": 1, "height": 0.875 },
+      "description": "Nối bậc cỏ và các vai vách ra hai mép, chừa lối nước hẹp giữa hai tầng đá.",
+      "rationale": "Khung ngang phải gợi bề sâu thung lũng mà không tăng bề ngang đường thác.",
+      "visibility": "Ở toàn cảnh, kiểm tra độ sâu giữa thượng nguồn, mép thác và bậc đá trước người.",
+      "media": "/foundation/review/proposals/A03/wide.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A03-feature",
+      "kind": "feature",
+      "region": { "x": 0.045, "y": 0.472, "width": 0.353, "height": 0.282 },
+      "description": "Đặt mỏm đá thấp phủ hoa tím ở bờ trái khe núi.",
+      "rationale": "Thử nối nhịp hoa tiền cảnh, làm rõ độ chênh giữa hai bậc đá.",
+      "visibility": "So cặp bật và tắt từ cùng điểm nhìn; mỏm phụ không được cắt dáng áo choàng.",
+      "media": "/foundation/review/proposals/A03/addition-on.png",
+      "before": "/foundation/review/proposals/A03/addition-off.png",
+      "approval": { "status": "pending", "receipt": null }
+    }
+  ],
+  "reviewIssues": [
+    {
+      "id": "A03-focus",
+      "viewId": "A03-overall",
+      "proposalId": "A03-wide",
+      "region": { "x": 0.29, "y": 0.28, "width": 0.41, "height": 0.38 },
+      "comment": "Nét đá, cây và cỏ theo A01 có còn để khoảng sáng quanh thác tách rõ người lữ hành khỏi mép vực?"
+    }
+  ],
+  "credit": {
+    "title": null,
+    "creditedArtist": null,
+    "sourceUrl": null,
+    "permission": null
+  },
+  "approval": { "status": "pending", "receipt": null }
+}

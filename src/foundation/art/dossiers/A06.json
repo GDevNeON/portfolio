@@ -1,0 +1,112 @@
+{
+  "sceneId": "A06",
+  "filename": "e65f183e096b8db681e3e7d7eeb47ed6.jpg",
+  "sourceHash": "8eebfdcc8e04fd8ae61b2d28263e5cda12a1b9b48d2881bed36d23bb9afb35d5",
+  "summary": "Rồng trắng dang cánh, cúi đầu về phía nhân vật tóc sáng đứng giữa cỏ. Hai khối đá thấp mở ra một khoảng trời giữa họ.",
+  "checklist": [
+    "Đọc toàn thân từ hai đầu cánh, lớp sừng và mõm cúi xuống đến đuôi quét cong. Kiểm tra cả phần cánh vượt mép ảnh gốc.",
+    "Tách vảy giáp cứng, màng cánh mỏng và mảng cỏ mềm; cạnh nổi chỉ bắt sáng ở một phía.",
+    "Giữ xanh xám lạnh của thân, vàng nhạt ở vòng sáng và tóc, lục trầm nơi gần máy.",
+    "Viền nắng trên sống cánh đối lập ánh hắt lạnh dưới bụng. Vùng cỏ sáng sau người tách dáng khỏi tiền cảnh tối.",
+    "Người đứng quay lưng gần trục giữa; mắt nhìn lên và đầu rồng hướng xuống. Tư thế gợi bảo vệ, không lao xuống tấn công.",
+    "Kiểm tra ba khoảng: từ mắt khách đến người, từ người tới mõm rồng và từ khách tới cả sải cánh. Không làm đuôi chạm đầu người.",
+    "Dành khoảng trời bên trái phía dưới màng cánh cho chữ, tránh đá gần và đường mắt nhìn."
+  ],
+  "exceptions": [],
+  "textSafeRegion": { "x": 0.083, "y": 0.44, "width": 0.166, "height": 0.097 },
+  "views": [
+    {
+      "id": "A06-overall",
+      "kind": "overall",
+      "label": "Sải cánh và thế đối mặt",
+      "sourceCrop": { "x": 0, "y": 0, "width": 1, "height": 1 },
+      "camera": {
+        "position": [ 0, 1.6, 9 ],
+        "target": [ 0, 4.4, -5 ],
+        "fov": 56
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A06-subject",
+      "kind": "subject",
+      "label": "Đầu rồng trên tầm mắt người",
+      "sourceCrop": { "x": 0.35, "y": 0.1, "width": 0.29, "height": 0.86 },
+      "camera": {
+        "position": [ 0, 1.45, 5 ],
+        "target": [ 0, 3.3, -4.5 ],
+        "fov": 43
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A06-addition",
+      "kind": "addition",
+      "label": "Cạnh đá bên phải bãi cỏ",
+      "sourceCrop": { "x": 0.66, "y": 0.64, "width": 0.31, "height": 0.33 },
+      "camera": {
+        "position": [ 3.5, 1.4, 5 ],
+        "target": [ 2.1, 0.6, 0 ],
+        "fov": 36
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    }
+  ],
+  "extensionProposals": [
+    {
+      "id": "A06-side",
+      "kind": "side",
+      "region": { "x": 0.327, "y": 0.106, "width": 0.425, "height": 0.552 },
+      "description": "Nối màng cánh dưới vào giáp sườn, cho đuôi cong qua khoảng trống sau thân.",
+      "rationale": "Dáng chính diện che chỗ nối cánh; nhìn lệch cần thấy thân có trọng lượng.",
+      "visibility": "Nhìn chếch từ sau vai người, so khoảng hở giữa màng cánh, bụng và đuôi.",
+      "media": "/foundation/review/proposals/A06/side.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A06-wide",
+      "kind": "wide",
+      "region": { "x": 0.012, "y": 0.021, "width": 0.976, "height": 0.929 },
+      "description": "Mở đồng cỏ và khoảng mây hai bên để thấy hết sải cánh. Giữ hai mép đá dưới tầm mắt rồng.",
+      "rationale": "Ảnh gốc cắt chóp cánh. Cần chừa khoảng trống ngoài sải cánh mà vẫn giữ nhân vật làm mốc tỷ lệ.",
+      "visibility": "Từ sau lưng nhân vật, kiểm tra cả hai chóp cánh và khe sáng giữa đuôi rồng với mái tóc.",
+      "media": "/foundation/review/proposals/A06/wide.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A06-feature",
+      "kind": "feature",
+      "region": { "x": 0.733, "y": 0.677, "width": 0.218, "height": 0.297 },
+      "description": "Thêm một mảnh đá gãy bám cỏ ở mép phải.",
+      "rationale": "Tạo mốc gần để đọc khoảng cách từ khách đến người, không chèn vào trục đối mặt.",
+      "visibility": "So bật và tắt từ sau lưng; mảnh đá phải ở ngoài khoảng trống giữa người và rồng.",
+      "media": "/foundation/review/proposals/A06/addition-on.png",
+      "before": "/foundation/review/proposals/A06/addition-off.png",
+      "approval": { "status": "pending", "receipt": null }
+    }
+  ],
+  "reviewIssues": [
+    {
+      "id": "A06-focus",
+      "viewId": "A06-overall",
+      "proposalId": "A06-wide",
+      "region": { "x": 0.13, "y": 0.01, "width": 0.75, "height": 0.94 },
+      "comment": "Từ sau lưng nhân vật, khoảng cách tới đầu rồng và dáng dang cánh có gợi cảm giác được che chở?"
+    }
+  ],
+  "credit": {
+    "title": null,
+    "creditedArtist": null,
+    "sourceUrl": null,
+    "permission": null
+  },
+  "approval": { "status": "pending", "receipt": null }
+}

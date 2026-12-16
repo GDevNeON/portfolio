@@ -1,0 +1,112 @@
+{
+  "sceneId": "A02",
+  "filename": "crystal-salt-cave.jpg",
+  "sourceHash": "f4ddf31e4df79b8d0853bf0d95ddc823323b135fe9abae1dbe9d56718fcdb327",
+  "summary": "Hai vách đá cam khép quanh cụm pha lê xanh cao vút. Một lữ hành áo đỏ đứng ngay trước khe tối.",
+  "checklist": [
+    "Giữ cửa hang cao, hẹp và khe tối giữa các cột pha lê. Các đỉnh lệch nhau, không thành hàng răng đều.",
+    "So cận cùng một cột: cạnh vát và vết gãy ở mặt sáng, lớp xanh trong ở mặt khuất. Tránh nhựa đục hoặc kính không màu.",
+    "Giữ độ tương phản giữa đá cam cháy, nền cát sáng, lõi ngọc lam và áo đỏ.",
+    "Nắng rọi xiên từ miệng hang, phản quang lạnh ở chân cột. Khe tối phải còn chiều sâu, không mất rìa đá.",
+    "Lữ hành nhỏ, hơi lệch phải gần đáy cụm cột. Không để đá mới che chân hay làm sai tỷ lệ.",
+    "Từ lối đá tiến vào, so đầu tinh thể cao nhất với cụm mảnh ngay bên chân trái; ánh lóe đổi theo góc, nền sáng ổn định.",
+    "Chừa vùng chữ trên vách phải tối, không đặt trên khe sáng hoặc trên người."
+  ],
+  "exceptions": [],
+  "textSafeRegion": { "x": 0.819, "y": 0.145, "width": 0.144, "height": 0.254 },
+  "views": [
+    {
+      "id": "A02-overall",
+      "kind": "overall",
+      "label": "Từ lối cát đến khe pha lê",
+      "sourceCrop": { "x": 0, "y": 0, "width": 1, "height": 1 },
+      "camera": {
+        "position": [ 0, 1.65, 12 ],
+        "target": [ 0, 4.9, -3 ],
+        "fov": 53
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A02-subject",
+      "kind": "subject",
+      "label": "Đỉnh xanh và mặt cắt trong bóng",
+      "sourceCrop": { "x": 0.32, "y": 0.1, "width": 0.33, "height": 0.43 },
+      "camera": {
+        "position": [ -0.7, 4.2, 5.2 ],
+        "target": [ -0.65, 6.1, -2 ],
+        "fov": 31
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A02-addition",
+      "kind": "addition",
+      "label": "Cụm muối cạnh vách trái",
+      "sourceCrop": { "x": 0.07, "y": 0.46, "width": 0.41, "height": 0.31 },
+      "camera": {
+        "position": [ -1.6, 1.25, 4 ],
+        "target": [ -2, 1.1, -0.2 ],
+        "fov": 39
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    }
+  ],
+  "extensionProposals": [
+    {
+      "id": "A02-side",
+      "kind": "side",
+      "region": { "x": 0.225, "y": 0.008, "width": 0.342, "height": 0.866 },
+      "description": "Bổ sung các mặt vát trắng và xanh ở sau trụ chính, từ đỉnh đến đoạn khuất sau vách đá cam.",
+      "rationale": "Mặt cắt mới cần giữ độ dày khi máy đi lệch khỏi chính diện.",
+      "visibility": "Từ đường cát nhìn nghiêng, đối chiếu bề dày các trụ và khe xanh thẫm ở sát chân đá.",
+      "media": "/foundation/review/proposals/A02/side.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A02-wide",
+      "kind": "wide",
+      "region": { "x": 0, "y": 0, "width": 1, "height": 0.961 },
+      "description": "Mở hai vai hang bằng các tầng đá cam sẫm, nối chân vách xuống lối cát sáng.",
+      "rationale": "Màn hình ngang cần thêm bề rộng ngoài cửa hang, không nới khoảng giữa hai vách.",
+      "visibility": "Trong khung rộng, giữ cửa sáng cao ở giữa và lữ hành nhỏ ở chân cột.",
+      "media": "/foundation/review/proposals/A02/wide.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A02-feature",
+      "kind": "feature",
+      "region": { "x": 0.189, "y": 0.451, "width": 0.243, "height": 0.445 },
+      "description": "Thử chùm tinh thể muối xòe xiên lên từ chân vách trái.",
+      "rationale": "Tạo mốc tiền cảnh để đọc độ lớn của trụ chính, không thêm nguồn sáng.",
+      "visibility": "So từ cùng một góc: chùm muối che một phần chân đá nhưng không được lấn lên dáng người.",
+      "media": "/foundation/review/proposals/A02/addition-on.png",
+      "before": "/foundation/review/proposals/A02/addition-off.png",
+      "approval": { "status": "pending", "receipt": null }
+    }
+  ],
+  "reviewIssues": [
+    {
+      "id": "A02-focus",
+      "viewId": "A02-overall",
+      "proposalId": "A02-wide",
+      "region": { "x": 0.25, "y": 0.1, "width": 0.51, "height": 0.61 },
+      "comment": "Nhìn cả hang rồi xem cận: đỉnh pha lê có giữ cạnh sắc và chiều sâu xanh trong khi chuyển từ mặt sáng sang mặt khuất không?"
+    }
+  ],
+  "credit": {
+    "title": null,
+    "creditedArtist": null,
+    "sourceUrl": null,
+    "permission": null
+  },
+  "approval": { "status": "pending", "receipt": null }
+}

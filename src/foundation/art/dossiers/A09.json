@@ -1,0 +1,114 @@
+{
+  "sceneId": "A09",
+  "filename": "zhaozhe-deng-dzzx-001.jpg",
+  "sourceHash": "5b8d612c7ca5da2caab99d7cf634328b1879eb72836f0ef72373b77468c1645c",
+  "summary": "Tháp trắng vỡ vươn lên giữa các khối đá lơ lửng. Dưới bóng cây tối, mái nhà thấp và lối đi nhỏ nằm sát cạnh dưới bên phải.",
+  "checklist": [
+    "Giữ đường thẳng thanh mảnh của tháp, nhịp cửa vòm và mép gãy không đều. Không làm các đỉnh cùng chiều cao.",
+    "So cận đá trắng sứt, vệt cũ trong kẽ ghép và dây leo với chất bề mặt có nét cọ của A01.",
+    "Giữ sắc trắng lạnh ở thân tháp, xanh lam theo khoảng xa, lục trên đá và nâu ấm nơi mái nhà.",
+    "Nắng chạm mặt trái thân tháp; mặt khuất nhận ánh xanh. Để bóng tán cây đóng khung, không phủ tối trung cảnh.",
+    "Kiểm tra khoảng rời rõ giữa đảo đá, thân tháp phải và vòm mây. Giữ mái nhà thấp làm mốc gần.",
+    "Đến gần mép vỡ rồi lùi ra toàn cảnh; các mảnh treo phải có mặt dưới và không dính vào tháp khi máy dịch.",
+    "Đặt chữ trên khoảng trời chính giữa, không cắt thân tháp hoặc lấn sang đảo đá."
+  ],
+  "exceptions": [
+    "Dùng chất liệu theo A01; giữ đường nét tháp trắng."
+  ],
+  "textSafeRegion": { "x": 0.451, "y": 0.154, "width": 0.174, "height": 0.088 },
+  "views": [
+    {
+      "id": "A09-overall",
+      "kind": "overall",
+      "label": "Tháp trắng và đảo đá treo",
+      "sourceCrop": { "x": 0, "y": 0, "width": 1, "height": 1 },
+      "camera": {
+        "position": [ 0, 2.9, 15 ],
+        "target": [ 0, 5.8, -7 ],
+        "fov": 46
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A09-subject",
+      "kind": "subject",
+      "label": "Mép tháp vỡ và vết cũ",
+      "sourceCrop": { "x": 0.22, "y": 0.01, "width": 0.23, "height": 0.57 },
+      "camera": {
+        "position": [ -4.2, 5.4, 4 ],
+        "target": [ -4, 7.6, -3 ],
+        "fov": 28
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A09-addition",
+      "kind": "addition",
+      "label": "Khoảng hở cạnh tháp phải",
+      "sourceCrop": { "x": 0.59, "y": 0.1, "width": 0.2, "height": 0.53 },
+      "camera": {
+        "position": [ 3.7, 5.2, 6 ],
+        "target": [ 4, 6, -4 ],
+        "fov": 33
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    }
+  ],
+  "extensionProposals": [
+    {
+      "id": "A09-side",
+      "kind": "side",
+      "region": { "x": 0.27, "y": 0.026, "width": 0.354, "height": 0.84 },
+      "description": "Khép hông tháp bằng các gờ đứng, cho vết nứt chạy qua mặt khuất xuống sát hàng vòm.",
+      "rationale": "Góc xiên cần cho thấy độ dày của chân tường và mặt khuất sau các gờ trắng.",
+      "visibility": "Nhìn chéo dãy vòm, kiểm tra bóng xanh dọc vết gãy và đường viền của tháp vỡ ở xa.",
+      "media": "/foundation/review/proposals/A09/side.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A09-wide",
+      "kind": "wide",
+      "region": { "x": 0.744, "y": 0.316, "width": 0.256, "height": 0.376 },
+      "description": "Tiếp vài lớp đảo đá nhỏ và khoảng trời ở chân trời bên phải, lùi dần về xa.",
+      "rationale": "Ảnh đã rộng. Cần nối hậu cảnh khi trượt khỏi tán cây, không thêm một tháp chính.",
+      "visibility": "Ở toàn cảnh vẫn đọc được lối đi, mái thấp và khoảng không giữa các khối đá.",
+      "media": "/foundation/review/proposals/A09/wide.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A09-feature",
+      "kind": "feature",
+      "region": { "x": 0.622, "y": 0.345, "width": 0.072, "height": 0.219 },
+      "description": "Thử một mảnh đá treo có rêu và cây nhỏ giữa đảo lớn với thân tháp bên phải.",
+      "rationale": "Thử chiều sâu của vùng đổ nát mà không đổi đường nét tháp.",
+      "visibility": "So có và không có mảnh đá; phải còn khe trời giữa đá, cột và đảo lớn.",
+      "media": "/foundation/review/proposals/A09/addition-on.png",
+      "before": "/foundation/review/proposals/A09/addition-off.png",
+      "approval": { "status": "pending", "receipt": null }
+    }
+  ],
+  "reviewIssues": [
+    {
+      "id": "A09-focus",
+      "viewId": "A09-overall",
+      "proposalId": "A09-wide",
+      "region": { "x": 0.26, "y": 0.04, "width": 0.5, "height": 0.66 },
+      "comment": "Khi thêm vết mòn và rêu, tháp có còn thanh, mép vỡ có rõ và đá treo có còn tách khỏi đường trụ?"
+    }
+  ],
+  "credit": {
+    "title": null,
+    "creditedArtist": null,
+    "sourceUrl": null,
+    "permission": null
+  },
+  "approval": { "status": "pending", "receipt": null }
+}

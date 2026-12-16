@@ -1,0 +1,112 @@
+{
+  "sceneId": "A07",
+  "filename": "g-xy-eart-cg.jpg",
+  "sourceHash": "966a6e3bac731a84549a64c562a702716ba195632f5c05cb22a40b07e2101f47",
+  "summary": "Thành phố mái vàng trôi giữa biển mây bên trái. Phía dưới các hành tinh bên phải, người áo vàng cưỡi sinh vật cánh sẫm.",
+  "checklist": [
+    "Giữ mái vòm lớn nhất lệch trái, cụm tháp treo nhỏ dần về chân trời và cung hành tinh mờ phía phải.",
+    "Tách mái kim loại, sườn chịu lực và vải áo người cưỡi. Giữ các đường trụ nhìn xuyên được giữa hai tầng nhà.",
+    "Đối chiếu vàng ấm trên mái, xanh lam đậm của trời, xanh ngọc sát biển mây và tím đen của sinh vật.",
+    "Để nắng chiếu lên đỉnh mái, ánh mây hắt lên vòm dưới. Bóng đậm vẫn lộ từng nhịp khung treo.",
+    "Giữ sinh vật và người cưỡi nhỏ ở góc dưới phải; đường cong cánh phải tách khỏi mây sáng.",
+    "Xem toàn cảnh, kiểm tra tỷ lệ người với mái xa rồi lướt giữa hai cụm nhà trước khi ngước lên trời.",
+    "Chừa trời trên bên phải cho chữ. Không chạm vành hành tinh, đường bay hoặc đỉnh tháp."
+  ],
+  "exceptions": [],
+  "textSafeRegion": { "x": 0.825, "y": 0.067, "width": 0.148, "height": 0.166 },
+  "views": [
+    {
+      "id": "A07-overall",
+      "kind": "overall",
+      "label": "Thành phố và các hành tinh",
+      "sourceCrop": { "x": 0, "y": 0, "width": 1, "height": 1 },
+      "camera": {
+        "position": [ 0, 6, 17 ],
+        "target": [ 0, 4, -4 ],
+        "fov": 43
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A07-subject",
+      "kind": "subject",
+      "label": "Người cưỡi và sải cánh gần",
+      "sourceCrop": { "x": 0.74, "y": 0.71, "width": 0.26, "height": 0.27 },
+      "camera": {
+        "position": [ 6.5, 3.5, 9 ],
+        "target": [ 5.1, 2.6, 3 ],
+        "fov": 29
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    },
+    {
+      "id": "A07-addition",
+      "kind": "addition",
+      "label": "Khoảng giữa các tầng mái treo",
+      "sourceCrop": { "x": 0.19, "y": 0.28, "width": 0.36, "height": 0.39 },
+      "camera": {
+        "position": [ -2, 3.7, 4 ],
+        "target": [ -5, 4.8, -3 ],
+        "fov": 42
+      },
+      "status": "proposed",
+      "render": null,
+      "clip": null
+    }
+  ],
+  "extensionProposals": [
+    {
+      "id": "A07-side",
+      "kind": "side",
+      "region": { "x": 0.159, "y": 0.129, "width": 0.613, "height": 0.595 },
+      "description": "Nối gân đỡ dưới mái vàng vào hàng cột bên trong, chừa khe giữa các tầng nhà treo.",
+      "rationale": "Khi máy quay tiến gần, cần nhìn được khoảng trống giữa các tầng và độ sâu của từng dãy cột.",
+      "visibility": "Nhìn xiên qua các nhịp hành lang, kiểm tra những khe mở ra nền trời và lớp mây xa.",
+      "media": "/foundation/review/proposals/A07/side.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A07-wide",
+      "kind": "wide",
+      "region": { "x": 0.533, "y": 0.061, "width": 0.467, "height": 0.921 },
+      "description": "Mở biển mây bên phải, cho thấy cả đuôi và chóp cánh phía dưới người cưỡi.",
+      "rationale": "Cần đủ trời cho đoạn lượn lên, không tự thêm một thành phố hoặc hành tinh mới.",
+      "visibility": "Ở góc rộng vẫn đọc được người cưỡi, vệt bay và đường cong hành tinh riêng biệt.",
+      "media": "/foundation/review/proposals/A07/wide.png",
+      "before": null,
+      "approval": { "status": "pending", "receipt": null }
+    },
+    {
+      "id": "A07-feature",
+      "kind": "feature",
+      "region": { "x": 0.245, "y": 0.463, "width": 0.201, "height": 0.137 },
+      "description": "Bắc thêm một nhịp hành lang treo dưới mái vòm bên trái.",
+      "rationale": "Thử một mốc kiến trúc vừa đủ để người xem ước lượng quy mô và hướng đi.",
+      "visibility": "So cùng góc, không để hành lang biến phần rỗng giữa hai tầng thành mảng đặc.",
+      "media": "/foundation/review/proposals/A07/addition-on.png",
+      "before": "/foundation/review/proposals/A07/addition-off.png",
+      "approval": { "status": "pending", "receipt": null }
+    }
+  ],
+  "reviewIssues": [
+    {
+      "id": "A07-focus",
+      "viewId": "A07-overall",
+      "proposalId": "A07-wide",
+      "region": { "x": 0.14, "y": 0.18, "width": 0.81, "height": 0.77 },
+      "comment": "Nhìn từ người cưỡi sang thành phố, khoảng trống giữa các tầng nhà và cung hành tinh có còn cho cảm giác ở rất cao?"
+    }
+  ],
+  "credit": {
+    "title": null,
+    "creditedArtist": null,
+    "sourceUrl": null,
+    "permission": null
+  },
+  "approval": { "status": "pending", "receipt": null }
+}
