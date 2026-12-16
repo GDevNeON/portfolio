@@ -1,43 +1,79 @@
-import { chromium } from 'playwright'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-import { startFoundationServer } from './foundation-server.mjs'
+import { browserPath, evidenceRoot } from './foundation-paths.mjs'
+import { gitIdentity, previewIdentity, sourceIdentity } from './foundation-evidence.mjs'
+import { checkRegistry } from './foundation-registry.mjs'
+import { captureLab } from './foundation-lab-capture.mjs'
+import { checkProposals, writeProposalIndex } from './foundation-proposal-media.mjs'
+import { verifyReview, verifyReviewSources, verifyReviewFixtures } from './foundation-review-checks.mjs'
 
 const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1] }
-const evidence = path.resolve('../.planning/phases/01-h-thi-t-k-i-n-nh-v-n-n-ch-y-3d/evidence')
-const suites = { tracer: ['tracer-open', 'old-home', 'old-contact', 'renderer-failure'], assets: ['lab-roundtrip', 'material-compare', 'resource-cycles'] }
-async function sourceIdentity() {
-  const hash = createHash('sha256')
-  async function add(file) {
-    const stat = await fs.stat(file)
-    if (stat.isDirectory()) { for (const name of (await fs.readdir(file)).sort()) await add(path.join(file, name)) }
-    else { hash.update(file.replaceAll('\\', '/')); hash.update(await fs.readFile(file)) }
-  }
-  for (const file of ['src/foundation', 'public/foundation', 'tools/foundation', 'scripts/foundation-verify.mjs', 'package-lock.json']) await add(file)
-  return hash.digest('hex')
+const suites = {
+  tracer: ['tracer-open', 'old-home', 'old-contact', 'renderer-failure'],
+  assets: ['lab-roundtrip', 'material-compare', 'resource-cycles'],
+  art: ['dossier-registry', 'proposal-media', 'review-sources', 'review-pair', 'review-fixtures'],
 }
+
 export async function runFoundationSuite() {
   const suite = arg('--suite', 'tracer'), selected = arg('--case', null)
   const cases = selected ? [selected] : suite === 'all' ? Object.values(suites).flat() : suites[suite]
-  const receipt = { timestamp: new Date().toISOString(), command: process.argv.join(' '), source: { head: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), dirty: execFileSync('git', ['status', '--short'], { encoding: 'utf8' }).trim() }, buildIdentity: createHash('sha256').update(await fs.readFile('src/foundation/runtime/RuntimeController.ts')).digest('hex'), browser: null, device: 'Local browser; physical identity unverified', cases: [], errors: [], failedResponses: [], limitations: ['Automated behavior only; no art approval or G500s acceptance'], status: 'incomplete', exitCode: 1, unrunCases: [...(cases || [])] }
-  let server, legacy, browser, timer
+  const preview = process.argv.includes('--preview')
+  const timestamp = new Date().toISOString()
+  const key = String(selected || suite || 'missing-argument').replace(/[^a-z0-9-]/gi, '_').slice(0, 64)
+  const category = selected ? Object.keys(suites).find(name => suites[name].includes(selected)) : suite
+  const folder = category === 'art' || selected === 'capture-lab' ? '01-03' : '01-03-regression'
+  const evidence = path.join(evidenceRoot(), folder, timestamp.replaceAll(':', '-') + '-' + key)
+  const receipt = {
+    timestamp, command: process.argv.join(' '), source: null, buildIdentity: null,
+    previewMode: preview ? 'dist-foundation' : process.env.FOUNDATION_URL ? 'provided-local' : 'dev',
+    browser: null, device: 'Local browser; physical identity unverified',
+    cases: [], errors: [], failedResponses: [],
+    limitations: ['Automated behavior only; no art approval or G500s acceptance'],
+    status: 'incomplete', exitCode: 1, unrunCases: [...(cases || [])],
+  }
+  let server, legacy, browser, timer, currentCase
   await fs.mkdir(evidence, { recursive: true })
   try {
+    receipt.source = gitIdentity()
+    receipt.buildIdentity = await sourceIdentity()
     assert.ok(cases?.length, `Unknown or empty suite: ${suite}`)
+    if (preview) {
+      assert.ok(!process.env.FOUNDATION_URL && category === 'art', '--preview requires an art suite or case and its own local server')
+      receipt.previewBuildIdentity = await previewIdentity()
+    }
     const run = async () => {
-      server = process.env.FOUNDATION_URL ? null : await startFoundationServer()
-      browser = await chromium.launch({ headless: true, executablePath: arg('--executable-path', process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe') })
+      const { chromium } = await import('playwright')
+      const { startFoundationServer } = await import('./foundation-server.mjs')
+      if (process.env.FOUNDATION_URL) {
+        const url = new URL(process.env.FOUNDATION_URL)
+        assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) && ['http:', 'https:'].includes(url.protocol), 'Use a local preview URL')
+        server = { url: url.origin, close: () => {} }
+      } else server = await startFoundationServer({ production: preview })
+      browser = await chromium.launch({ headless: true, executablePath: browserPath(arg('--executable-path')) })
       receipt.browser = browser.version()
+      receipt.browserName = path.basename(browserPath(arg('--executable-path')) ?? 'chromium')
+      receipt.preview = server.url
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
-      page.setDefaultTimeout(18000)
+      page.setDefaultTimeout(45000)
       page.on('pageerror', error => receipt.errors.push(error.message))
       page.on('console', message => { if (message.type() === 'error') receipt.errors.push(message.text()) })
       page.on('response', response => { if (response.status() >= 400) receipt.failedResponses.push({ url: response.url(), status: response.status() }) })
       for (const id of cases) {
-        if (id === 'tracer-open') {
+        currentCase = id
+        if (id === 'capture-lab') {
+          await captureLab(page, server.url, receipt, evidence, process.argv.includes('--refresh-stills'))
+        } else if (id === 'review-sources') {
+          await verifyReviewSources(page, server.url, receipt)
+        } else if (id === 'review-pair') {
+          await verifyReview(page, server.url, evidence, receipt)
+        } else if (id === 'review-fixtures') {
+          await verifyReviewFixtures(page, server.url, evidence, receipt)
+        } else if (id === 'proposal-media') {
+          await checkProposals(page, server.url, evidence, receipt)
+        } else if (id === 'dossier-registry') {
+          await checkRegistry(page, server.url, evidence, receipt)
+        } else if (id === 'tracer-open') {
           let release
           const held = new Promise(resolve => { release = resolve })
           await page.route('**/tracer.geometry.json', async route => { await held; await route.continue() })
@@ -169,22 +205,57 @@ export async function runFoundationSuite() {
         } else if (id === 'intentional-failure') {
           assert.fail('Deliberate failure fixture: must produce failed receipt and process exit 1')
         } else throw new Error(`Unknown case ${id}`)
-        receipt.cases.push({ id, status: 'pass' }); receipt.unrunCases.shift()
+        receipt.cases.push({ id, status: 'pass' }); receipt.unrunCases.shift(); currentCase = null
       }
       assert.deepEqual(receipt.errors, [], 'No browser errors')
       assert.deepEqual(receipt.failedResponses, [], 'No HTTP failures')
     }
-    await Promise.race([run(), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Whole suite deadline exceeded')), 43000) })])
+    const budgets = {
+      'dossier-registry': 90000, 'proposal-media': 150000,
+      'review-pair': 120000, 'review-fixtures': 120000,
+    }
+    const deadline = Math.max(150000, cases.reduce((sum, id) => sum + (budgets[id] ?? 50000), 0))
+    await Promise.race([run(), new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Whole suite deadline exceeded')), deadline)
+    })])
     receipt.status = 'complete'; receipt.exitCode = 0
-  } catch (error) { receipt.status = 'failed'; receipt.failure = String(error) }
-  finally {
+  } catch (error) {
+    receipt.status = 'failed'; receipt.failure = error.stack || String(error)
+    if (currentCase) receipt.cases.push({ id: receipt.unrunCases.shift(), status: 'failed' })
+  } finally {
     clearTimeout(timer)
-    receipt.buildIdentity = await sourceIdentity()
-    await browser?.close(); await legacy?.close(); await server?.close()
-    await fs.writeFile(path.join(evidence, `01-01-${selected || suite}.json`), JSON.stringify(receipt, null, 2))
-    if (selected && suites.assets.includes(selected)) await fs.writeFile(path.join(evidence, `01-02-${selected}.json`), JSON.stringify(receipt, null, 2))
-    if (selected === 'material-compare') await fs.writeFile(path.join(evidence, 'material-comparison.json'), JSON.stringify(receipt, null, 2))
+    for (const resource of [browser, legacy, server]) {
+      try { await resource?.close() } catch (error) {
+        receipt.status = 'failed'; receipt.exitCode = 1; receipt.errors.push(String(error))
+      }
+    }
+    // Never certify a mixed revision after a long browser run. capture-lab
+    // intentionally produces new files, so its before/after hashes can differ.
+    if (receipt.status === 'complete') {
+      try {
+        receipt.completedBuildIdentity = await sourceIdentity()
+        if (preview) receipt.completedPreviewIdentity = await previewIdentity()
+        if (selected !== 'capture-lab' && (receipt.completedBuildIdentity !== receipt.buildIdentity ||
+            (preview && receipt.completedPreviewIdentity !== receipt.previewBuildIdentity))) {
+          throw new Error('Source or preview files changed during verification; rerun against one revision')
+        }
+      } catch (error) {
+        receipt.status = 'incomplete'; receipt.exitCode = 1; receipt.failure = String(error)
+      }
+    }
+    receipt.completedAt = new Date().toISOString()
+    const saveReceipt = () => fs.writeFile(path.join(evidence, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n')
+    await saveReceipt()
+    if (receipt.status === 'complete' && receipt.proposalMedia) {
+      try { await writeProposalIndex(evidence, receipt) } catch (error) {
+        receipt.status = 'failed'; receipt.exitCode = 1; receipt.failure = error.stack || String(error)
+        await saveReceipt()
+      }
+    }
   }
-  console.log(JSON.stringify(receipt, null, 2)); process.exitCode = receipt.exitCode
+  console.log('Receipt:', path.join(evidence, 'receipt.json'))
+  const { status, exitCode, browserName, cases: outcomes, errors, failedResponses, failure, unrunCases } = receipt
+  console.log(JSON.stringify({ status, exitCode, browserName, outcomes, errors, failedResponses, failure, unrunCases }, null, 2))
+  process.exitCode = receipt.exitCode
 }
 await runFoundationSuite()

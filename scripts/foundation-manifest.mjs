@@ -2,9 +2,10 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { appRoot, findPlanningRoot } from './foundation-paths.mjs'
 
-export const appRoot = fileURLToPath(new URL('../', import.meta.url))
-export const sourceRoot = path.resolve(appRoot, '../.planning/sketches/resources')
+export { appRoot }
+export const sourceRoot = path.join(findPlanningRoot(), 'sketches', 'resources')
 export const expectedSources = [
   ['A02', 'crystal-salt-cave.jpg'], ['A03', 'by Anton Fadeev.jpg'],
   ['A04', '7b19b5803e15801d4ba7eb6bcd3b122d.jpg'], ['A05', '8f0a87deb581ad38e298e2b21495296c.jpg'],

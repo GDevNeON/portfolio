@@ -1,4 +1,8 @@
-.foundationRoot { --paper: #f4ead8; --ink: #25221c; --accent: #7a4c1f; --quiet: #e6d8bd; color: var(--ink); background: var(--paper); font-family: Georgia, serif; font-size: 18px; line-height: 1.6; padding: clamp(16px, 3vw, 32px); overflow-wrap: anywhere; }
+@import './spectral.css';
+@import './registry.css';
+@import './review.css';
+
+.foundationRoot { --paper: #f4ead8; --ink: #25221c; --accent: #7a4c1f; --quiet: #e6d8bd; color: var(--ink); background: var(--paper); font-family: 'Spectral', Georgia, serif; font-size: 1.125rem; line-height: 1.6; padding: clamp(16px, 3vw, 32px); overflow-wrap: anywhere; }
 .foundationRoot * { box-sizing: border-box; }
 .foundationRoot header, .foundationRoot nav { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
 .foundationRoot a { color: var(--accent); display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; text-underline-offset: .2em; }
