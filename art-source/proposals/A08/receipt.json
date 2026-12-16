@@ -1,0 +1,39 @@
+{
+  "sceneId": "A08",
+  "invocation": [
+    "blender",
+    "--background",
+    "--factory-startup",
+    "--disable-autoexec",
+    "--offline-mode",
+    "-t",
+    "3",
+    "--python-exit-code",
+    "1",
+    "--python",
+    "scene.py",
+    "--",
+    "--samples",
+    "12",
+    "--view",
+    "all"
+  ],
+  "mode": "proposal",
+  "timeoutSeconds": 600,
+  "blenderExitCode": 0,
+  "stats": [
+    "Geometry: 1059511 vertices, 54 objects; construction 8.878 s",
+    "A08 complete 4 stills; 99.77 s",
+    "Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)"
+  ],
+  "checks": [
+    "PNG headers and dimensions",
+    "byte counts",
+    "SHA-256",
+    "fixed feature camera",
+    "distinct frames"
+  ],
+  "elapsedSeconds": 101.006,
+  "completedAt": "2026-12-14T15:59:08Z",
+  "exitCode": 0
+}

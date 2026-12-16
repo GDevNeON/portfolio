@@ -1,0 +1,185 @@
+{
+  "sceneId": "A08",
+  "sourceHash": "96ca8ea887d005f3a9cd4a524b3a4be3ecf977bc69f02ad1d5ed71e90e5e3a55",
+  "sourceFilename": "umeshu-lovers-mirokai-wide-environment-a.jpg",
+  "tool": "Blender 5.3.1",
+  "method": "Cycles DCC study from procedural solids, vertex pigments, brush shaders and sun shadows. No reference bitmap used on geometry.",
+  "settings": {
+    "engine": "CYCLES",
+    "device": "CPU",
+    "samples": 12,
+    "seed": 80723,
+    "keyDirection": [
+      -0.5947367548942566,
+      0.13216371834278107,
+      0.792982280254364
+    ],
+    "viewTransform": "Standard",
+    "colorMode": "RGB PNG 8 bit",
+    "vertices": 1059511,
+    "units": "m",
+    "up": "Z"
+  },
+  "generatedAt": "2026-12-14T15:59:06Z",
+  "camera": {
+    "wide": {
+      "position": [
+        0,
+        -28.0,
+        5.0
+      ],
+      "target": [
+        0,
+        0,
+        5.0
+      ],
+      "widthAtTarget": 20.0,
+      "verticalFovDegrees": 17.5948
+    },
+    "side": {
+      "position": [
+        -7.48,
+        -25.21,
+        5.97
+      ],
+      "target": [
+        -1.21,
+        0.16,
+        5.35
+      ],
+      "widthAtTarget": 18.81,
+      "verticalFovDegrees": 22.8818
+    },
+    "addition-on": {
+      "position": [
+        -0.57,
+        -26.65,
+        5.11
+      ],
+      "target": [
+        -0.49,
+        0.12,
+        5.1
+      ],
+      "widthAtTarget": 18.67,
+      "verticalFovDegrees": 22.1953
+    },
+    "addition-off": {
+      "position": [
+        -0.57,
+        -26.65,
+        5.11
+      ],
+      "target": [
+        -0.49,
+        0.12,
+        5.1
+      ],
+      "widthAtTarget": 18.67,
+      "verticalFovDegrees": 22.1953
+    }
+  },
+  "feature": "Blue crystal fan by the left cascade",
+  "proposal": "Return ribs on the two open gilt arcs, beveled rock behind the western cascade and an extended, rising meadow.",
+  "featureNote": "A08-feature. Only a small blue fan toggles; the two existing illuminated spheres stay fixed. No branding, attribution or extra light source.",
+  "featureObjects": [
+    "Proposed  |  blue seam and three glints",
+    "Proposed  |  crystal cluster by the fall"
+  ],
+  "featureDifference": {
+    "threshold": "max(abs(RGB on - RGB off)) > 8/255",
+    "changedPixelRatio": 0.0052743,
+    "changedPixels": 6152,
+    "bbox": {
+      "x": 0.190278,
+      "y": 0.530864,
+      "width": 0.133333,
+      "height": 0.306173
+    }
+  },
+  "pixelCheck": {
+    "changedFraction": 0.0052743,
+    "bounds98Percent": [
+      0.1917,
+      0.5414,
+      0.1097,
+      0.2907
+    ]
+  },
+  "approval": {
+    "status": "pending",
+    "receipt": null
+  },
+  "status": "proposal",
+  "productionScene": false,
+  "files": {
+    "source": "proposal.blend",
+    "build": "scene.py",
+    "atelier": "../A06/pigment.py",
+    "scriptHash": "a13824aeb141607be7948e7c49410c8780f8794a8302c716a64b9bc104795528",
+    "atelierHash": "61ef298b8a9334b980ec51dbaab3722a139256bc9656282fab91f3e037562b96",
+    "blendHash": "2994019cac5bb42fa012a78e220348c3b3602655f0bedec9469aa9cae375fb40"
+  },
+  "images": {
+    "wide": {
+      "path": "/foundation/review/proposals/A08/wide.png",
+      "width": 1920,
+      "height": 832,
+      "luma": {
+        "stdDev": 59.422,
+        "p05_p50_p95": [
+          51.217,
+          139.571,
+          236.736
+        ]
+      },
+      "bytes": 2273661,
+      "sha256": "519d87831af619c865342be92f5445675cfcb3e12bcee7c9eaa7d8f55830e546"
+    },
+    "side": {
+      "path": "/foundation/review/proposals/A08/side.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 56.298,
+        "p05_p50_p95": [
+          53.133,
+          139.449,
+          233.524
+        ]
+      },
+      "bytes": 1648530,
+      "sha256": "eb6a46637e591da7d0f814274bc709d7df30455aabbd5c66f304896b2c546a18"
+    },
+    "addition-on": {
+      "path": "/foundation/review/proposals/A08/addition-on.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 58.02,
+        "p05_p50_p95": [
+          46.358,
+          133.194,
+          231.175
+        ]
+      },
+      "bytes": 1650539,
+      "sha256": "da827e749209f81923bd887d08f0a9de05a5f21fc5d914a4760d5598c408704a"
+    },
+    "addition-off": {
+      "path": "/foundation/review/proposals/A08/addition-off.png",
+      "width": 1440,
+      "height": 810,
+      "luma": {
+        "stdDev": 58.091,
+        "p05_p50_p95": [
+          46.358,
+          133.326,
+          231.268
+        ]
+      },
+      "bytes": 1649073,
+      "sha256": "59ecd6e4bbffa88b6be17f2de48f823e9fca21424146d031e15e81cf7496d031"
+    }
+  }
+}
