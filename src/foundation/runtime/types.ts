@@ -37,6 +37,7 @@ export type RuntimeSnapshot = LifecycleStatus & {
   loadPhase: 'transfer' | 'preparing' | 'ready' | 'error'
   readingAnchor: string | null
   anchorStudy: boolean
+  slowHint: boolean
   completedItems: number
   totalItems: number
   error: string | null

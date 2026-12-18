@@ -8,6 +8,7 @@
     "build:foundation": "tsc -b && vite build --config vite.foundation.config.ts",
     "test:foundation": "vitest run tests/foundation --pool=threads --maxWorkers=1",
     "verify:foundation": "node scripts/foundation-verify.mjs",
+    "measure:foundation": "node scripts/foundation-measure.mjs",
     "prepare:foundation:sources": "node scripts/foundation-review-sources.mjs",
     "dev": "vite",
     "dev:a02": "vite --config vite.a02.config.ts --open /a02.html",

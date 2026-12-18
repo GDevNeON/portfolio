@@ -2,6 +2,9 @@ import {
   useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore,
   type KeyboardEvent, type MouseEvent,
 } from 'react'
+import { isMeasurementView } from './diagnostics/metrics'
+import { MeasurementControl } from './ui/MeasurementControl'
+import { PerformanceHint } from './ui/PerformanceHint'
 import { RuntimeController } from './runtime/RuntimeController'
 import { JOURNEY_VIEWPOINTS, LAB_VIEWPOINTS } from './runtime/navigation'
 import type { RuntimeSnapshot } from './runtime/types'
@@ -28,6 +31,7 @@ import { AnchorSwitch, SceneAnchor } from './ui/SceneAnchor'
 import { ReadingPanel } from './ui/ReadingPanel'
 import './styles/motion.css'
 import './styles/reading.css'
+import './styles/performance.css'
 
 type SpecimenId = 'study-specimens' | 'motion-specimen'
 
@@ -118,6 +122,7 @@ export function FoundationApp() {
 
 function Study() {
   const [params] = useState(() => new URLSearchParams(location.search))
+  const [measuring] = useState(() => isMeasurementView())
   const { preferences } = usePreferences()
   const { locale, theme, reducedMotion } = preferences
   const t = copy[locale]
@@ -127,6 +132,9 @@ function Study() {
     // Before mount this only initializes the snapshot. A saved low-detail
     // choice never triggers a full-detail transfer first.
     void controller.setQuality(preferences.quality)
+    if (measuring && params.get('material') === 'authored-transmission') {
+      controller.setMaterial('authored-transmission')
+    }
     controller.setReducedMotion(reducedMotion)
     return controller
   })
@@ -256,12 +264,23 @@ function Study() {
   }, [enterReading, explore])
 
   useEffect(() => {
-    // Native Page Down, a scrollbar drag or touch scrolling may reach the
-    // reading surface without ever focusing a link or sending it a wheel event.
-    // Observe the entire study: at 200% type the canvas can leave the viewport
-    // while the visitor is still operating the slider or lab controls.
-    // Layout can briefly put the entire stage above the viewport between
-    // zoom and scroll changes. A queued intersection may already be stale.
+    const studyNode = study.current
+    const readingNode = reading.current
+    if (!studyNode || !readingNode) return
+
+    // The study can move out of view when text shrinks without any downward
+    // scroll. Track the boundary in document coordinates, not intersection alone.
+    const position = () => {
+      const studyBottom = studyNode.getBoundingClientRect().bottom
+      const readingTop = readingNode.getBoundingClientRect().top
+      const documentBottom = document.documentElement.getBoundingClientRect().bottom
+      const y = window.scrollY
+      return {
+        y, studyEnd: studyBottom + y, readingStart: readingTop + y, documentEnd: documentBottom + y,
+        width: window.innerWidth, height: window.innerHeight,
+      }
+    }
+    let previous = position()
     let inferred = false
     const restoreTop = () => {
       if (!inferred || window.scrollY > 0 || location.hash) return
@@ -271,28 +290,42 @@ function Study() {
       const current = runtime.getSnapshot()
       if (current.mode === 'reading' && current.readingAnchor === 'projects') explore()
     }
-    const watching = new IntersectionObserver(() => {
+    const rebaseWithoutScroll = () => {
+      const next = position()
+      // Keep a pending scroll adjustment paired with the old geometry so the
+      // scroll handler can reject it as reflow, even if the event is trusted.
+      if (next.y === previous.y) previous = next
+    }
+    const followScroll = () => {
+      const next = position()
+      const sameLayout = next.width === previous.width && next.height === previous.height &&
+        Math.abs(next.studyEnd - previous.studyEnd) <= .5 &&
+        Math.abs(next.readingStart - previous.readingStart) <= .5 &&
+        Math.abs(next.documentEnd - previous.documentEnd) <= .5
+      const wentDown = next.y > previous.y
+      previous = next
       restoreTop()
-      if (document.hidden || runtime.getSnapshot().mode !== 'explore' || window.scrollY <= 0) return
-      if (!study.current || study.current.getBoundingClientRect().bottom > 0) return
-      // A focused retry can briefly land above the viewport when text shrinks.
-      // This is still a scene action, not a visit to Projects.
-      if (reading.current && reading.current.getBoundingClientRect().top < innerHeight &&
-          !document.activeElement?.closest('.studyTravel,.labControls,.studyDiagnostics,[data-action="retry-runtime"]')) {
-        inferred = true
-        enterReading('projects')
-      }
-    })
-    watching.observe(study.current!)
-    window.addEventListener('scroll', restoreTop, { passive: true })
+      if (!wentDown || !sameLayout || document.hidden || runtime.getSnapshot().mode !== 'explore') return
+      if (next.studyEnd > next.y || next.readingStart - next.y >= next.height) return
+      if (document.activeElement?.closest('.studyTravel,.labControls,.studyDiagnostics,.performanceHint,[data-action="retry-runtime"]')) return
+      inferred = true
+      enterReading('projects')
+    }
+    const layout = new ResizeObserver(rebaseWithoutScroll)
+    layout.observe(studyNode)
+    layout.observe(readingNode)
+    window.addEventListener('resize', rebaseWithoutScroll, { passive: true })
+    window.addEventListener('scroll', followScroll, { passive: true })
     if (location.hash) followHash()
     window.addEventListener('hashchange', followHash)
     return () => {
-      watching.disconnect()
-      window.removeEventListener('scroll', restoreTop)
+      layout.disconnect()
+      window.removeEventListener('resize', rebaseWithoutScroll)
+      window.removeEventListener('scroll', followScroll)
       window.removeEventListener('hashchange', followHash)
     }
   }, [followHash, runtime, enterReading, explore])
+
 
   function revisit(event: MouseEvent<HTMLAnchorElement>) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
@@ -378,8 +411,13 @@ function Study() {
     const available = settingsOpener.isConnected && !settingsOpener.closest('[inert], [hidden]') &&
       !settingsOpener.matches(':disabled, [aria-disabled="true"]') &&
       settingsOpener.getClientRects().length > 0 && getComputedStyle(settingsOpener).visibility === 'visible'
+    // Applying a different quality removes the invitation. Stay beside the
+    // scene controls instead of sending the visitor back to the page header.
+    const nearby = settingsOpener.dataset.origin === 'performance'
+      ? study.current?.querySelector<HTMLElement>('.runtimeStage:not([inert]) .labControls > summary, [data-action="retry-runtime"]')
+      : null
     const target = available ? settingsOpener :
-      study.current?.querySelector<HTMLButtonElement>('[data-action="open-settings"]')
+      nearby ?? study.current?.querySelector<HTMLButtonElement>('[data-action="open-settings"]')
     if (!target) return
     if (active !== target) target.focus({ preventScroll: true })
     if (document.activeElement !== target) return
@@ -442,10 +480,12 @@ function Study() {
         {state.mode === 'reading' && <ButtonLink variant="text" icon="up" className="resumeStudy" data-action="return-explore"
           href="#study-view" onClick={revisit}>{t.back}</ButtonLink>}
         <ViewControls runtime={runtime} state={state} locale={locale} />
+        {!measuring && <PerformanceHint locale={locale} runtime={runtime} visible={state.slowHint}
+          onSettings={setSettingsOpener} />}
         <LabControls runtime={runtime} state={state} locale={locale} openSettings={setSettingsOpener} toggleJourney={toggleJourney} />
-        <details className="studyDiagnostics"><summary>{t.details}</summary>
+        {!measuring && <details className="studyDiagnostics"><summary>{t.details}</summary>
           <pre data-testid="runtime-diagnostics">{JSON.stringify(runtime.diagnostics(), null, 2)}</pre>
-        </details>
+        </details>}
       </RuntimeBoundary>
       <ReadingPanel locale={locale} menuOpen={menu} onRead={() => enterReading('reading-panel')}
         onLeave={leaveProject} onSettings={setSettingsOpener} />
@@ -454,6 +494,7 @@ function Study() {
       <MotionSpecimen locale={locale} state={state} menuOpen={menu} onRead={() => readSpecimens('motion-specimen')}
         onClose={() => leaveSpecimens('motion-specimen')} onSettings={setSettingsOpener}
         onPause={() => runtime.setPaused(!state.paused)} />
+      {measuring && <MeasurementControl runtime={runtime} locale={locale} />}
     </div>
     <div className="studyReading" ref={reading} onFocusCapture={event => readAt(event.target)}
       onPointerDownCapture={event => readAt(event.target as HTMLElement)} onWheelCapture={event => readAt(event.target as HTMLElement)}>

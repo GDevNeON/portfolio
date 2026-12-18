@@ -1,0 +1,50 @@
+/* A suggestion sits after the controls, never over the camera or its guide.
+   An empty mounted status has no height and no hidden actions. */
+.foundationRoot .performanceHint p {
+  max-inline-size: var(--measure);
+  margin: 0;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+.foundationRoot .performanceHint:has(.performanceActions) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-md) var(--space-lg);
+  border-block-start: 1px solid var(--stroke);
+  padding-block: var(--space-md);
+  scroll-margin-block: var(--space-md);
+}
+.foundationRoot .performanceHint p:not(:empty) { padding-inline: .06em; }
+.foundationRoot .performanceActions {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+  min-width: 0;
+}
+.foundationRoot .performanceActions .uiButton span {
+  min-width: 0;
+  color: inherit;
+  transition: none;
+}
+.foundationRoot .performanceActions [data-action="dismiss-performance-hint"]:not(:active) {
+  background: transparent;
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: calc(.2em + 2px);
+}
+.foundationRoot .performanceHint + .labControls > summary { scroll-margin-block: var(--space-md); }
+@container (width < 52rem) {
+  .foundationRoot .performanceHint:has(.performanceActions) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-sm);
+  }
+}
+@container (width < 28rem) {
+  .foundationRoot .performanceActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-sm);
+  }
+}

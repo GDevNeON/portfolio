@@ -21,6 +21,7 @@ function joint(root: THREE.Object3D, name: string) {
 export class LabScene {
   readonly root: THREE.Group
   readonly metrics: LabAsset['metrics']
+  readonly file: Pick<ReturnType<typeof studyFile>, 'path' | 'sha256' | 'variant'>
   readonly ambientMesh: THREE.SkinnedMesh
   readonly readingSurface: THREE.Mesh | null
   private readonly release: () => void
@@ -30,7 +31,8 @@ export class LabScene {
   private readonly corners: THREE.Vector3[] = []
   private readonly eye = new THREE.Vector3()
 
-  private constructor(asset: LabAsset) {
+  private constructor(asset: LabAsset, file: ReturnType<typeof studyFile>) {
+    this.file = { path: file.path, sha256: file.sha256, variant: file.variant }
     this.root = asset.root
     this.metrics = asset.metrics
     this.release = asset.release
@@ -62,8 +64,9 @@ export class LabScene {
   }
 
   static async load(quality: Quality, session: LoadSession, transferred: () => void, codec: 'baseline' | 'draco' = 'baseline') {
-    const asset = await loadGltf(studyFile(quality, codec), session, transferred)
-    try { return new LabScene(asset) }
+    const file = studyFile(quality, codec)
+    const asset = await loadGltf(file, session, transferred)
+    try { return new LabScene(asset, file) }
     catch (error) { asset.release(); throw error }
   }
 

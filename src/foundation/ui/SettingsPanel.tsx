@@ -67,13 +67,17 @@ type SettingsProps = {
   onClose: (panel: HTMLDialogElement) => void
 }
 
-// The native radio is smaller than its hit area. Keep its whole label and
-// the keyboard focus marks in view, without scrolling the reading page.
-function revealSetting(body: HTMLElement) {
+// Reveal the focused hit area inside the dialog, never by scrolling the page.
+// Opening from the detail suggestion can show both options, including the focus ring.
+function revealSetting(body: HTMLElement, preferQualityPair = false) {
   const target = document.activeElement
   if (!(target instanceof HTMLElement) || !body.contains(target)) return
-  const item = (target.closest('label') ?? target).getBoundingClientRect()
   const port = body.getBoundingClientRect()
+  const pair = preferQualityPair && target.matches('input[name="quality"]')
+    ? target.closest('.settingsPair')?.getBoundingClientRect() : undefined
+  const outlineInset = 7 // 3px outline with a 4px offset.
+  const item = pair && pair.height + 2 * outlineInset <= port.height
+    ? pair : (target.closest('label') ?? target).getBoundingClientRect()
   const inset = Math.max(0, Math.min(12, (port.height - item.height) / 2))
   if (item.top < port.top + inset) body.scrollTop += item.top - port.top - inset
   else if (item.bottom > port.bottom - inset) body.scrollTop += item.bottom - port.bottom + inset
@@ -89,6 +93,7 @@ export function SettingsPanel({ runtime, state, opener, onClose }: SettingsProps
   const follow = reducedMotion === null
   const reduced = state.reducedMotion
   const ready = state.loadPhase === 'ready'
+  const fromSuggestion = opener?.dataset.origin === 'performance' && opener.dataset.action === 'open-detail-settings'
 
   useLayoutEffect(() => {
     const panel = dialog.current
@@ -100,7 +105,8 @@ export function SettingsPanel({ runtime, state, opener, onClose }: SettingsProps
       if (opener.dataset.action === 'open-detail-settings') {
         const detail = panel.querySelector<HTMLInputElement>('input[name=quality]:checked:enabled')
         const target = detail ?? panel.querySelector<HTMLElement>('#detail-activity')
-        target?.focus()
+        target?.focus(fromSuggestion ? { preventScroll: true } : undefined)
+        if (fromSuggestion) revealSetting(content, true)
       }
     }
     const updateCue = () => {
@@ -109,7 +115,7 @@ export function SettingsPanel({ runtime, state, opener, onClose }: SettingsProps
       setHasMore(content.scrollHeight - bottom > padding + 1)
     }
     const observer = new ResizeObserver(() => {
-      revealSetting(content)
+      revealSetting(content, fromSuggestion)
       updateCue()
     })
     observer.observe(content)
@@ -119,7 +125,7 @@ export function SettingsPanel({ runtime, state, opener, onClose }: SettingsProps
       observer.disconnect()
       content.removeEventListener('scroll', updateCue)
     }
-  }, [opener])
+  }, [opener, fromSuggestion])
 
   async function chooseQuality(next: Quality) {
     // A cancelled or failed transfer must never turn into a saved preference.
@@ -148,7 +154,7 @@ export function SettingsPanel({ runtime, state, opener, onClose }: SettingsProps
           <path d="M13 3l7 6 7-6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>}
       </div>
-      <div ref={body} className="settingsBody" onFocusCapture={event => revealSetting(event.currentTarget)}>
+      <div ref={body} className="settingsBody" onFocusCapture={event => revealSetting(event.currentTarget, fromSuggestion)}>
         {opener && sessionMessage &&
           <p data-testid="session-warning" className="visitNotice" role="status">{sessionMessage}</p>}
         <ChoiceGroup name="locale" title={t.language} options={[['vi','Tiếng Việt'], ['en','English']]}

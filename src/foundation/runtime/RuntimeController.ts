@@ -17,6 +17,11 @@ import { applyMaterialVariant, type MaterialVariant } from '../lab/materialVaria
 import { ResourcePool } from './ResourcePool'
 import { prepareQualitySwap } from './quality'
 import { labAsset } from '../config/labManifest'
+import {
+  activeLab, collectFrameMetrics, countFrame, isMeasurementView, SlowHint, StartupTiming,
+  type DrawProbe, type MeasurementReceipt, type MeasurementSnapshot,
+} from '../diagnostics/metrics'
+import { describeResources, readHeap } from '../diagnostics/resources'
 
 const centers: Record<string, number> = { rock_cluster: -3.4, crystal_cluster: -1.25, carved_fragment: 1.2, organic_segment: 3.4 }
 const overviewDistance = { near: 8, far: 12 }
@@ -96,7 +101,7 @@ export class RuntimeController {
     ambientSeconds: 0, quality: 'full', pendingQuality: null, qualityError: null,
     mode: 'explore', hidden: false, hold: false, paused: false, reducedMotion: false,
     journey: null, loading: null, loadPhase: 'transfer', readingAnchor: null, completedItems: 0, totalItems: 0, error: null,
-    specimen: 'lab', labStats: null, anchorStudy: false,
+    specimen: 'lab', labStats: null, anchorStudy: false, slowHint: false,
     materialVariant: 'authored-pbr', inspectionTarget: 'all', inspectionDistance: 'far', inspectionLight: 'lit', assetCodec: 'baseline', orbiting: false,
   }
   private listeners = new Set<() => void>()
@@ -137,6 +142,10 @@ export class RuntimeController {
   private frameCount = 0
   private lastNotification = -Infinity
   private viewport = { width: 0, height: 0 }
+  private readonly slow = new SlowHint()
+  private readonly measuringView = isMeasurementView()
+  private measurement: ReturnType<typeof collectFrameMetrics> | null = null
+  private timing: StartupTiming | null = null
 
   constructor(specimen: 'tracer' | 'lab' = 'lab') {
     this.snapshot.specimen = specimen
@@ -165,12 +174,17 @@ export class RuntimeController {
     const { progress } = this.navigation
     const journey = this.journey?.snapshot ?? (this.savedLabProgress === null ? null : state.journey)
     const current = { ...state, journey, network: this.network.snapshot }
+    current.slowHint = this.slow.visible && this.slow.eligible(current, this.host?.ownerDocument, this.measuringView)
     if (this.journey) current.labStats = this.statsFor(this.journey.lab)
     return { ...current, cameraProgress: progress, cameraPose: poseAt(current, progress), ambientSeconds: this.clocks.ambientSeconds }
   }
 
   private publish(patch: Partial<RuntimeSnapshot>, redraw = false) {
     this.snapshot = this.live({ ...this.snapshot, ...patch })
+    if (!this.slow.eligible(this.snapshot, this.host?.ownerDocument, this.measuringView)) this.slow.clear()
+    if (this.measurement && (redraw || !activeLab(this.snapshot) || this.snapshot.orbiting)) {
+      this.measurement.abort('state-changed')
+    }
     if (redraw && this.ready) {
       try { this.draw(true) }
       catch { this.drawingFailed(); return }
@@ -236,6 +250,7 @@ export class RuntimeController {
     this.activeLoad?.dispose()
     this.activeLoad = null
     if (phase === 'ready') {
+      this.timing?.ready(performance.now())
       this.journey?.activate(this.restoreBoundary)
       this.restoreBoundary = false
       this.publish({ ...status, loading: last, loadPhase: 'ready', labStats: this.statsFor(this.activeLab), error: null })
@@ -314,9 +329,13 @@ export class RuntimeController {
       const restoringJourney = this.savedLabProgress !== null
       const manifest = restoringJourney ? SceneLoadCoordinator.manifest(quality, this.navigation.progress)
         : specimen === 'lab' ? LabScene.manifest(quality, assetCodec) : [tracerAsset]
+      const timing = this.timing = this.measuringView && !restoringJourney && specimen === 'lab'
+        ? new StartupTiming() : null
       const report = (loading: LoadState) => {
         // The coordinator publishes both terminal states atomically with the lifecycle.
-        if (!current() || loading.phase === 'ready' || loading.phase === 'error') return
+        if (!current()) return
+        timing?.observe(loading, performance.now())
+        if (loading.phase === 'ready' || loading.phase === 'error') return
         this.publish({
           loading, loadPhase: loading.percent === 100 ? 'preparing' : 'transfer',
           completedItems: loading.completedItems, totalItems: loading.totalItems,
@@ -425,6 +444,23 @@ export class RuntimeController {
     const flags = this.flags
     if (!this.ready || !ambientRate(flags)) return
     const before = this.navigation.progress
+    if (this.measurement) {
+      // The clock and RAF still have a single owner. Record raw callback time,
+      // not the ordinary bounded animation delta, and never publish per sample.
+      if (!this.canMeasure() || !this.visibleCanvas(true)) {
+        this.measurement.abort('not-visible-or-active')
+      } else {
+        this.clocks = advanceClocks(this.clocks, now, flags)
+        try {
+          this.measurement.tick(now, (progress, probe) => {
+            this.navigation = createNavigation(progress)
+            this.draw(before !== progress, this.lab, probe)
+          })
+        } catch { this.drawingFailed(); return }
+      }
+      this.schedule()
+      return
+    }
     this.clocks = advanceClocks(this.clocks, now, flags)
     const dt = this.clocks.cameraDeltaSeconds
     const orbit = this.snapshot.orbiting
@@ -442,7 +478,9 @@ export class RuntimeController {
     // Keep useSyncExternalStore stable during ambience. While moving, update the
     // slider at most five times a second and always flush the final position.
     const settled = !orbit && progress === target
-    if (completedOrbit || (this.snapshot.cameraProgress !== progress &&
+    const eligible = this.slow.eligible(this.snapshot, this.host?.ownerDocument, this.measuringView)
+    const hintChanged = this.slow.sample(now, eligible && (this.slow.visible || this.visibleCanvas(false))) !== this.snapshot.slowHint
+    if (hintChanged || completedOrbit || (this.snapshot.cameraProgress !== progress &&
       (settled || now - this.lastNotification >= notificationInterval))) {
       this.lastNotification = now
       this.publish({ orbiting: orbit && !completedOrbit })
@@ -471,6 +509,10 @@ export class RuntimeController {
   }
 
   private move = (input: NavigationInput) => {
+    if (this.measurement) {
+      this.measurement.abort('manual-input')
+      return false
+    }
     const flags = this.flags
     if (!this.ready || cameraBlocked(flags)) return false
     const { progress } = this.navigation
@@ -839,6 +881,89 @@ export class RuntimeController {
     this.renderer?.renderLists.dispose()
   }
 
+  dismissSlowHint() {
+    if (!this.host || !this.snapshot.slowHint) return
+    this.slow.dismiss(this.host.ownerDocument)
+    this.publish({})
+  }
+
+  private visibleCanvas(entire: boolean) {
+    const canvas = this.renderer?.domElement
+    const host = this.host
+    const doc = host?.ownerDocument
+    const win = doc?.defaultView
+    if (!canvas || !host || !doc || !win || doc.hidden || !canvas.isConnected) return false
+    const box = canvas.getBoundingClientRect()
+    if (!box.width || !box.height) return false
+    if (!entire) return box.right > 0 && box.bottom > 0 && box.left < win.innerWidth && box.top < win.innerHeight
+    if (box.left < -.5 || box.top < -.5 || box.right > win.innerWidth + .5 || box.bottom > win.innerHeight + .5) {
+      return false
+    }
+    const style = win.getComputedStyle(canvas)
+    if (style.visibility !== 'visible' || Number(style.opacity) === 0) return false
+    // Check for overlays before accepting a frame. No extra observer or RAF.
+    for (const [x, y] of [[.5, .5], [.02, .02], [.98, .02], [.02, .98], [.98, .98]]) {
+      const hit = doc.elementFromPoint(box.left + box.width * x, box.top + box.height * y)
+      if (hit !== host && hit !== canvas) return false
+    }
+    return true
+  }
+
+  private canMeasure() {
+    const state = this.snapshot
+    return this.measuringView && this.ready && !!this.lab && activeLab(state) && !state.orbiting &&
+      !state.anchorStudy && state.inspectionTarget === 'all' && state.inspectionDistance === 'far' &&
+      state.inspectionLight === 'lit' && state.assetCodec === 'baseline' && !this.qualityRequest
+  }
+
+  /** Explicit, loopback-only reads. No renderer or privileged handle escapes. */
+  measurementSnapshot(): MeasurementSnapshot {
+    const lab = this.lab, renderer = this.renderer
+    if (!this.measuringView || !this.ready || !lab || !renderer || this.journey || !this.timing) {
+      throw new Error('measurement-unavailable')
+    }
+    const state = this.diagnostics()
+    const { render, memory, programs } = renderer.info
+    return {
+      version: 1, timeOrigin: performance.timeOrigin, nowMs: performance.now(),
+      specimen: state.specimen, quality: state.quality, materialVariant: state.materialVariant,
+      inspectionLight: state.inspectionLight, inspectionDistance: state.inspectionDistance,
+      inspectionTarget: state.inspectionTarget, assetCodec: state.assetCodec,
+      cameraPose: state.cameraPose, cameraProgress: state.cameraProgress,
+      cameraMatrix: state.cameraMatrix, projectionMatrix: state.projectionMatrix, cameraFov: state.cameraFov,
+      worldLights: state.worldLights, exposure: renderer.toneMappingExposure,
+      viewport: {
+        ...this.viewport, dpr: renderer.getPixelRatio(),
+        drawingWidth: renderer.domElement.width, drawingHeight: renderer.domElement.height,
+      },
+      labStats: state.labStats, asset: { ...lab.file, ...lab.metrics },
+      resources: describeResources(lab.root),
+      renderer: {
+        calls: render.calls, triangles: render.triangles,
+        geometries: memory.geometries, textures: memory.textures, programs: programs?.length ?? null,
+      },
+      heapBytes: readHeap(performance), timing: this.timing.snapshot(),
+    }
+  }
+
+  async collectFrameMetrics(): Promise<MeasurementReceipt> {
+    if (this.measurement || !this.renderer || !this.canMeasure() || this.navigation.progress !== 0 ||
+      this.navigation.target !== 0 || !this.visibleCanvas(true)) throw new Error('measurement-unavailable')
+    const sample = collectFrameMetrics({
+      gl: this.renderer.getContext() as WebGL2RenderingContext,
+      before: this.measurementSnapshot(), snapshot: () => this.measurementSnapshot(),
+    })
+    this.measurement = sample
+    this.schedule()
+    try { return await sample.result }
+    finally {
+      if (this.measurement === sample) {
+        this.measurement = null
+        if (this.ready) this.publish({})
+      }
+    }
+  }
+
   diagnostics() {
     const mesh = this.activeLab?.ambientMesh
     const network = this.network.diagnostics()
@@ -910,7 +1035,7 @@ export class RuntimeController {
     return this.worldType
   }
 
-  private draw(updateCamera: boolean, lab = this.activeLab) {
+  private draw(updateCamera: boolean, lab = this.activeLab, probe?: DrawProbe) {
     const renderer = this.renderer
     if (!renderer || renderer.getContext().isContextLost()) throw new Error('No active context')
     const frame = renderer.info.render.frame
@@ -930,7 +1055,8 @@ export class RuntimeController {
     if (this.keyLight) this.keyLight.intensity = this.snapshot.inspectionLight === 'lit' ? 3 : .15
     const study = this.prepareStudy(lab)
     if (study && lab?.readingSurface) study.place(lab.readingSurface, this.camera)
-    renderer.render(this.scene, this.camera)
+    if (this.measuringView) countFrame(renderer, () => renderer.render(this.scene, this.camera), probe)
+    else renderer.render(this.scene, this.camera)
     const stats = renderer.info.render
     if (renderer.getContext().isContextLost() || stats.frame === frame || !stats.calls || !stats.triangles) {
       throw new Error('No visible frame')
@@ -957,6 +1083,7 @@ export class RuntimeController {
 
   private resize = () => {
     if (!this.ready) return
+    this.measurement?.abort('resize')
     try { this.sizeViewport(); this.draw(true) }
     catch { this.drawingFailed() }
   }
@@ -978,6 +1105,10 @@ export class RuntimeController {
   }
 
   private releaseScene() {
+    this.measurement?.abort('scene-retired')
+    this.measurement = null
+    this.timing = null
+    this.slow.clear()
     this.releaseStudy()
     this.anchors.publish(null)
     this.geometry?.dispose()
