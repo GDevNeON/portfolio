@@ -1,26 +1,7 @@
 import { LoaderMark } from '../motion/LoaderMark'
 import type { RuntimeSnapshot } from '../runtime/types'
 
-const copy = {
-  vi: {
-    hello: 'Khám phá thế giới của NeON.',
-    loading: 'Đang tải thế giới',
-    bytes: 'Theo số byte đã nhận.', items: 'Theo số mục đã tải.',
-    preparing: 'Sắp sẵn sàng, vui lòng chờ thêm một chút',
-    slow: 'Việc tải đang chậm hơn dự kiến.',
-    queue: 'Đang xếp lượt tải', transfer: 'Đang nhận dữ liệu cảnh', verify: 'Đang kiểm tra tệp',
-    decode: 'Đang giải mã mô hình', compile: 'Đang chuẩn bị vật liệu', draw: 'Đang vẽ khung hình đầu tiên',
-  },
-  en: {
-    hello: 'Explore NeON’s world.',
-    loading: 'Loading the world',
-    bytes: 'Based on bytes received.', items: 'Based on items loaded.',
-    preparing: 'Almost ready. Please wait a little longer.',
-    slow: 'Loading is taking longer than expected.',
-    queue: 'Waiting for the transfer', transfer: 'Receiving scene data', verify: 'Checking the file',
-    decode: 'Decoding the model', compile: 'Preparing materials', draw: 'Drawing the first frame',
-  },
-} as const
+import { loadingCopy as copy } from './statusCopy'
 
 type Props = {
   state: Pick<RuntimeSnapshot, 'loading' | 'loadPhase'>

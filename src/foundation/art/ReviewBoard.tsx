@@ -11,6 +11,8 @@ import {
 
 type Props = {
   dossier: ArtDossier
+  picker?: React.ReactNode
+  initialStudy?: boolean
   locale?: ReviewLocale
   fixture?: ReviewFixture | null
   paused?: boolean
@@ -80,11 +82,18 @@ export const ReviewBoard = memo(function ReviewBoard(props: Props) {
 })
 
 function SceneReview({
-  dossier, locale = 'vi', fixture = null, paused = false, onRead,
+  dossier, locale = 'vi', fixture = null, paused = false, onRead, picker, initialStudy,
 }: Props) {
   const t = reviewCopy[locale]
   const [state, setState] = useState(() => initialReviewState(dossier))
   const [labOpen, setLabOpen] = useState(false)
+  const [angle, setAngle] = useState(initialStudy ? 'front' : 'proposal')
+  const [studyRegion, setStudyRegion] = useState(fullRegion)
+  const study = angle !== 'proposal'
+  const vi = locale === 'vi'
+  const labels = vi
+    ? { front: 'Góc gốc', side: 'Góc bên', rear: 'Phía sau', proposal: 'Đề xuất và góp ý' }
+    : { front: 'Original view', side: 'Side view', rear: 'Rear view', proposal: 'Proposals and notes' }
   const [canAttach, setCanAttach] = useState(false)
   const board = useRef<HTMLElement>(null)
   const tabList = useRef<HTMLDivElement>(null)
@@ -158,6 +167,36 @@ function SceneReview({
     <p className="reviewQuestion" data-issue-id={reviewIssues[0].id}>
       <strong>{t.question}: </strong><span lang="vi">{reviewIssues[0].comment}</span>
     </p>
+    {picker && <div className="reviewNavigation">
+      {picker}
+      <div className="reviewActions" role="group" aria-label={vi ? 'Góc dựng' : 'Study view'}>
+        {Object.entries(labels).map(([key, label]) => <button type="button" key={key}
+          data-study={key} aria-pressed={angle === key} onClick={() => {
+            if (angle !== key) setStudyRegion(fullRegion)
+            setAngle(key)
+          }}>{label}</button>)}
+      </div>
+    </div>}
+    {study && <>
+      <p className="reviewHint">{vi
+        ? 'Ảnh render từ cùng một cảnh Blender. Chi tiết đang chờ duyệt. Chọn góc gốc để so cùng vùng.'
+        : 'Rendered from one Blender scene. Details await review. Use Original view to compare matching regions.'}</p>
+      <ComparePair key={angle} testId="study-pair" locale={locale} region={studyRegion} onChange={setStudyRegion}
+        source={{ ...source, label: sceneId + ' · ' + t.source }}
+        comparison={{ label: sceneId + ' · Blender · ' + labels[angle as keyof typeof labels] + ' · ' + t.pending,
+          alt: dossier.summary, lang: 'vi', aspect: angle === 'front' ? source.aspect : 1.6,
+          src: '/foundation/review/studies/' + sceneId + (angle === 'front' ? '' : '-' + angle) + '.png' }} />
+      {location.hostname === '127.0.0.1' && <div className="reviewActions">
+        <a href={'http://127.0.0.1:4189/?scene=' + sceneId} target="_blank" rel="noopener">
+          {vi ? 'Xoay mô hình 3D' : 'Orbit the 3D model'}
+        </a>
+        <a href={'http://127.0.0.1:4189/detail/' + sceneId + '.png'} target="_blank" rel="noopener">
+          {vi ? 'So chi tiết ở 2×' : 'Compare details at 2×'}
+        </a>
+        <span className="reviewHint">{vi ? 'Cần mở trình xem cục bộ ở cổng 4189.' : 'Requires the local viewer on port 4189.'}</span>
+      </div>}
+    </>}
+    <div hidden={study}>
     <p className="reviewHint">{!renders && t.disclosure} {t.langNote}</p>
     <div className="reviewNavigation">
       <div className="viewTabs" ref={tabList} role="tablist" aria-label={t.tabs}>
@@ -187,12 +226,15 @@ function SceneReview({
         {!renders && proposal && <p><strong>{t.pending} · </strong><span lang="vi">{proposal.description}</span></p>}
       </div>
     </div>
+    </div>
     <details className="reviewChecklist">
       <summary>{t.checklist} · {sceneId}</summary>
       <ol lang="vi">{dossier.checklist.map(item => <li key={item}>{item}</li>)}</ol>
     </details>
+    <div hidden={study}>
     <ReviewDraft locale={locale} dossier={dossier} state={state} canAttach={canAttach}
       onRestore={showIssue} longUrl={fixture === 'long-url'} />
+    </div>
     <details className="reviewLab" data-testid="review-lab" onToggle={event => setLabOpen(event.currentTarget.open)}>
       <summary>{t.lab}</summary>
       {labOpen && <LabComparison locale={locale} paused={paused} />}

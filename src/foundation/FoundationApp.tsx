@@ -13,8 +13,7 @@ import { RuntimeStatus } from './ui/RuntimeStatus'
 import { JourneyCommand, JourneyStatus } from './ui/JourneyStatus'
 import { RuntimeBoundary } from './ui/RuntimeBoundary'
 import { DossierRegistry } from './art/DossierRegistry'
-import { ReviewBoard } from './art/ReviewBoard'
-import { getArtDossier } from './art/registry'
+import { ReviewGallery } from './art/ReviewGallery'
 import { parseReviewFixture } from './art/reviewState'
 import { foundationContent } from './config/content'
 import { LabControls } from './lab/LabControls'
@@ -503,7 +502,7 @@ function Study() {
       {readingSettings('art-registry')}
       <DossierRegistry locale={locale} onRead={readRegistry} />
       {readingSettings('art-review')}
-      <ReviewBoard dossier={getArtDossier('A02')} locale={locale} onRead={readReview}
+      <ReviewGallery requested={params.get('scene')} locale={locale} onRead={readReview}
         fixture={parseReviewFixture(params.get('reviewFixture'))} paused={state.paused} />
     </div>
   </main>

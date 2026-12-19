@@ -1,0 +1,52 @@
+.stateCatalog {
+  margin: 48px auto 24px;
+  border-block: 1px solid var(--stroke);
+  padding-block: 24px;
+  max-inline-size: 62ch;
+  overflow-wrap: anywhere;
+}
+.stateCatalog :is(h2, p, figure) { margin: 0; }
+.stateCatalog label { display: grid; gap: 8px; margin-block: 24px 16px; }
+.stateCatalog .catalogChoice,
+.reviewBoard select[name="reviewScene"] {
+  font: inherit;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-height: 48px;
+  padding: 8px;
+  border: 1px solid var(--stroke);
+  background: var(--paper);
+  color: var(--ink);
+}
+.reviewBoard select[name="reviewScene"] { margin-inline-start: 8px; }
+.stateCatalog .catalogChoice {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.catalogChoice select { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: pointer; font: inherit; }
+.foundationRoot .catalogPreview .loadingAccessible {
+  position: static;
+  clip-path: none;
+  white-space: normal;
+  width: auto;
+  height: auto;
+  overflow: visible;
+}
+.stateCatalog .catalogChoice:has(select:focus-visible),
+.reviewBoard select[name="reviewScene"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.catalogPreview {
+  padding: clamp(12px, 3vw, 24px);
+  background: var(--quiet);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: start;
+  margin-block-end: 16px;
+}
+.catalogPreview > * { max-inline-size: 100%; min-inline-size: 0; }
+.catalogPreview :is(p, figure, nav) { inline-size: 100%; }
+.catalogPreview nav { display: grid; gap: 8px; max-block-size: 15rem; overflow: auto; padding: 8px; }
+.catalogPreview progress { accent-color: var(--accent); }

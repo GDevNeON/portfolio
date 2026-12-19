@@ -25,7 +25,7 @@ type Controls = {
 }
 type ContextValue = Result & Controls & { sessionMessage: string | null }
 
-const sessionNotice = {
+export const sessionNotice = {
   vi: 'Tùy chọn đang dùng vẫn có hiệu lực trong lần mở này',
   en: 'Your current settings still apply for this visit',
 }

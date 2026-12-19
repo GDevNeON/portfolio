@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { siteConfig } from '../../siteConfig'
+import { DesignShowcase } from '../preview/DesignShowcase'
 import { foundationContent as content } from '../config/content'
 import { Button, ButtonLink } from '../ui/Button'
 import { ChoiceGroup } from '../ui/ChoiceGroup'
@@ -138,8 +139,10 @@ export function ControlSpecimens({ locale, menuOpen, onRead, onClose }: Props) {
     }}>
     <summary ref={summary}>{t.open}</summary>
     {expanded && <div onFocusCapture={onRead} onPointerDownCapture={onRead} onWheelCapture={onRead}>
-      <TypeComparison locale={locale} />
-      <ReadingSamples locale={locale} />
+      <DesignShowcase locale={locale}>
+        <TypeComparison locale={locale} />
+        <ReadingSamples locale={locale} />
+      </DesignShowcase>
       <Button icon="up" data-action="close-specimens" onClick={close}>{t.close}</Button>
     </div>}
   </details>

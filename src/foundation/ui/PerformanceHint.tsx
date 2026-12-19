@@ -3,18 +3,7 @@ import type { RuntimeController } from '../runtime/RuntimeController'
 import { Button } from './Button'
 import type { FoundationLocale } from './copy'
 
-const messages = {
-  vi: {
-    message: 'Cảnh đang chạy chậm; đổi mức chi tiết nếu muốn',
-    settings: 'Xem mức chi tiết',
-    dismiss: 'Bỏ qua gợi ý',
-  },
-  en: {
-    message: 'The scene is running slowly. You can change the detail level.',
-    settings: 'View detail settings',
-    dismiss: 'Dismiss suggestion',
-  },
-}
+import { hintCopy as messages } from './statusCopy'
 
 type Props = {
   visible: boolean

@@ -20,6 +20,7 @@ import { semanticControls } from './foundation-controls-proof.mjs'
 import { motionPolicy } from './foundation-motion-proof.mjs'
 import { readingAnchor } from './foundation-reading-proof.mjs'
 import { observeDesign } from './foundation-design-transport.mjs'
+import { inspectCatalog, inspectGallery } from './foundation-gallery-proof.mjs'
 
 async function openLabControls(page) {
   const details = page.locator('details.labControls')
@@ -29,7 +30,7 @@ async function openLabControls(page) {
 
 const arg = (key, fallback) => { const i = process.argv.indexOf(key); return i < 0 ? fallback : process.argv[i + 1] }
 const suites = {
-  design: ['semantic-controls', 'motion-policy', 'reading-anchor'],
+  design: ['semantic-controls', 'motion-policy', 'reading-anchor', 'state-catalog'],
   loading: ['real-progress', 'boundary-hold', ...networkCases],
   network: networkCases,
   clocks: ['independent-clocks'],
@@ -37,7 +38,7 @@ const suites = {
   lifecycle: [...lifecycleCases, 'independent-clocks', 'preference-matrix'],
   tracer: ['tracer-open', 'old-home', 'old-contact', 'renderer-failure'],
   assets: ['lab-roundtrip', 'material-compare', 'resource-cycles'],
-  art: ['dossier-registry', 'proposal-media', 'review-sources', 'review-pair', 'review-fixtures'],
+  art: ['dossier-registry', 'proposal-media', 'review-sources', 'review-pair', 'review-fixtures', 'review-gallery'],
 }
 
 export async function runFoundationSuite() {
@@ -103,6 +104,10 @@ export async function runFoundationSuite() {
         let outcome = 'pass'
         if (network) {
           outcome = await verifyNetworkEntry(id, page, server.url, wire, evidence, receipt)
+        } else if (id === 'review-gallery') {
+          await inspectGallery(page, server.url, evidence, receipt)
+        } else if (id === 'state-catalog') {
+          await inspectCatalog(page, server.url, evidence, receipt)
         } else if (id === 'semantic-controls') {
           await semanticControls(page, server.url, evidence, receipt, observe)
         } else if (id === 'motion-policy') {
@@ -301,6 +306,7 @@ export async function runFoundationSuite() {
       'independent-clocks': 240000, 'preference-matrix': 420000,
       'dossier-registry': 90000, 'proposal-media': 150000,
       'review-pair': 120000, 'review-fixtures': 120000,
+      'review-gallery': 600000, 'state-catalog': 420000,
     }
     const deadline = Math.max(150000, cases.reduce((sum, id) => sum + (budgets[id] ?? 50000), 0))
     await Promise.race([run(), new Promise((_, reject) => {
