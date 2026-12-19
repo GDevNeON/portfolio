@@ -308,6 +308,12 @@ def sculpt(sc,i):
                     ceiling=-.175*(north+18)+.49*min(1,abs(east)/7.2)
                     ht=min(ceiling,raw+(ledge_top-raw)*margin)
                     ht+=min(1,max(0,(abs(east)-.341*(north+18))/2.2))*margin*.52
+                    # Hold the new land below the near lip of the moor. The
+                    # survey camera is at y=-18, its lower slope is -0.1875.
+                    if north<-.55:
+                        blend=min(1,(-north-.55)/3)
+                        limit=-.205*max(0,north+18)-.32
+                        ht+=blend*(min(ht,limit)-ht)
                 if i==5:
                     # A wet channel winds between two broken forest banks.
                     east,north=x+r*xx,y+r*yy

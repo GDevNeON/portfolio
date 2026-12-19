@@ -22,7 +22,7 @@ The comparison script reads the unmodified originals only for inspection. Each c
 
 Use **Xem khối** to examine the silhouettes, backs and contact points with a uniform neutral material. This temporarily disables grading and volume fog. Select it again to restore the previous setting. **Hậu kỳ** changes the optical pass on the same geometry. The three buttons above the viewport restore the original camera, a side camera and a reverse camera. Use 0 for the original view.
 
-The reviewed local files were selected per scene. A01, A02 and A04 use the eighth pass. A03 and A08 use the seventh, A07 the fifth, A05 and A09 the ninth, and A06 the tenth. The modelling script includes the latest changes to shared materials. Subsequent runs can differ from the reviewed files. Use original/edited Blender hashes from the audit for identification. Do not overwrite a reviewed revision by rebuilding in place.
+The reviewed local files were selected per scene. A01, A02 and A04 use the eighth pass. A03 and A08 use the seventh, A07 the fifth, A05 and A09 the ninth, and A06 the eleventh. The modelling script includes the latest changes to shared materials. Subsequent runs can differ from the reviewed files. Use original/edited Blender hashes from the audit for identification. Do not overwrite a reviewed revision by rebuilding in place.
 
 The lighting pass above is an intermediate. Build the nine source studies with `finish.py -- NewReview 100 12 1 2 3 4 5 6 7 8 9`. A new invocation with one number works for an individual revision. Then from the same parent directory, with Blender set as above, use
 
