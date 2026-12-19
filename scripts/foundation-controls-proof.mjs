@@ -101,7 +101,8 @@ async function inspect(page, origin, proof, check, options, evidence) {
   proof.entry = destination.pathname + destination.search
   const fonts = options.fonts ? watchFonts(page, origin, proof) : null
   if (options.deny) await page.addInitScript(denyRenderer)
-  const response = await page.goto(destination.href, { timeout: 60000, waitUntil: 'domcontentloaded' })
+  // Cold Vite dependency optimization precedes the first interaction.
+  const response = await page.goto(destination.href, { timeout: 240000, waitUntil: 'domcontentloaded' })
   assert.equal(response.status(), 200)
   await page.locator('#study-status[data-phase=' + (options.deny ? 'error' : 'ready') + ']').waitFor()
   await settleLayout(page)

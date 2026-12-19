@@ -15,7 +15,10 @@ export async function startFoundationServer({ legacy = false, production = false
     name: 'foundation-read-only-check',
     configResolved(config) { config.server.watch = null },
   }
-  const server = await createServer({ configFile, plugins: [plugin], server: { host: '127.0.0.1', port, strictPort: true } })
+  // Both apps can be live during a proof. A shared optimizer directory lets
+  // the second config invalidate dependencies still in use by the first.
+  const cacheDir = legacy ? 'node_modules/.vite-legacy' : 'node_modules/.vite-foundation'
+  const server = await createServer({ configFile, cacheDir, plugins: [plugin], server: { host: '127.0.0.1', port, strictPort: true } })
   let timer
   try {
     await Promise.race([server.listen(), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Vite readiness timeout')), 12000) })])

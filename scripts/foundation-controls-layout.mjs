@@ -302,7 +302,7 @@ export async function frames(control, id, portrait = false) {
 
 export async function legacyScope(page, server, proof) {
   for (const route of ['/', '/contact']) {
-    const response = await page.goto(server.url + route, { waitUntil: 'load' })
+    const response = await page.goto(server.url + route, { waitUntil: 'load', timeout: 240000 })
     assert.equal(response.status(), 200)
     await page.locator(route === '/' ? 'main' : '#email').first().waitFor()
     await settleLayout(page)
