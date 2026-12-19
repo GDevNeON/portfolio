@@ -17,3 +17,24 @@ The first numeric argument after the destination is resolution percentage. Value
 Finishing adds buried cuts, shadowed returns, weather volumes with textured extinction, local colour variation, ambient occlusion and a restrained highlight glow. All geometry and shader inputs live in the Blender file. No source JPG is read by the renderer. The corner detail keeps the underlying artist-defined shading. This is a stylized reconstruction, with some deliberately painted illumination. A single lateral view does not establish a continuous flight path, hidden surface coverage or production performance.
 
 The comparison script reads the unmodified originals only for inspection. Each contact sheet contains three matched regions, source left, candidate right. A four-neighbor unsharp mask and 2× magnification apply symmetrically. The mask improves visibility and does not reconstruct missing information. `validation.json` records integrity checks, not artistic approval.
+
+## Spatial review
+
+Use **Xem khối** to examine the silhouettes, backs and contact points with a uniform neutral material. This temporarily disables grading and volume fog. Select it again to restore the previous setting. **Hậu kỳ** changes the optical pass on the same geometry. The three buttons above the viewport restore the original camera, a side camera and a reverse camera. Use 0 for the original view.
+
+The reviewed local files were selected per scene. A01, A02 and A04 use the eighth pass. A03 and A08 use the seventh, A07 the fifth, A05 and A09 the ninth, and A06 the tenth. The modelling script includes the latest changes to shared materials. Subsequent runs can differ from the reviewed files. Use original/edited Blender hashes from the audit for identification. Do not overwrite a reviewed revision by rebuilding in place.
+
+The lighting pass above is an intermediate. Build the nine source studies with `finish.py -- NewReview 100 12 1 2 3 4 5 6 7 8 9`. A new invocation with one number works for an individual revision. Then from the same parent directory, with Blender set as above, use
+
+```powershell
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P portfolio/tools/atelier/space.py -- NewReview NewSpace final 1 2 3 4 5 6 7 8 9
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P portfolio/tools/atelier/check.py -- NewSpace
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P portfolio/tools/atelier/export_space.py -- NewSpace A01 A02 A03 A04 A05 A06 A07 A08 A09
+./portfolio/tools/atelier/compare.ps1 -Folder NewSpace
+node portfolio/tools/atelier/publish-local.mjs NewSpace
+node portfolio/tools/atelier/serve.mjs NewSpace 4189
+```
+
+Inspect every render and the three matched crops at 2×. Verify the surface behind each original silhouette from multiple viewpoints. Edges with two incident faces can still belong to disconnected or intersecting objects. Additional structure and landscape beyond a single reference photograph are reconstructions. The source imagery is never placed on the geometry.
+
+The export consists of local binary triangle meshes with a small JSON index, one file pair per scene. Each object stores little-endian positions (3 float32), pigment (4 uint8, square-root encoding), then triangle indices (3 uint32). The viewer renders real geometry and supports free orbit, zoom, pan and raycast pivot selection. It approximates the material graphs with a real-time shader. The Hậu kỳ toggle compares the geometry before and after the optical pass. That pass reads live depth and colour, integrates through the exported Cycles ellipsoids, approximates crevice shading and applies the recorded colour and glow settings. Noise, sampling, light transport and the glare kernel differ from Cycles. Use the separate Cycles links for final still review. All runtime dependencies come from the installed Three package and the local fonts. Only serve this on loopback. No dependency on a CDN or an uploaded model.

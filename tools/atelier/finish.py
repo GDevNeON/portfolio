@@ -505,8 +505,9 @@ def run(scene,dest,percent,samples):
     (dest/(name+'.json')).write_text(json.dumps(data,indent=2),encoding='utf8')
     print('DONE',name,data['seconds'],flush=True)
 
-args=sys.argv[sys.argv.index('--')+1:]
-folder=Path(args[0]).resolve()
-folder.mkdir(exist_ok=True,parents=True)
-for number in args[3:]: run(int(number),folder,int(args[1]),int(args[2]))
+if __name__=='__main__':
+    args=sys.argv[sys.argv.index('--')+1:]
+    folder=Path(args[0]).resolve()
+    folder.mkdir(exist_ok=True,parents=True)
+    for number in args[3:]: run(int(number),folder,int(args[1]),int(args[2]))
 
