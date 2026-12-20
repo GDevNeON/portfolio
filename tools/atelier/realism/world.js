@@ -61,19 +61,46 @@ key.shadow.radius=2
 key.shadow.autoUpdate=false
 key.shadow.needsUpdate=true
 scene.add(key,key.target,new T.HemisphereLight(0xe4eeff,0x98826a,.54))
-const terrainInfo=terrain()
-const lots=village()
-const plantInfo=plants(lots)
-flush()
-const river=new Water(new T.PlaneGeometry(530,530),{textureWidth:1024,textureHeight:768,
-  waterNormals:stone(1,true).normalMap,waterColor:0x135e5b,sunDirection:sun,sunColor:0xffebc6,distortionScale:1.19,fog:true})
+const shared=globalThis.riverStudy
+const terrainInfo=shared?.info.grid??terrain()
+const lots=shared?.info.lots??village()
+const plantInfo=shared?.info.foliage??plants(lots)
+if(!shared)flush()
+const river=new Water(shared?.waterGeometry??new T.PlaneGeometry(530,530),{textureWidth:1024,textureHeight:768,
+  waterNormals:shared?.normals??stone(1,true).normalMap,waterColor:0x135e5b,sunDirection:sun,sunColor:0xffebc6,distortionScale:1.19,fog:true})
 river.material.uniforms.size.value=5.6
+if(shared){
+  key.color.setHex(0xffe8cd)
+  key.intensity=4.06
+  scene.fog.color.setHex(0xb3c3d5)
+  scene.fog.density=.0097
+  scene.environmentIntensity=.085
+  river.material.uniforms.waterColor.value.setHex(0x148993)
+  river.material.uniforms.distortionScale.value=.73
+  // At a shallow angle the stock water goes almost entirely mirror-like.
+  // Approximate the blue-green in-scattering of the river under the arch.
+  river.material.fragmentShader=river.material.fragmentShader.replace(
+    'vec3 outgoingLight = albedo;',
+    'vec3 outgoingLight = mix(albedo * vec3(.74,.89,1.), waterColor * (.19 + .58 * getShadowMask()), .31);'
+  )
+}
 river.rotation.x=-Math.PI/2
 scene.add(river)
-const composer=new EffectComposer(render,new T.WebGLRenderTarget(16,16,{type:T.HalfFloatType,samples:4}))
+const output=new T.WebGLRenderTarget(16,16,{type:T.HalfFloatType,samples:4})
+if(shared)output.depthTexture=new T.DepthTexture(16,16,T.UnsignedIntType)
+const composer=new EffectComposer(render,output)
 const ao=new GTAOPass(scene,camera,16,16)
 ao.updateGtaoMaterial({radius:1.5,thickness:1.35,distanceExponent:1.6,scale:1.28,samples:16})
 ao.blendIntensity=.62
+if(shared){
+  // Reconstruct view normals from this frame's resolved depth. Do not draw all
+  // the meshes again solely for AO. Read-buffer selection follows swaps.
+  const fullPass=ao.render.bind(ao)
+  ao.render=(renderer,write,read,...rest)=>{
+    if(ao.depthTexture!==read.depthTexture)ao.setGBuffer(read.depthTexture,null)
+    fullPass(renderer,write,read,...rest)
+  }
+}
 // Water's mirrored camera only needs the colour pass, never the AO normal pass.
 const mirror=river.onBeforeRender
 river.onBeforeRender=function(...args){ if(!scene.overrideMaterial)mirror.apply(this,args) }
@@ -83,6 +110,22 @@ composer.addPass(new OutputPass())
 
 const slider=$('input'),play=$('button')
 let last=0,position=0,active=false,scheduled=false,adjusting=false
+let rear=false
+if(shared){
+  const clay=new T.MeshStandardMaterial({color:0xaca394,roughness:.8,side:T.DoubleSide})
+  const originals=scene.children.filter(o=>o.isMesh&&o!==sky&&o!==river).map(o=>[o,o.material])
+  $('#clay').onclick=()=>{
+    const show=$('#clay').getAttribute('aria-pressed')!=='true'
+    $('#clay').setAttribute('aria-pressed',String(show))
+    for(const [o,mat] of originals)o.material=show?clay:mat
+    schedule()
+  }
+  $('#rear').onclick=()=>{
+    rear=!rear
+    $('#rear').setAttribute('aria-pressed',String(rear))
+    seek(position)
+  }
+}
 function draw(){
   scheduled=false
   render.info.reset()
@@ -105,9 +148,17 @@ function seek(p){
   position=p
   camera.position.copy(track.getPoint(p))
   controls.target.copy(target.getPoint(p))
+  if(rear){
+    controls.target.x=2*camera.position.x-controls.target.x
+    controls.target.z=2*camera.position.z-controls.target.z
+  }
   controls.update()
   slider.value=String(Math.round(p*1000))
   $('output').textContent=(p*100).toFixed(1)+'%'
+  if(shared){
+    shared.motion.reset(camera.position)
+    $('#cycles').refresh?.()
+  }
   adjusting=false
   schedule()
 }
@@ -120,13 +171,38 @@ play.onclick=()=>{
   active=true;play.textContent='Dừng';seek(position)
 }
 controls.addEventListener('start',pause)
-controls.addEventListener('change',()=>{if(!adjusting)schedule()})
+controls.addEventListener('change',()=>{
+  if(adjusting)return
+  if(shared)shared.motion.move(camera,controls.target)
+  schedule()
+})
 slider.oninput=()=>{pause();seek(slider.valueAsNumber/1000)}
-$('#reset').onclick=()=>{pause();seek(0)}
+$('#reset').onclick=()=>{
+  pause()
+  if(shared){
+    if(rear)$('#rear').click()
+    if($('#clay').getAttribute('aria-pressed')==='true')$('#clay').click()
+  }
+  seek(0)
+}
 function size(){
   const {clientWidth:w,clientHeight:h}=canvas.parentElement
   render.setSize(w,h,false)
   composer.setSize(w,h)
+  if(shared){
+    const frames=shared.info.views
+    const sheet=$('#cycles')
+    const updateSheet=()=>{
+      const here=Math.round(position*1000)
+      const closest=frames.reduce((a,b)=>Math.abs(a.n-here)<Math.abs(b.n-here)?a:b)
+      sheet.href=String(closest.n).padStart(4,'0')+'.png'
+      sheet.textContent='Cycles '+(closest.n/10)+'%'
+    }
+    updateSheet()
+    sheet.onfocus=sheet.onpointerenter=updateSheet
+    sheet.onclick=updateSheet
+    sheet.refresh=updateSheet
+  }
   camera.aspect=w/h;camera.updateProjectionMatrix();schedule()
 }
 new ResizeObserver(size).observe(canvas.parentElement)

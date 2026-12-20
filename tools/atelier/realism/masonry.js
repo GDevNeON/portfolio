@@ -81,12 +81,12 @@ function bridge(){
     }
   }
 }
-function windowFrame(x,y,z,dx,dz,w,side){
+function windowFrame(x,y,z,dx,dz,w,side,recess=false){
   const along=dx!==0
   const piece=(u,v,b,a,h,t,c,shape=block)=>{
     cube(x+(along?dx*b:u),y+v,z+(along?u:dz*b),along?t:a,h,along?a:t,c,0,shape)
   }
-  piece(0,0,.028,w,1.25,.08,'#ffffff',pane)
+  if(!recess)piece(0,0,.028,w,1.25,.08,'#ffffff',pane)
   for(const m of [-1,1]){
     piece(w*.5*m,0,.08,.12,1.46,.18,chalk)
     piece((w*.5+.24)*m,0,.074,.34,1.22,.085,side)
@@ -97,7 +97,7 @@ function windowFrame(x,y,z,dx,dz,w,side){
   piece(0,0,.08,.05,1.25,.04,umber)
   piece(0,.12,.08,w,.051,.04,umber)
 }
-function dwelling(x,z,w,d,h){
+function dwelling(x,z,w,d,h,detail){
   let lo=Infinity,hi=-Infinity
   for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
     const ground=height(x+i*w/8,z+j*d/8)
@@ -119,15 +119,18 @@ function dwelling(x,z,w,d,h){
       }
     }
   }
-  cube(x,y+h/2,z,w,h,d,hue)
+  if(detail)detail.envelope(x,y,z,w,d,h,hue)
+  else cube(x,y+h/2,z,w,h,d,hue)
   const gable=new T.Shape()
   gable.moveTo(-w/2,0);gable.lineTo(0,roofH);gable.lineTo(w/2,0);gable.closePath()
   add(new T.ExtrudeGeometry(gable,{depth:d,bevelEnabled:false}).translate(x,top,z-d/2),new T.MeshStandardMaterial({color:hue,...surface}))
+  detail?.roofTrim(x,top,z,w,d,roofH,slope)
   cube(x,top+roofH+.11,z,.34,.25,d+1.32,ash,0,cut)
   for(const s of [-1,1]){
-    cube(x+s*w*.25,top+roofH/2,z,Math.hypot(w*.5,roofH)+.92,.21,d+1.18,slate,-s*slope)
+    const run=w*.25+(detail ? .21*Math.cos(slope) : 0)
+    cube(x+s*run,top+roofH/2-(detail ? .21*sin(slope) : 0),z,Math.hypot(w*.5,roofH)+(detail ? .50 : .92),.21,d+1.18,slate,-s*slope)
     for(let j=0;j<=13;j++){
-      const u=(w*.5+.34)*j/13
+      const u=(w*.5+.34)*(detail?(j+.5)/14:j/13)
       const base=tint(slate,.84,1.24)
       const tiles=Math.ceil((d+1.17)/.46),step=(d+1.17)/tiles
       for(let t=0;t<tiles;t++){
@@ -138,12 +141,12 @@ function dwelling(x,z,w,d,h){
     }
     for(let j=0;j<2;j++){
       const q=j?top-.1:y+.05
-      cube(x,q,z,w+.2,.17,d+.2,umber)
+      if(!detail)cube(x,q,z,w+.2,.17,d+.2,umber)
     }
     for(let j=0;j<Math.floor(h/2.48);j++){
       for(let t=-1;t<=1;t+=2){
-        windowFrame(x+t*w*.235,y+1.5+j*2.55,z+s*d/2,0,s,.74,shutter)
-        windowFrame(x+s*w/2,y+1.5+j*2.55,z+t*d*.248,s,0,.8,shutter)
+        windowFrame(x+t*w*.235,y+1.5+j*2.55,z+s*d/2,0,s,.74,shutter,!!detail)
+        windowFrame(x+s*w/2,y+1.5+j*2.55,z+t*d*.248,s,0,.8,shutter,!!detail)
       }
     }
     cube(x,y+1.05,z+s*(d/2+.034),.94,2.1,.095,umber)
@@ -178,8 +181,11 @@ function dwelling(x,z,w,d,h){
     windowFrame(x,top+roofH*.38,z+s*d/2,0,s,.56,shutter)
     for(const k of [-1,1])cube(x+s*w/2,y+h/2,z+k*d/2,.19,h,.19,umber)
   }
-  cube(x+w*.18,top+roofH-.3,z-d*.28,.63,2.64,.77,ash)
-  cube(x+w*.18,top+roofH+1,z-d*.28,.79,.22,.9,chalk)
+  if(detail)detail.chimney(x+w*.18,top+roofH,z-d*.28,roofH,slope)
+  else{
+    cube(x+w*.18,top+roofH-.3,z-d*.28,.63,2.64,.77,ash)
+    cube(x+w*.18,top+roofH+1,z-d*.28,.79,.22,.9,chalk)
+  }
   return {x,z,w,d,y,lo}
 }
 function turret(x,z,radius,y){
@@ -217,12 +223,21 @@ function turret(x,z,radius,y){
   }
   cyl(.1,y+7.8,1.5,'#bc9553',.014)
 }
-export function village(){
+export function village(detail){
   bridge()
   const lots=[[-15,-7,5,6,5.2],[-22,-7,6,7,5.3],[-16,-16,5.6,7.8,7.6],[-23,-16,5.6,6,5.4],
     [-29,-13,5,6,5.2],[-31,-22,6.7,7,7.8],[-27,-30,6,6,5.4],[-18,-32,6,7,5.3],
     [-19,7,6,6,5.3],[18,-9,6.5,8,5.3],[25,-6,5.6,5.2,5.3]]
-  const pads=lots.map(l=>dwelling(...l))
-  turret(-20,-24,2.63,22);turret(-11.9,-13,1.66,13.4)
-  return [...pads,{x:-20,z:-24,w:5.9,d:5.9},{x:-11.9,z:-13,w:3.6,d:3.6}]
+  if(detail){
+    lots[2]=[-16.65,-16.7,5.15,6.7,7.6]
+    lots[3]=[-24.1,-16.65,5.35,6,5.4]
+    lots[4]=[-31.9,-12.42,5.15,5.5,5.2]
+    lots[10]=[25.84,-6,5.6,5.2,5.3]
+  }
+  const pads=lots.map(l=>dwelling(...l,detail))
+  const east=detail?-10.6:-11.9
+  turret(-20,-24,2.63,22);turret(east,-13,1.66,13.4)
+  detail?.gallery(-20,-24,2.63,22)
+  detail?.gallery(east,-13,1.66,13.4)
+  return [...pads,{x:-20,z:-24,w:5.9,d:5.9},{x:east,z:-13,w:3.6,d:3.6}]
 }

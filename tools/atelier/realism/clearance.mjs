@@ -8,10 +8,11 @@ import {village} from './masonry.js'
 import {track} from './path.js'
 import {writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
-const grid=terrain()
-const lots=village()
-const foliage=plants(lots)
-flush()
+const glb=process.argv[3]?await (await import('../river/read.mjs')).loadGeometry(process.argv[3],scene):null
+const grid=glb?.grid??terrain()
+const lots=glb?.lots??village()
+const foliage=glb?.foliage??plants(lots)
+if(!glb)flush()
 scene.updateMatrixWorld(true)
 const pieces=track.points.length-1
 const count=pieces*80
@@ -84,8 +85,9 @@ near.setFromPoints([a,b,c])
 cells(near.min,near.max,visit)
 const controlHits=failures-pathViolations
 assert.ok(controlHits>0,'Missed injected triangle')
-const record={radius,pieces,count,maxPad,minWater,grid,foliage,objects,instances,tris,testsIncludingControl:tests,failures:pathViolations,events:events.slice(0,pathViolations),controlHits,
-  limits:'Static prototype only. Sphere around eye against rendered geometry and water height 0. Excludes sky, manual orbit, changes to camera paths, animated geometry and other scenes.'}
+if(glb){assert.equal(tris,glb.triangles);minWater-=.065}
+const record={geometryHash:glb?.hash,primitives:glb?.tally,radius,pieces,count,maxPad,minWater,grid,foliage,objects,instances,tris,testsIncludingControl:tests,failures:pathViolations,events:events.slice(0,pathViolations),controlHits,
+  limits:'Static prototype only. Sphere around eye against rendered geometry and water, flat for baseline and bounded by 0.065 m for river GLB. Excludes sky, manual orbit, changes to camera paths, animated geometry and other scenes.'}
 console.log(record)
 await writeFile(process.argv[2],JSON.stringify(record,null,2)+'\n')
 assert.ok(tris>500000 && minWater>radius && pathViolations===0)

@@ -1,0 +1,341 @@
+"""Read the same local, tightly-packed GLB used in the orbit study. Blender 5.3."""
+import bpy, numpy as np, json, sys, struct, hashlib, math, tempfile
+from pathlib import Path
+from mathutils import Vector
+args=sys.argv[sys.argv.index('--')+1:]
+root=Path(args[0]).resolve()
+width,samples=int(args[1]),int(args[2])
+shots=list(map(int,args[3:]))
+file=(root/'River.glb').read_bytes()
+digest=hashlib.sha256(file).hexdigest()
+assert digest==json.loads((root/'geometry.json').read_text())['hash']
+magic,ver,total,sz,mark=struct.unpack_from('<4sIII4s',file)
+assert (magic,ver,total,mark)==(b'glTF',2,len(file),b'JSON')
+doc=json.loads(file[20:20+sz])
+assert struct.unpack_from('<I4s',file,20+sz)==(len(file)-28-sz,b'BIN\x00')
+blob=memoryview(file)[28+sz:]
+def view(i):
+    v=doc['bufferViews'][i]
+    assert v['buffer']==0 and 'byteStride' not in v
+    return blob[v['byteOffset']:v['byteOffset']+v['byteLength']]
+def array(i):
+    a=doc['accessors'][i]
+    assert not a.get('byteOffset')
+    data=np.frombuffer(view(a['bufferView']),dtype={5126:'<f4',5125:'<u4',5123:'<u2'}[a['componentType']])
+    return data.reshape(a['count'],-1)
+def xyz(p):return Vector((p[0],-p[2],p[1]))
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc=bpy.context.scene
+sc.unit_settings.system='METRIC'
+sc['GLB digest']=digest
+sc['Design']='River camera and material experiment'
+sc.render.engine='CYCLES'
+sc.cycles.device='CPU'
+sc.cycles.samples=samples
+sc.cycles.use_denoising=True
+sc.cycles.denoiser='OPENIMAGEDENOISE'
+sc.cycles.denoising_use_gpu=False
+sc.cycles.max_bounces=5
+sc.cycles.diffuse_bounces=2
+sc.cycles.glossy_bounces=3
+sc.cycles.transmission_bounces=4
+sc.cycles.volume_bounces=0
+sc.cycles.sample_clamp_indirect=4.0
+sc.cycles.use_adaptive_sampling=True
+sc.cycles.adaptive_threshold=.039
+sc.cycles.adaptive_min_samples=min(5,samples)
+sc.render.resolution_x=width
+sc.render.resolution_y=round(width*729/1280)
+sc.render.resolution_percentage=100
+sc.render.image_settings.file_format='PNG'
+sc.render.image_settings.color_mode='RGB'
+sc.view_settings.view_transform='AgX'
+sc.view_settings.look='AgX - Medium High Contrast'
+sc.view_settings.exposure=-.23
+sc.render.use_persistent_data=len(shots)>1
+sc.render.use_file_extension=True
+sc.render.film_transparent=False
+sc.world=bpy.data.worlds.new('Morning sky')
+sc.world.use_nodes=True
+t=sc.world.node_tree
+def node(typ,x,y):
+    n=t.nodes.new(typ)
+    n.location=(x,y)
+    return n
+def put(n,key,value):
+    if isinstance(value,bpy.types.NodeSocket):t.links.new(value,n.inputs[key])
+    else:n.inputs[key].default_value=value
+    return n
+def rgb(v):return (v,v,v,1)
+def mix(x,y,f,a,b,mode='MIX'):
+    n=node('ShaderNodeMixRGB',x,y)
+    n.blend_type=mode
+    put(n,0,f);put(n,1,a);put(n,2,b)
+    return n.outputs[0]
+def noise(x,y,p,scale,detail=5,rough=.62,distortion=.26):
+    n=node('ShaderNodeTexNoise',x,y)
+    for k,v in [('Vector',p),('Scale',scale),('Detail',detail),('Roughness',rough),('Distortion',distortion)]:put(n,k,v)
+    return n.outputs['Fac']
+def remap(x,y,f,a,b,c,d):
+    n=node('ShaderNodeMapRange',x,y)
+    n.clamp=True
+    for i,v in enumerate([f,a,b,c,d]):put(n,i,v)
+    return n.outputs[0]
+def op(x,y,k,a,b):
+    n=node('ShaderNodeMath',x,y)
+    n.operation=k;put(n,0,a);put(n,1,b)
+    return n.outputs[0]
+def bump(x,y,s,d,h,normal=None):
+    n=node('ShaderNodeBump',x,y)
+    put(n,'Strength',s);put(n,'Distance',d);put(n,'Height',h)
+    if normal is not None:put(n,'Normal',normal)
+    return n.outputs['Normal']
+sun=xyz(doc['extras']['sun']).normalized()
+sky=node('ShaderNodeTexSky',-530,100)
+for kind in ('MULTIPLE_SCATTERING','NISHITA','SINGLE_SCATTERING'):
+    try:sky.sky_type=kind;break
+    except TypeError:pass
+if hasattr(sky,'sun_elevation'):
+    sky.sun_elevation=math.asin(sun.z)
+    sky.sun_rotation=math.atan2(sun.x,sun.y)
+    sky.sun_disc=False
+    sky.air_density=1.0
+    if hasattr(sky,'dust_density'):sky.dust_density=1.3
+bg=t.nodes.get('Background')
+put(bg,0,sky.outputs[0]);put(bg,1,.34)
+light=bpy.data.lights.new('Morning key','SUN')
+light.energy=7.15
+light.angle=.028
+light.color=(1.,.82,.61)
+sunObj=bpy.data.objects.new('Morning key',light)
+sc.collection.objects.link(sunObj)
+sunObj.rotation_euler=(-sun).to_track_quat('-Z','Y').to_euler()
+# Keep every texture self-contained and independent of the input folder.
+images={}
+with tempfile.TemporaryDirectory() as tmp:
+    for i,image in enumerate(doc['images']):
+        f=Path(tmp)/(image['name']+'.png')
+        f.write_bytes(view(image['bufferView']))
+        im=bpy.data.images.load(str(f),check_existing=False)
+        if not image['name'].startswith('albedo'):im.colorspace_settings.name='Non-Color'
+        im.pack();im.filepath='//'+f.name
+        im.use_fake_user=True
+        images[i]=im
+materials={}
+def material(kind,source):
+    global t
+    token=(kind,'normalTexture' in source,'metallicRoughnessTexture' in source['pbrMetallicRoughness'])
+    if token in materials:return materials[token]
+    m=bpy.data.materials.new(kind)
+    m.use_nodes=True
+    t=m.node_tree
+    t.nodes.clear()
+    out=node('ShaderNodeOutputMaterial',1250,100)
+    bs=node('ShaderNodeBsdfPrincipled',935,100)
+    put(out,'Surface',bs.outputs[0])
+    pos=node('ShaderNodeNewGeometry',-1610,-40).outputs['Position']
+    ink=node('ShaderNodeVertexColor',-1260,760)
+    ink.layer_name='Pigment'
+    base=ink.outputs[0]
+    pbr=source['pbrMetallicRoughness']
+    def image_map(slot,x,y):
+        tex=node('ShaderNodeTexImage',x,y)
+        tex.image=images[doc['textures'][slot['index']]['source']]
+        return tex.outputs['Color']
+    normal=None
+    if 'normalTexture' in source:
+        norm=node('ShaderNodeNormalMap',-225,-1560)
+        put(norm,'Strength',.14 if kind=='River' else .29)
+        put(norm,'Color',image_map(source['normalTexture'],-650,-1560))
+        normal=norm.outputs['Normal']
+    wood=kind in ['Bark','Timber']
+    veg=kind in ['Pine','Grass','Hedge','Leaves']
+    if kind=='River':
+        stretch=node('ShaderNodeVectorMath',-1240,60)
+        stretch.operation='MULTIPLY';put(stretch,0,pos);put(stretch,1,(1.6,.54,1))
+        long=noise(-940,60,stretch.outputs[0],2.4,4,.52,.29)
+        short=noise(-940,-320,pos,23,3,.56,.16)
+        h=op(-330,-120,'ADD',long,op(-640,-200,'MULTIPLY',short,.19))
+        put(bs,'Base Color',(.036,.29,.226,1))
+        put(bs,'Roughness',.047);put(bs,'IOR',1.333)
+        put(bs,'Transmission Weight',.63)
+        put(bs,'Normal',bump(140,0,.74,.069,h,normal))
+    else:
+        big=noise(-1300,350,pos,.49 if not veg else 3.,6,.63,.42)
+        grain=noise(-1300,-40,pos,6 if not wood else 12,5,.62,.19)
+        fine=noise(-1300,-430,pos,86.,3,.68,.13)
+        stain=remap(-910,470,big,.32,.69,.49,1.15)
+        pock=remap(-920,15,grain,.32,.67,.62,1.22)
+        paint=mix(-630,675,1.,base,stain,'MULTIPLY')
+        paint=mix(-390,610,.87,paint,pock,'MULTIPLY')
+        if 'baseColorTexture' in pbr:
+            texture=node('ShaderNodeTexImage',-675,1040)
+            texture.image=images[doc['textures'][pbr['baseColorTexture']['index']]['source']]
+            paint=mix(-110,790,.55,paint,texture.outputs[0],'MULTIPLY')
+        separate=node('ShaderNodeSeparateXYZ',-910,-720)
+        put(separate,0,pos)
+        wet=remap(-325,-610,op(-610,-645,'ADD',separate.outputs[2],grain),.65,1.65,1.,0.)
+        if not veg:
+            paint=mix(245,515,wet,paint,(.26,.42,.25,1),'MULTIPLY')
+        if kind in ('Rock','Ridge','Limestone'):
+            # Narrow seams and iron staining vary with altitude and geological scale.
+            vein=node('ShaderNodeTexVoronoi',-1110,-1040)
+            vein.feature='DISTANCE_TO_EDGE'
+            put(vein,'Vector',pos)
+            put(vein,'Scale',.36 if kind=='Ridge' else 1.3 if kind=='Rock' else 3.)
+            put(vein,'Randomness',.93)
+            lines=remap(-630,-1030,vein.outputs[0],.001,.022,.178,1.)
+            paint=mix(445,850,.59 if kind!='Limestone' else .23,paint,lines,'MULTIPLY')
+            if kind=='Ridge':
+                snowHeight=op(-100,-930,'ADD',separate.outputs[2],op(-260,-1170,'MULTIPLY',big,12.))
+                snow=remap(160,-1030,snowHeight,56.,78.,0.,1.)
+                paint=mix(685,500,snow,paint,(.75,.835,.925,1))
+        if kind in ('Land','Rock','Plaster','Limestone','Ridge'):
+            stain=remap(-800,1390,noise(-1180,1390,pos,1.86,5,.66,.42),.35,.66,.12,1.22)
+            paint=mix(450,1240,.39,paint,stain,'MULTIPLY')
+        put(bs,'Base Color',paint)
+        rough=remap(140,40,grain,.26,.64,.55,.96)
+        if 'metallicRoughnessTexture' in pbr:
+            packed=image_map(pbr['metallicRoughnessTexture'],-540,-1990)
+            green=node('ShaderNodeSeparateColor',-160,-1990)
+            put(green,0,packed)
+            rough=op(335,40,'MULTIPLY',rough,remap(55,-1990,green.outputs[1],.4,1.,.67,1.))
+        if veg:
+            trans=node('ShaderNodeBsdfTranslucent',880,-580)
+            put(trans,0,paint)
+            blend=node('ShaderNodeMixShader',1190,-210)
+            put(blend,0,.32);put(blend,1,bs.outputs[0]);put(blend,2,trans.outputs[0]);put(out,'Surface',blend.outputs[0])
+            put(bs,'Roughness',.75)
+        elif kind=='Copper':
+            put(bs,'Metallic',.68);put(bs,'Roughness',.37)
+        elif kind=='Glass':
+            put(bs,'Base Color',(.055,.091,.112,1));put(bs,'Roughness',.13);put(bs,'Metallic',.43)
+        else:
+            put(bs,'Roughness',op(590,-135,'SUBTRACT',rough,op(205,-360,'MULTIPLY',wet,.25)))
+            relief=op(-315,-150,'ADD',fine,op(-615,-70,'MULTIPLY',grain,3.1))
+            if kind in ('Rock','Ridge','Limestone'):
+                relief=op(-25,-230,'ADD',lines,relief)
+            strength={'Land':.014,'Rock':.018,'Ridge':.21,'Limestone':.006,'Bark':.009,'Masonry':.006}
+            put(bs,'Normal',bump(420,-510,.72,strength.get(kind,.0023),relief,normal))
+    materials[token]=m
+    return m
+collections={}
+def collection(key):
+    if key not in collections:
+        group=bpy.data.collections.new(key)
+        sc.collection.children.link(group)
+        collections[key]=group
+    return collections[key]
+def matrix(rot):
+    x,y,z,w=rot.T
+    return np.stack([1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),
+        2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),
+        2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)],axis=1).reshape((-1,3,3))
+converted=0
+def readmesh(obj):
+    global converted
+    primitive=doc['meshes'][obj['mesh']]['primitives'][0]
+    source=doc['materials'][primitive['material']]
+    kind=source['name']
+    attrs=primitive['attributes']
+    positions=array(attrs['POSITION'])
+    col=array(attrs['COLOR_0']) if 'COLOR_0' in attrs else np.ones((len(positions),3),np.float32)
+    col=col*np.array(source['pbrMetallicRoughness']['baseColorFactor'][:3],np.float32)
+    norm=array(attrs['NORMAL'])
+    uv=array(attrs['TEXCOORD_0']) if 'TEXCOORD_0' in attrs else None
+    tris=(array(primitive['indices']).astype(np.int32) if 'indices' in primitive else np.arange(len(positions),dtype=np.int32)).reshape(-1,3)
+    if 'extensions' in obj:
+        ext=obj['extensions']['EXT_mesh_gpu_instancing']['attributes']
+        offsets=array(ext['TRANSLATION']);rotate=matrix(array(ext['ROTATION']))
+        sizes=array(ext['SCALE'])
+        tint=array(ext['_COLOR_0'])
+    else:
+        offsets=np.zeros((1,3),np.float32);rotate=np.eye(3,dtype=np.float32)[None]
+        sizes=np.ones((1,3),np.float32);tint=sizes
+    batch=max(1,175000//len(positions))
+    for i in range(0,len(offsets),batch):
+        sl=slice(i,i+batch)
+        mats=rotate[sl].transpose((0,2,1))
+        coords=(positions[None,:,:]*sizes[sl,None,:])@mats+offsets[sl,None,:]
+        normals=(norm[None,:,:]/sizes[sl,None,:])@mats
+        normals/=np.maximum(np.linalg.norm(normals,axis=2)[:,:,None],1.e-12)
+        n=len(coords)
+        def orient(a):
+            q=np.ascontiguousarray(a.reshape(-1,3)[:,[0,2,1]])
+            q[:,1]*=-1
+            return q
+        pts=orient(coords);normals=orient(normals)
+        assert np.isfinite(pts).all()
+        indices=(tris[None,:,:]+np.arange(n,dtype=np.int32)[:,None,None]*len(positions)).ravel()
+        N=len(indices)//3
+        mesh=bpy.data.meshes.new(obj['name'])
+        mesh.vertices.add(len(pts));mesh.loops.add(len(indices));mesh.polygons.add(N)
+        mesh.vertices.foreach_set('co',pts.ravel())
+        mesh.loops.foreach_set('vertex_index',indices)
+        mesh.polygons.foreach_set('loop_start',np.arange(0,len(indices),3,dtype=np.int32))
+        mesh.polygons.foreach_set('use_smooth',np.ones(N,dtype=bool))
+        mesh.update(calc_edges=True)
+        if uv is not None:
+            tex=mesh.uv_layers.new(name='Unwrap')
+            values=uv[indices%len(positions)].copy()
+            values[:,1]=1.-values[:,1]
+            tex.uv.foreach_set('vector',values.ravel())
+        pig=mesh.color_attributes.new(name='Pigment',type='FLOAT_COLOR',domain='POINT')
+        rgba=np.ones((len(pts),4),np.float32)
+        rgba[:,:3]=(col[None,:,:]*tint[sl,None,:]).reshape(-1,3)
+        pig.data.foreach_set('color',rgba.ravel())
+        if kind not in ('Pine','Grass'):
+            mesh.normals_split_custom_set_from_vertices(normals)
+        mesh.materials.append(material(kind,source))
+        o=bpy.data.objects.new(obj['name'],mesh)
+        collection(kind).objects.link(o)
+        converted+=N
+for obj in doc['nodes']:readmesh(obj)
+assert converted==doc['extras']['triangles']
+print('Scene built',converted,flush=True)
+sc['Triangles']=converted
+cams={}
+for row in doc['extras']['views']:
+    key=row['n']
+    data=bpy.data.cameras.new('River %04d'%key)
+    data.sensor_fit='VERTICAL'; data.sensor_height=24.
+    data.lens=12/math.tan(math.radians(doc['extras']['fov']/2))
+    data.clip_start=.16;data.clip_end=690
+    cam=bpy.data.objects.new(data.name,data)
+    cam.location=xyz(row['eye'])
+    cam.rotation_euler=(xyz(row['target'])-cam.location).to_track_quat('-Z','Y').to_euler()
+    collection('Cameras').objects.link(cam)
+    cams[key]=cam
+sc.camera=cams[0]
+sc.view_layers[0].use_pass_mist=True
+sc.world.mist_settings.start=24.
+sc.world.mist_settings.depth=226.
+sc.world.mist_settings.falloff='LINEAR'
+sc.render.use_compositing=True
+t=bpy.data.node_groups.new('Atmospheric perspective','CompositorNodeTree')
+sc.compositing_node_group=t
+t.interface.new_socket(name='Image',in_out='OUTPUT',socket_type='NodeSocketColor')
+layers=node('CompositorNodeRLayers',-720,220)
+atmos=node('ShaderNodeMix',-370,80)
+atmos.data_type='RGBA'
+blurDistance=remap(-555,-115,layers.outputs['Mist'],0.,1.,0.,.64)
+put(atmos,0,blurDistance)
+put(atmos,6,layers.outputs['Image'])
+put(atmos,7,(1.01,1.27,1.61,1))
+bloom=node('CompositorNodeGlare',-120,80)
+put(bloom,'Type','Fog Glow')
+put(bloom,'Quality','High')
+put(bloom,'Threshold',1.7)
+put(bloom,'Strength',.12)
+put(bloom,'Image',atmos.outputs[2])
+put(node('NodeGroupOutput',180,80),0,bloom.outputs[0])
+sc.render.filepath='//River.png'
+sc.render.use_persistent_data=False
+bpy.context.preferences.filepaths.save_version=0
+bpy.ops.wm.save_as_mainfile(filepath=str(root/'River.blend'),compress=True)
+sc.render.use_persistent_data=len(shots)>1
+for key in shots:
+    sc.camera=cams[key]
+    sc.render.filepath=str(root/('%04d.png'%key))
+    bpy.ops.render.render(write_still=True)
+    print('Saved',key,flush=True)

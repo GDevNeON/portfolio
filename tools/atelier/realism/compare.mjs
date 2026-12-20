@@ -12,8 +12,11 @@ try{
  const page=await browser.newPage({viewport:{width:960,height:600}})
  page.on('pageerror',err=>data.errors.push(String(err)))
  page.on('console',msg=>{if(msg.type()==='error')data.errors.push(msg.text())})
- await page.goto(pathToFileURL(path.resolve(file)).href)
+ const url=pathToFileURL(path.resolve(file))
+ if(process.argv[4]==='large')url.searchParams.set('batches','large')
+ await page.goto(url.href)
  await page.waitForSelector('canvas[data-frame]',{timeout:120000})
+ data.river=await page.evaluate(()=>window.riverStudy?{grouped:riverStudy.grouped,hash:riverStudy.hash,meshes:riverStudy.drawables}:null)
  data.renderer=await page.evaluate(()=>{
    const gl=document.querySelector('canvas').getContext('webgl2')
    const ext=gl.getExtension('WEBGL_debug_renderer_info')
