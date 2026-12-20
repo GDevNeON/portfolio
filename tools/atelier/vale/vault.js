@@ -45,7 +45,7 @@ function roof(origin,profile,tint,count){
       // Shift the crown between two courses without shearing instance matrices.
       // The continuous bed fills the small offset below the overlap.
       const pos=[p[0]+.31*(q[0]-p[0]),p[1],p[2]+.31*(q[2]-p[2])]
-      const b=.91+.09*cos(17*k+9*j)+.057*sin(k*3.71+j*3)+.11*cos(4*az+j*.19)
+      const b=.86+.136*cos(17*k+9*j)+.117*sin(k*3.71+j*3)+.137*cos(4*az+j*.19)
       cast(g,'Azure',tone(tint,b),pos,[1,1,1],[0,az,0])
     }
   }
@@ -92,7 +92,7 @@ export function lantern(){
     [35.21,2.82],[35.45,2.72],[35.68,2.608],[35.895,2.488],[36.115,2.349],
     [36.325,2.208],[36.549,2.045],[36.75,1.872],[36.954,1.685],[37.15,1.48],
     [37.33,1.268],[37.53,1.03],[37.665,.85]]
-  roof(axis,dome,'#233fb2',68)
+  roof(axis,dome,'#162e99',68)
   lancets(37.5,39.8,.885,24,.56)
   turned('Limestone',pearl,axis,[[39.74,0],[39.74,.953],[39.81,1],[39.84,0]],32)
   turned('Azure',blue,axis,[[39.82,0],[39.82,.968],[43.88,.019],[43.9,0]],10)
@@ -111,7 +111,7 @@ export function basilica(){
     const a=j*.078
     return [28.26+3.89*sin(a),6.04*cos(a)]
   })
-  roof(origin,dome,'#323899',102)
+  roof(origin,dome,'#262e89',102)
   column('Limestone','#e2d7ff',origin(32.1),1.04,.52,1,24)
   for(let i=0;i<12;i++){
     const a=i*PI/6
@@ -129,10 +129,38 @@ export function basilica(){
   }
 }
 
+export function gate(){
+  // Pier surrounds and stepped intrados share the door axis. The lower
+  // arch is a separate narrow band with a small hand-laid vine inlay.
+  const point=(u,r,z)=>[53+r*cos(u),20.27+r*sin(u),z]
+  for(let k=0;k<47;k++){
+    const a=PI*(k+.5)/47
+    for(const [r,d,z,col] of [[2.21,.16,9.45,chalk],[2.41,.24,9.42,'#334889'],
+      [2.69,.39,9.51,'#3145bd'],[2.97,.14,9.43,pearl],[3.24,.42,9.29,'#9fa9ce']]){
+      block(col===chalk?'Limestone':'Azure',tone(col,.93+.065*cos(5*k)),point(a,r,z),
+        [d+.006,PI*(r+d/2)/47,.32],[0,0,a])
+    }
+    if(k>10&&k<36){
+      for(const d of [2.48,2.91])block('Limestone',chalk,point(a,d,9.708),[.032,.207,.055],[0,0,a])
+    }
+  }
+  for(const k of [-1,1]){
+    const vine=Array.from({length:47},(_,i)=>{
+      const t=i/46
+      return point(.758+1.62*t,2.698+k*.153*sin(6*PI*t),9.72)
+    })
+    wire('Limestone',chalk,vine,.017,4)
+  }
+  for(let i=0;i<10;i++){
+    const a=.836+i*.163
+    oval('Limestone',chalk,point(a,2.698+.095*cos(i*PI),9.719),[.076,.034,.031],[0,0,a+.48*cos(i*PI)],8)
+  }
+}
+
 export function archivolt(){
   // Concentric barrel staves and deep stone petals. The open intrados is
   // above the pedestrian spans. The crest is relieved on both faces.
-  const cx=54.39,y=22.93,z=8.18
+  const cx=54.02,y=22.87,z=8.92
   for(const s of [-1,1]){
     for(let j=0;j<3;j++){
       const x=cx+s*(3.28+.32*j)

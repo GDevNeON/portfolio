@@ -149,7 +149,9 @@ if doc['extras'].get('finish')=='mineral-1':
             out=next(n for n in mat.node_tree.nodes if n.type=='OUTPUT_MATERIAL')
             assert not out.inputs['Surface'].is_linked
             scatter=out.inputs['Volume'].links[0].from_node
-            assert scatter.type=='VOLUME_SCATTER' and abs(scatter.inputs['Density'].default_value-(.045 if name=='A01' else .124))<1e-5
+            expected=info.get('cloudDensity',.045) if name=='A01' else .124
+            assert expected>0 and scatter.type=='VOLUME_SCATTER'
+            assert abs(scatter.inputs['Density'].default_value-expected)<1e-5
             assert sc.cycles.volume_bounces>=2
             report['cloudVolume']=dict(objects=sum(m.active_material==mat for m in meshes),
                                        bounces=sc.cycles.volume_bounces,density=scatter.inputs['Density'].default_value)

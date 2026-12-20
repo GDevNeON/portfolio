@@ -25,9 +25,26 @@ node "$code/vale/proof.mjs" studio-work/review studio-work/browser
 
 Tham số cuối của cycles.py luôn là 0 cho A01–A09. Chỉ có camera gốc. build.mjs nhận thêm các thư mục đã kiểm tra để đóng gói nhiều cảnh cùng lúc. Thứ tự chọn theo mã. Các PNG nằm cùng thư mục với tệp Blender của từng cảnh. Trước khi đóng gói, chạy compare.ps1 với các ảnh PNG đặt chung một thư mục. Chép bảng so 2× vào từng thư mục nguồn dưới tên Detail.png.
 
-## A01 v45 · Tải vùng nhìn thấy
+## A01 v51 · Kiểm tra hình khối và bề mặt
 
-Mở `Worlds-3D/A01-Horizon-Review/index.html`. Trang này chạy độc lập trên máy, hỗ trợ cả file và HTTP. Ảnh đối chiếu ở `Worlds-3D/A01-Horizon/index.html`. GLB và Blender giữ lưới gốc LOD0 để kiểm. Gói web lấy cảnh nền từ data.js, tải từng tệp trong chunks theo camera. Trình đọc GLB bên ngoài chỉ có vật liệu cơ sở. Các cảnh khác giữ quy trình trước.
+Mọi lệnh sau chạy ở thư mục chứa `portfolio` và `portfolio-planning`. Giữ một bản v45 làm đối chứng. Cảnh này dùng `vault.js` cho tháp, `oak.js` cho các nhánh lớn, `ridges.js` cho đá dọc chân trời, `faults.js` cho vách và bọt ở chân thác. Thay vật thể, đèn, chất liệu hoặc camera đều cần dựng lại lượt đối chứng trước khi tính màu theo ảnh gen. Hệ số dùng cho v51 là 1.57. Dùng 18 mẫu ở cả hai lượt 1920 × 476. Mật độ mây và độ phản xạ ngói cùng băng được lưu trong dữ liệu GLB. WebGL lọc B-spline 4 × 4 khi phóng lớn, thử độ sâu trước khi trộn từng mẫu, giảm màu từ ảnh tham chiếu khi nhìn nghiêng.
+
+```powershell
+node "$code/vale/relief.mjs" "$paint/A01.glb" "$out/shape"
+node "$code/vale/survey.mjs" $out "$out/poses"
+node "$code/vale/fibre.mjs" $out "$out/filter"
+node "$code/vale/strokes.mjs" $grid $old3840 $new3840 "$out/strokes.json"
+```
+
+- Sau khi dựng gói theo các bước bên dưới, chạy lại ba lệnh với đường dẫn tương ứng. Hai ảnh thử phải là PNG RGB 3840 × 952, cùng góc máy. Đặt Cycles 24 mẫu, 100% độ phân giải trên tệp đã đóng gói. Không lưu đè tệp gốc.
+- `relief.mjs` đo mặt đầu tiên trên các tam giác GLB, bỏ mây. Màu lam chỉ nước sông. Mức xám tính từ độ dốc chiều sâu. 46 lát cắt đọc tay ở hệ 1920 × 476 so phần giao và hợp theo vật liệu trong cửa sổ độ sâu. Chỉ kết luận về các lát đã chọn. `find-probe.mjs` nhận GLB và các cặp x,y để truy tìm các vật cản.
+- `survey.mjs` đặt máy tại tám vị trí tĩnh, kèm các ảnh khối và kiểm số vùng giữ lại. Các vị trí tĩnh bỏ qua chuyển động để so cùng tọa độ. Thử di chuyển thật bằng `stream-test.mjs`, `sweep.mjs` và `causeway.mjs`.
+- `fibre.mjs` chạy cùng thao tác phóng buồm trên hai trang ngoại tuyến. Trang đối chứng tắt riêng nhánh B-spline khi biên dịch shader. Bắt buộc trùng vị trí, hướng máy, lưới, số tam giác và các vùng đã tải trước khi so độ nhảy sáng và độ tương phản.
+- `strokes.mjs` so 16 vùng ở ba khoảng cách điểm ảnh. Hàm tương quan tính cả hướng tăng và giảm sáng. Đo thêm từng ô bằng cạnh Sobel trên độ sáng sRGB, ngưỡng 22, lọc cực đại, ghép một lần trong bán kính 4 px ở ảnh 3840, lệch hướng tối đa 30°. Điểm F1 phạt cả nét thiếu lẫn nét thừa. Bóng đổ cũng có thể tạo cạnh. Không dùng chỉ số thay cho xem khối.
+
+## A01 · Tải vùng nhìn thấy
+
+Mở `Worlds-3D/A01-Strata-Review/index.html`. Trang này chạy độc lập trên máy, hỗ trợ cả file và HTTP. Ảnh đối chiếu ở `Worlds-3D/A01-Strata/index.html`. GLB và Blender giữ lưới gốc LOD0 để kiểm. Gói web lấy cảnh nền từ data.js, tải từng tệp trong chunks theo camera. Trình đọc GLB bên ngoài chỉ có vật liệu cơ sở. Các cảnh khác giữ quy trình trước.
 
 Tạo một bản đối chứng và một bản phủ vân. Dùng bước kiểm Blender, sweep và tạo Detail.png ở trên cho bản phủ vân trước khi chạy build. Thư mục cha của portfolio chứa cả portfolio-planning và studio-work.
 
@@ -35,11 +52,11 @@ Tạo một bản đối chứng và một bản phủ vân. Dùng bước kiể
 $code = 'portfolio/tools/atelier'
 $base = 'studio-work/control/A01'
 $paint = 'studio-work/paint/A01'
-$out = 'studio-work/horizon'
+$out = 'studio-work/strata'
 $grid = 'portfolio-planning/phases/01-h-thi-t-k-i-n-nh-v-n-n-ch-y-3d/evidence/a01-grid'
 node "$code/river/pack.mjs" $base A01
 & $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$code/river/cycles.py" -- $base 1920 18 0
-node "$code/river/pack.mjs" $paint A01 --pigment "$base/A01.png" $grid 1.35
+node "$code/river/pack.mjs" $paint A01 --pigment "$base/A01.png" $grid 1.57
 node "$code/vale/pages.mjs" $paint $base $grid
 & $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$code/river/cycles.py" -- $paint 1920 18 0
 & $blender -b --factory-startup --disable-autoexec "$paint/A01.blend" --python-exit-code 1 -P "$code/river/check.py"

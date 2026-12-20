@@ -1,4 +1,5 @@
 import {cast,oval,loft,shape,column,block as slab,tone,sin,cos,PI,tau,fb,wire,noise,rod as strut} from './form.js'
+import {foamingPool} from './faults.js'
 import {stoneAt} from './outcrop.js'
 import {bed} from './basin.js'
 import {bush} from './growth.js'
@@ -151,17 +152,18 @@ function garden(){
 // Two broken tongues spill over different ledges. Discharge converges as
 // gravity accelerates each filament. A real slot exposes the dry bed between.
 export function spillway(){
+  foamingPool()
   const crest=9.34,level=4.04,g=9.81
   const T=Math.sqrt(2*(crest-level+.18)/g)
   for(let j=0;j<18;j++){
     const side=j<7?-1:1,u=side<0?j/6:(j-7)/10
     const speed=1.98+.25*cos(2.41*j)+.21*sin(7*u),x=side<0?-20.05+.92*u:-18.89+1.88*u
-    const z=-23.78+.168*sin(u*4.3+j*.14),vx=.39-.68*u+.17*cos(j*.9)
+    const z=-23.78+.168*sin(u*4.3+j*.14),vx=.276-.7*u+.17*cos(j*.9)
     const path=t=>[x+vx*t+.096*sin(8*t+j)*t,crest+.044*sin(9*j)-.5*g*t*t,z+speed*t+.068*sin(15*t+j)]
     const thread=loft(19,6,(q,a,pole)=>{
       const time=(1-q)*T
       const [px,py,pz]=path(time)
-      const d=pole?0:Math.sqrt(speed/Math.hypot(speed,g*time))
+      const d=pole?0:Math.pow(speed/Math.hypot(speed,g*time),.425)
       const w=(.19+.046*cos(13*q+j)+.054*sin(j*4.24)**2)*d
       const shade=.8+.18*cos(2*a+q*13+j)+.16*sin(q*26+3*j)
       return [px+w*cos(a),py+.044*d*sin(a),pz+w*sin(a)*1.52,tone('#cdffff',shade)]
@@ -177,10 +179,10 @@ export function spillway(){
     }
     for(let k=0;k<7;k++){
       const f=2.399*j+k*3.69,r=.14+.088*k
-      const d=.063+.085*cos(j*k+11)**2
-      oval('Foam',k%3?'#c6faff':'#ffffff',[a+cos(f)*r,level+.12+.14*sin(j*f),c+sin(f)*r],[d,d*1.23,d*1.49],[],6)
+      const d=.035+.048*cos(j*k+11)**2
+      oval('Foam',k%3?'#c6faff':'#ffffff',[a+cos(f)*r,level+.12+.14*sin(j*f),c+sin(f)*r],[d,.61*d,d*1.93],[],6)
       const [px,py,pz]=path(T*(.53+.067*k))
-      const w=.029+.03*cos(j+k)**2
+      const w=.019+.02*cos(j+k)**2
       oval('Foam','#beeff8',[px+.19*sin(k),py,pz+.25*cos(f)],[w,w*1.8,w],[],5)
     }
   }

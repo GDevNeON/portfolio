@@ -96,13 +96,31 @@ const pageGLSL=`
     float w=step(.5,raw.a)*(1.-smoothstep(.55,1.74,abs(z-raw.a)));
     return vec4((raw.rgb-128.)*w,w);
   }
-  vec3 sampleBrush(vec2 coord,int layer,float z){
+  // Positive cubic B-spline. Only for magnified texels. Depth filtering
+  // happens inside each tap, so a thin rope cannot tint the sail behind it.
+  vec4 basis(float t){
+    float s=1.-t;
+    return vec4(s*s*s,4.+t*t*(3.*t-6.),4.+s*s*(3.*s-6.),t*t*t)/6.;
+  }
+  vec3 sampleBrush(vec2 coord,int layer,float z,float softness){
     vec2 f=fract(coord-.5);
     ivec2 a=ivec2(floor(coord-.5));
     if(layer>=0)a=clamp(a,ivec2(0),ivec2(1278,950));
-    vec4 x=mix(brushTap(a,layer,z),brushTap(a+ivec2(1,0),layer,z),f.x);
-    vec4 y=mix(brushTap(a+ivec2(0,1),layer,z),brushTap(a+ivec2(1,1),layer,z),f.x);
-    vec4 filtered=mix(x,y,f.y);
+    vec4 filtered=vec4(0.);
+    if(softness>.001){
+      vec4 wx=basis(f.x),wy=basis(f.y);
+      vec4 linearX=vec4(0.,1.-f.x,f.x,0.);
+      vec4 linearY=vec4(0.,1.-f.y,f.y,0.);
+      for(int j=0;j<4;j++)for(int i=0;i<4;i++){
+        ivec2 k=a+ivec2(i-1,j-1);
+        if(layer>=0)k=clamp(k,ivec2(0),ivec2(1279,951));
+        filtered+=brushTap(k,layer,z)*mix(linearX[i]*linearY[j],wx[i]*wy[j],softness);
+      }
+    }else{
+      vec4 x=mix(brushTap(a,layer,z),brushTap(a+ivec2(1,0),layer,z),f.x);
+      vec4 y=mix(brushTap(a+ivec2(0,1),layer,z),brushTap(a+ivec2(1,1),layer,z),f.x);
+      filtered=mix(x,y,f.y);
+    }
     // Feather a missing neighbour without turning alpha into a dark halo.
     return filtered.rgb/max(.72,filtered.a);
   }
@@ -111,21 +129,24 @@ const pageGLSL=`
     float c=inversesqrt(1.+slope*slope);
     float y=p.y-31.,z=80.-p.z,d=(z-slope*y)*c;
     vec2 xy=vec2(p.x,-(y+slope*z)*c)*945./max(.1,d)+vec2(960.,238.);
-    if(d<16.||any(lessThan(xy,vec2(0.)))||any(greaterThanEqual(xy,vec2(1920.,476.))))return vec3(1.);
+    vec2 extent=fwidth(xy);
+    float texels=max(extent.x,extent.y);
+    if(d<16.||any(lessThan(xy,vec2(0.)))||any(greaterThanEqual(xy,vec2(1920.,476.))))return vec3(0.);
     vec2 uv=xy+vec2(32.,18.);
     if(xy.x>=960.)uv+=vec2(-960.,512.);
     float code=48.*log2(d)-191.;
-    vec3 ev=sampleBrush(uv,-1,code);
     vec2 tile=xy/vec2(320.,238.);
     int layer=int(layerId[int(tile.x)+6*int(tile.y)]);
-    if(layer>=0){
-      vec3 fine=sampleBrush(fract(tile)*vec2(1280.,952.),layer,code);
-      // Blend along the edge shared with an unloaded neighbour.
-      vec2 edge=min(fract(tile),1.-fract(tile))*vec2(320.,238.);
-      float fade=smoothstep(0.,5.,min(edge.x,edge.y));
+    vec2 edge=min(fract(tile),1.-fract(tile))*vec2(320.,238.);
+    float fade=layer<0?0.:smoothstep(0.,5.,min(edge.x,edge.y));
+    // A fully covered point samples a single layer, even at maximum zoom.
+    vec3 ev=vec3(0.);
+    if(fade<1.)ev=sampleBrush(uv,-1,code,1.-smoothstep(.21,.59,texels));
+    if(fade>0.){
+      vec3 fine=sampleBrush(fract(tile)*vec2(1280.,952.),layer,code,1.-smoothstep(.21,.59,texels*4.));
       ev=mix(ev,fine,fade);
     }
-    return exp2(ev/42.);
+    return ev/42.;
   }
 `
 export function surfaceFinish(mat,kind,info,paint){
@@ -165,7 +186,21 @@ export function surfaceFinish(mat,kind,info,paint){
     }
     shader.fragmentShader=leafUV+(painted?(paint.pages?pageGLSL:brushGLSL):'')+field+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
-      ${painted?'diffuseColor.rgb*=pigmentAt(worldPigment);':''}
+      ${painted&&paint.pages?`
+        // Grazing faces receive too few study samples per metre. Fall back
+        // to the intrinsic grain where the footprint becomes elongated.
+        vec3 fromStudy=normalize(vec3(0.,31.,80.)-worldPigment);
+        vec3 worldFacing=inverseTransformDirection(normalize(vNormal),viewMatrix);
+        float footprint=smoothstep(.09,.48,abs(dot(fromStudy,worldFacing)));
+        float ratio=distance(cameraPosition,worldPigment)/max(1.,distance(vec3(0.,31.,80.),worldPigment));
+        float broadInk=mix(.49,1.,smoothstep(.065,.48,ratio));
+        // Keep the base surface visible from the side. The measured hue
+        // loses confidence as the view diverges from the reference ray.
+        float agreement=dot(fromStudy,normalize(cameraPosition-worldPigment));
+        float oblique=mix(.23,1.,smoothstep(.36,.96,agreement));
+        float visibility=mix(.14,1.,footprint)*broadInk*oblique;
+        diffuseColor.rgb*=exp2(pigmentAt(worldPigment)*visibility);
+      `:painted?'diffuseColor.rgb*=pigmentAt(worldPigment);':''}
       vec3 pigmentP=worldPigment*${scale.toFixed(3)};
       ${wood?'pigmentP*=vec3(2.12,.21,2.12);':''}
       ${info.id==='A01'&&kind==='Land'?'pigmentP*=vec3(.61,1.46,3.17);':''}

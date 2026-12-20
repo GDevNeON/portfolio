@@ -67,7 +67,60 @@ const means=[1,4,12].map((step,j)=>({
     return a+Math.abs(Math.log2((rms[k]+.25)/(rms[0]+.25)))
   },0)/rows.length))
 }))
-const report={ref:tiles.map(t=>t.Enhanced.sha256),baseline:sha(oldPath),candidate:sha(newPath),
+
+// Oriented contour matching on the *whole* twelve tiles. Each reference edge
+// can be used once. A candidate gets no credit for noisy extra detail.
+function edges(lum,left,top){
+  const lines=[]
+  const response=new Float32Array(640*476)
+  const normal=new Float32Array(640*476)
+  const k=(x,y)=>640*y+x
+  for(let y=1;y<475;y++)for(let x=1;x<639;x++){
+    const i=(top+y)*W+left+x
+    const u=(lum[i+1-W]+2*lum[i+1]+lum[i+1+W]-lum[i-1-W]-2*lum[i-1]-lum[i-1+W])/4
+    const v=(lum[i+1+W]+2*lum[i+W]+lum[i-1+W]-lum[i+1-W]-2*lum[i-W]-lum[i-1-W])/4
+    const h=k(x,y)
+    response[h]=Math.hypot(u,v)
+    normal[h]=Math.atan2(v,u)
+  }
+  for(let y=2;y<474;y++)for(let x=2;x<638;x++){
+    const i=k(x,y),mag=response[i]
+    if(mag<22)continue
+    const a=normal[i],dx=Math.round(Math.cos(a)),dy=Math.round(Math.sin(a))
+    if(mag>response[k(x-dx,y-dy)]&&mag>=response[k(x+dx,y+dy)])lines.push({x,y,a,mag})
+  }
+  return lines.sort((a,b)=>b.mag-a.mag)
+}
+function contour(reference,candidate){
+  const map=new Int32Array(640*476)
+  for(let i=0;i<reference.length;i++){
+    const {x,y}=reference[i]
+    map[x+y*640]=i+1
+  }
+  let matches=0
+  for(const {x,y,a} of candidate){
+    let best=Infinity,index=-1
+    for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+      const d2=dx*dx+dy*dy
+      if(d2>16||x+dx<0||x+dx>=640||y+dy<0||y+dy>=476)continue
+      const i=x+dx+(y+dy)*640
+      if(!map[i])continue
+      const cos=Math.cos(reference[map[i]-1].a-a)
+      if(cos<Math.cos(Math.PI/6))continue
+      const error=d2+12*(1-cos)
+      if(error<best){best=error;index=i}
+    }
+    if(index!==-1){map[index]=0;matches++}
+  }
+  const truth=reference.length,test=candidate.length
+  return {truth,test,matches,precision:round(matches/Math.max(test,1)),recall:round(matches/Math.max(truth,1)),
+    f1:round(2*matches/Math.max(1,truth+test))}
+}
+const outlines=tiles.map(({id},i)=>{
+  const [reference,baseline,candidate]=sources.map(l=>edges(l,i%6*640,Math.floor(i/6)*476))
+  return {id,baseline:contour(reference,baseline),candidate:contour(reference,candidate)}
+})
+const report={outlines,ref:tiles.map(t=>t.Enhanced.sha256),baseline:sha(oldPath),candidate:sha(newPath),
   unit:'1920 x 476 rectangles; 3840 x 952 sRGB luminance samples',
   rmsOrder:['reference','baseline','candidate'],matchOrder:['baseline','candidate'],means,rows}
 writeFileSync(out,JSON.stringify(report,null,2)+'\n')

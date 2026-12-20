@@ -35,6 +35,11 @@ const sun=new T.Vector3(...info.sun)
 const valley=id==='A01'&&!!info.sail
 const lobes=valley||id==='A04'?objects.filter(([,mat])=>mat.name==='Cloud').map(([o])=>o):[]
 const grid=lobes.length?cloudGrid(lobes,sun,valley?2.24:.52):null
+if(grid&&valley&&info.cloudDensity){
+  // Calibrate extinction relative to the original valley density. Both
+  // camera rays and water reflections use the scaled volume uniform.
+  grid.uniforms.cloudScale.value*=info.cloudDensity/.045
+}
 const vapor=grid?new CloudPass(grid,camera,info):null
 if(vapor&&stream){
   // Fine erosion is evaluated along the volume ray in world coordinates.
@@ -55,9 +60,9 @@ if(vapor&&stream){
     .replace('if(gas.x<.001)continue;',`if(gas.x<.001)continue;
       vec3 q=pos*vec3(.0053,.0077,.0053);
       float erosion=textureLod(turbulence,q,0.).r*.71+textureLod(turbulence,q.zyx*2.57,0.).r*.29;
-      float edge=gas.x+.96*erosion-.58;
+      float edge=gas.x+1.27*erosion-.786;
       gas.x*=smoothstep(.02,.5,edge);
-      gas.y=clamp(gas.y+1.05*(erosion-.51),0.,1.);`)
+      gas.y=clamp(gas.y+1.43*(erosion-.54),0.,1.);`)
     .replace('vec3(1.12,.89,1.63)+gas.y*vec3(8.3,5.8,6.1)',
       'vec3(.77,.38,1.06)+gas.y*vec3(7.9,4.34,5.03)')
 }
@@ -300,6 +305,7 @@ function fit(){
 globalThis.riverStudy.camera=camera
 globalThis.riverStudy.lighting={finish:info.finish,exposure:renderer.toneMappingExposure,
   sunlight:key.intensity,bloom:glow.strength,lamps:info.lights?.length??0,
+  cloudDensity:info.cloudDensity,cloudScale:grid?.uniforms.cloudScale.value,
   paintSize:globalThis.riverStudy.paintSize,nearPages:stream?.stats.layers,
   halo:info.halo?.length,cloudGrid:grid?.stats,bayLights:bounceLights.length||undefined}
 new ResizeObserver(fit).observe(frame)

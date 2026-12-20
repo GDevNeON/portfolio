@@ -1,4 +1,5 @@
 import {T,shape,scene,flush,r,fb,noise,color,sin,cos,tau,PI,abs,loft,cast,wire,torus,block,column,oval,tone} from './form.js'
+import {escarpment} from './faults.js'
 import {stoneAt} from './outcrop.js'
 import {cumulus,billow} from './clouds.js'
 import {bed,banks} from './basin.js'
@@ -64,15 +65,6 @@ export function cloister(){
     })
     wire('Copper','#ebce79',points,.026,6)
   }
-  // Lapis archivolts, inlaid sunburst, stepped spine and paired lancets.
-  for(let i=0;i<43;i++){
-    const a=PI*(i+.5)/43
-    for(const [radius,height,kind,tint] of [[2.42,.31,'Azure','#214cb5'],[3.27,.18,'Limestone',chalk],[3.46,.17,'Azure',cobalt]]){
-      block(kind,tint,[53+radius*cos(a),20.19+radius*sin(a),9.25],[height,radius*.072,.26],[0,0,a])
-    }
-    const s=2.92+.13*cos(i*PI)
-    block('Copper',brass,[53+s*cos(a),20.19+s*sin(a),9.42],[.58,.048,.068],[0,0,a+.22*sin(i)])
-  }
   for(const side of [-1,1])for(let i=0;i<3;i++){
     const x=53+side*(6.89+i*1.64)
     block('Plaster',chalk,[x,20.55,5.17],[1.51,5.1,1.61],[],true)
@@ -132,15 +124,16 @@ export function terraces(){
     if(abs(z+14.8)<4&&abs(x+16)<8)continue
     const angle=Math.atan2(banks(x+.31,z)-banks(x-.31,z),banks(x,z+.31)-banks(x,z-.31))
     const step=r(.44,1.16),length=r(.74,3.1)
+    const cap=bed(x,z)
+    escarpment(x,z,cap,angle,length,i)
+    // Advance the same seeded stream as the old high-frequency rubble.
     for(let k=0;k<10;k++){
       const h=step*k-.17
-      if(h>bed(x,z)+.8)break
-      const tint=color('#544b61').lerp(color('#c49e83'),Math.min(.92,.17+h*.066+.18*noise(x,h)))
-      const d=r(.37,1.5)
-      stoneAt(tint,[x-d*sin(angle),h,z-d*cos(angle)],[length,.71*step,r(.8,1.74)],[.054,angle,.041*noise(z,x)],4,k%5)
+      if(h>cap+.8)break
+      r();r()
     }
   }
-  for(const [x,y,z,s] of [[-245,71,-419,24],[-174,69,-354,26],[39,79,-461,15],[89,63,-437,21],[168,48,-481,22],[-41,23,-353,16]]){
+  for(const [x,y,z,s] of [[-245,71,-419,19],[-174,69,-354,22],[39,79,-461,13],[89,63,-437,16],[168,48,-481,17],[-41,23,-353,16]]){
     cumulus(x,y,z,s,'#fff1f7')
   }
   for(let j=0;j<164;j++){
@@ -155,14 +148,29 @@ export function terraces(){
   cumulus(-110,17,-37,3.75,'#fbf6ff')
   cumulus(-123,20,-55,4.3,'#fbf6ff')
   for(let k=0;k<54;k++){
-    billow([r(-406,427),r(32,64),r(-610,-535)],[r(21,60),r(2.11,7.77),r(6,16)],k,'#fff1f9',6)
+    billow([r(-406,427),r(32,64),r(-610,-535)],[r(17,53),r(1.44,3.72),r(6,15)],k,'#fff1f9',6)
   }
-  cumulus(-188,72,-282,18,'#fff1ef')
-  cumulus(62,52,-332,18,'#fff1ef')
+  cumulus(-188,72,-282,13,'#fff1ef')
+  cumulus(62,52,-332,13,'#fff1ef')
   for(let j=0;j<82;j++){
     const x=j%2?-198:61, z=j%2?-307:-375
     const s=r(1.8,7.4),a=j*2.399
     billow([x+sin(a)*r(20,47),r(40,83),z+cos(a)*27],[s*1.48,s,s],j,'#fffbff',5)
+  }
+  // Nested lobes on the sunlit rims of the two cloud towers. The wind
+  // shears the high vapour towards the east and frays the lower shelf.
+  for(const [cx,cy,cz,width,height] of [[29,64,-370,31,26],[68,52,-394,26,17],
+    [-211,69,-329,26,24],[-167,53,-289,20,18],[115,46,-369,22,8]]){
+    for(let j=0;j<57;j++){
+      const a=j*2.399,u=Math.sqrt((j+.15)/57)
+      const h=height*sin(a)*u
+      const x=cx+cos(a)*u*width-.36*h
+      const stem=5.9-2.86*u+.93*cos(14*j)
+      const z=cz+19.1*sin(6.13*j)
+      billow([x,cy+h,z],[1.22*stem,stem,.97*stem],j,'#ffdbda',3)
+      if(j%2===0)billow([x-stem*.42,cy+h+stem*.91,z+.66*stem],
+        [stem*.63,stem*.52,stem*.65],j+1,'#ffe2e4',2)
+    }
   }
   // The spray drifts up the ravine in narrow streaks.
   for(let i=0;i<35;i++){

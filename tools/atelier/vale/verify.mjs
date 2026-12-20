@@ -39,9 +39,9 @@ for(const scene of index){
   assert.deepEqual(baked.views,[0])
   const boot=gunzipSync(Buffer.from(baked.gzip,'base64'))
   const decoded=createHash('sha256').update(boot).digest('hex')
+  const meta=JSON.parse(boot.toString('utf8',20,20+boot.readUInt32LE(12)))
   if(baked.manifest){
     assert.equal(id,'A01')
-    const meta=JSON.parse(boot.toString('utf8',20,20+boot.readUInt32LE(12)))
     assert.equal(decoded,baked.baseHash)
     assert.equal(browser.baseHash,decoded)
     assert.equal(browser.baseTriangles,meta.extras.baseTriangles)
@@ -133,6 +133,17 @@ for(const scene of index){
     if(data.sail||id==='A04'){
       assert.ok(blender.cloudVolume.bounces>=2)
       assert.equal(blender.cloudVolume.objects,b.cloudGrid.lobes)
+      if(data.cloudDensity!==undefined){
+        assert.equal(b.cloudDensity,data.cloudDensity)
+        assert.ok(Math.abs(blender.cloudVolume.density-data.cloudDensity)<1e-6)
+        assert.ok(Math.abs(b.cloudScale-(.52/b.cloudGrid.pitch)*(data.cloudDensity/.045))<1e-6)
+        for(const mat of meta.materials){
+          if(!['Azure','Glacier'].includes(mat.name))continue
+          const base=mat.name==='Azure'?.39:.45
+          assert.ok(Math.abs(mat.extras.specular-base*data.enamel.reflection)<1e-6)
+          assert.ok(mat.pbrMetallicRoughness.roughnessFactor-mat.extras.variation>=data.enamel.roughnessFloor-1e-6)
+        }
+      }
       assert.ok(b.cloudGrid.occupied>0&&b.cloudGrid.dims.every(n=>n>1))
     }
     if(id==='A09'){

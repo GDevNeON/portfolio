@@ -157,6 +157,17 @@ if(design){
   assert.equal(design.views[0].n,0)
   doc.asset.generator='Atelier · '+id
   lighting(doc)
+  // The shared finish profile remains the default on earlier studies.
+  // Store the valley overrides on the actual material so all renderers,
+  // including the independent Blender verifier, see the same reflectance.
+  if(id==='A01'&&design.enamel){
+    for(const mat of doc.materials){
+      if(!['Azure','Glacier'].includes(mat.name))continue
+      mat.extras.specular*=design.enamel.reflection
+      mat.extras.variation=Math.min(mat.extras.variation,
+        mat.pbrMetallicRoughness.roughnessFactor-design.enamel.roughnessFloor)
+    }
+  }
 }
 // Optional A01 paint pass. Preserve all standard meshes and PBR materials.
 if(process.argv[4]==='--pigment'){

@@ -126,7 +126,7 @@ if 'zenith' in settings:
         wind=node('ShaderNodeVectorMath',-1450,-680)
         wind.operation='MULTIPLY'
         put(wind,0,coord)
-        put(wind,1,(.91,1.3,5.9))
+        put(wind,1,(1.87,1.71,11.8))
         weather=wind.outputs[0]
     coverage=noise(-1240,-580,weather,6.5,6,.6,.28)
     fine=noise(-1250,-990,weather,26.,4,.58,.18)
@@ -135,6 +135,15 @@ if 'zenith' in settings:
     grad=remap(-760,-180,elevation,-.015,settings.get('skyHeight',.39),0.,1.)
     skycolor=mix(-440,-180,grad,(*settings['horizon'],1),(*settings['zenith'],1))
     domelight=mix(-150,-150,band,skycolor,(*settings.get('cloud',[2.9,2.81,3.12]),1))
+    if valley:
+        # Fine high-altitude cloud streets follow the wind in angular space.
+        high=node('ShaderNodeVectorMath',-1530,-1270)
+        high.operation='MULTIPLY'
+        put(high,0,coord)
+        put(high,1,(2.9,2.6,28.))
+        high_noise=noise(-1170,-1270,high.outputs[0],12.2,5,.64,.19)
+        wisps=remap(-880,-1290,high_noise,.45,.68,0.,.195)
+        domelight=mix(-480,-1220,wisps,domelight,(4.68,2.32,4.79,1.))
     put(bg,0,domelight);put(bg,1,settings.get('skylight',.67))
     if finish and name in ('A01','A03','A04','A07','A09'):
         # Set diffuse fill independently of camera-visible sky luminance.
@@ -293,7 +302,7 @@ def material(kind,source):
         # Homogeneous per lobe. Optical depth still varies with the chord
         # through each individual mesh and local overlap, without noise marching.
         scatter=node('ShaderNodeVolumeScatter',65,100)
-        put(scatter,'Density',.045 if valley else .124)
+        put(scatter,'Density',settings.get('cloudDensity',.045) if valley else .124)
         put(scatter,'Color',(.99,.994,1.,1.))
         put(scatter,'Anisotropy',.425 if valley else .18)
         put(out,'Volume',scatter.outputs[0])
@@ -398,6 +407,18 @@ def material(kind,source):
             cuts=noise(-1350,-2740,field.outputs[0],1.32,5,.59,.27)
             marked=remap(-990,-2740,cuts,.39,.61,.36,1.41)
             paint=mix(585,1620,.57,paint,marked,'MULTIPLY')
+        if valley and kind in ('Bark','Plaster','Limestone','Azure','Rock','Glacier','Cloth'):
+            # Restrict modulation to spatial frequency bands suited to the material.
+            # For the oak, rings turn from vertical trunk to horizontal limbs.
+            stretch=node('ShaderNodeVectorMath',-1670,-3510)
+            stretch.operation='MULTIPLY'
+            put(stretch,0,pos)
+            axes={'Bark':(.32,3.41,4.79),'Plaster':(1.33,1.31,4.62),'Azure':(1.39,1.42,6.41),
+                  'Rock':(1.54,1.37,.36),'Glacier':(1.76,1.34,.52),'Cloth':(2.73,2.84,1.22)}
+            put(stretch,1,axes.get(kind,(2.41,2.62,1.79)))
+            flake=noise(-1400,-3560,stretch.outputs[0],5.62,4,.53,.31)
+            stain=remap(-1060,-3540,flake,.29,.67,.51,1.36)
+            paint=mix(820,1760,.69 if kind=='Bark' else .44,paint,stain,'MULTIPLY')
         put(bs,'Base Color',paint)
         rough=remap(140,40,grain,.26,.64,.55,.96)
         if 'metallicRoughnessTexture' in pbr:

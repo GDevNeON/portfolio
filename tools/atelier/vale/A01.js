@@ -1,7 +1,8 @@
-import {ridges} from './ridges.js'
+import {ridges,headland} from './ridges.js'
 import {billow} from './clouds.js'
 import {oak} from './oak.js'
-import {lantern,basilica,archivolt} from './vault.js'
+import {buttress} from './faults.js'
+import {lantern,basilica,archivolt,gate} from './vault.js'
 import {shelves,spillway} from './shelves.js'
 import {windsong} from './windsong.js'
 import {T,scene,flush,v,PI,tau,sin,cos,abs,r,fb,tone,color,block,rod,column,torus,lathe,wire,oval,shape,loft,cast} from './form.js'
@@ -57,12 +58,10 @@ function peaks(){
     const u=j/6
     spire([-47-u*4,1.45,-38-u*3],[3.09,16+9*u,3.8],-.32-.61*u,PI,j,'#566888')
   }
-  for(let j=0;j<9;j++){
-    const k=j/8
-    spire([-84-14*k,12,-51-33*k],[3.5+1.75*k,70+38*k,4.65+2*k],-.78+k*.16,PI,j%7,'#847b8a')
-  }
-  for(let j=0;j<6;j++){
-    spire([-99-j*2,19,-56],[6.06,123+j*5,5.17],-.97+.038*j,PI,j,'#433947')
+  headland()
+  for(let j=0;j<12;j++){
+    const u=j/11
+    buttress(-85-28*u,8.41+4.1*u,-58-54*u,8,8.51,j,'#4e516b')
   }
   for(let j=0;j<7;j++)spire([98+r(-8,8),0,-248],[r(4,9),r(17,35),6],.61,PI,j,'#a67d65')
   for(let j=0;j<95;j++){
@@ -124,7 +123,12 @@ function palace(){
       // Keep the legacy course draws so the landscape seed stays independent.
       for(let i=0;i<60*32;i++)r()
       lantern()
-    }else minaret(x+4.04,y-.5,z+.69,1.72,9.28,true)
+    }else{
+      // Preserve the sequence of the former 34 masonry courses.
+      for(let i=0;i<34*32;i++)r()
+      column('Plaster','#e4dfef',[58.92,21.4,4.13],1.69,12.16,.9,44)
+      lathe('Azure','#343980',[58.92,27.46,4.13],[[.01,0],[1.74,0],[1.32,.65],[.41,1.23],[.01,1.31]],36)
+    }
     for(let i=0;i<4;i++){
       const u=x+side*(4.2+i*1.41),w=z-6.7-i*2.48
       minaret(u,5.6,w,1.37,17.2+i*.74)
@@ -147,16 +151,17 @@ function palace(){
     column('Limestone',white,[px,y+1.34,z+2.12],.165,2.91,.85,16)
     for(const h of [0,.22,2.62])column('Copper',gold,[px,y+h,z+2.12],.233,.114,1,16)
   }
-  for(let i=0;i<=36;i++){
-    const a=PI*i/36,d=2.84
-    const pt=(s,h)=>[x+s*cos(a),y+2.11+s*sin(a),z+h]
-    block('Azure',i%2?lapis:'#5495e0',pt(d,1.831),[.51,.224,.226],[0,0,a])
-    block('Copper',gold,pt(d,1.961),[.31,.042,.061],[0,0,a])
-    if(i%3===0)oval('Glow','#82c9ff',pt(d,1.996),[.068,.064,.054],[],10)
-  }
-  for(let j=0;j<6;j++){
-    const px=x+2.77*cos(j*2.19),pz=front-.4+2.38*sin(j*2.19),floor=y+.055-.156*(pz-8.6)
-    column('Cloth',['#886145','#4f6892','#be6239'][j%3],[px,floor+.485,pz],.151,.83,.62,10)
+  gate()
+  for(let j=0;j<8;j++){
+    const px=x+2.59*cos(j*2.19),pz=front-.4+2.38*sin(j*2.19),floor=y+.055-.156*(pz-8.6)
+    const robe=['#99421d','#277684','#a02f25','#99722c','#5069af','#ce5636','#dbc483','#984132'][j]
+    const jacket=loft(8,10,(t,a,pole,i)=>{
+      const d=[0,.186,.173,.114,.101,.144,.148,.095,0][i]*(1+.092*cos(a*5+j))
+      return [d*cos(a),.098+.865*t,d*.79*sin(a),tone(i===5?'#fdd48b':'#fff6eb',.89+.15*cos(5*a))]
+    })
+    cast(jacket,'Cloth',robe,[px,floor,pz])
+    oval('Timber','#533426',[px,floor+1.093,pz-.021],[.114,.083,.117],[],9)
+    for(const side of [-1,1])rod('Cloth',robe,[px+.105*side,floor+.793,pz],[px+.184*side,floor+.602,pz+.046],.069,.86,7)
     oval('Shell','#b6905d',[px,floor+1.021,pz],[.11,.137,.127])
     for(const k of [-1,1])rod('Cloth','#a68054',[px+k*.11,floor+.75,pz],[px+k*.241,floor+.414,pz+.06],.057)
     for(const k of [-1,1])rod('Bark','#462e21',[px+k*.084,floor,pz],[px+k*.074,floor+.29,pz],.058)
@@ -266,7 +271,7 @@ function grove(){
     rod('Bark','#36241f',foot,base,1.06,.86,8)
     for(let i=0;i<10;i++){
       const t=i/10
-      rod('Bark','#36241f',pt(t),pt(t+.1),.62*(1-t)**1.5,.72)
+      rod('Bark','#36241f',pt(t),pt(t+.1),.43*(1-t)**1.6,.72)
       if(i<5)continue
       for(let n=0;n<5;n++){
         const [x,y,z]=pt(t+.02*n)
@@ -508,6 +513,12 @@ export function compose(){
     const x=-28+j*1.04
     stoneAt('#715954',[x,3.63,-26],[1.52,x> -21.2?5.33:6.42,2.31],[0,.038,.016],6,j)
   }
+  // Vertical joints close the gap between the low pool and cap rock.
+  for(let i=0;i<16;i++){
+    const x=-28.13+.91*i,cut=x> -20.6&&x< -16.73
+    const z=cut?-25.26:-23.95+.53*sin(i*4.4)
+    buttress(x,cut?8.98:9.12+.52*sin(4*i),z,.91+.24*cos(i),cut?.97:1.48,i,'#978680')
+  }
   spillway()
   // Retain the random sequence of the two former sets of 19 jets and spray.
   for(let j=0;j<2*19*16;j++)r()
@@ -530,10 +541,10 @@ export function compose(){
   for(let i=0;i<5;i++){
     const front=i===0
     const at=t=>[68-t*(front?22:11+i*1.35),33.1+(front?14.1:6.38)*sin(2.19*t)+.65*sin(i*3+t*9),
-      16-t*(front?-2:31+i*1.34)]
+      16-t*(front?-2:26+i*1.53)]
     for(let j=1;j<=12;j++){
       const p=at((j-1)/12),q=at(j/12)
-      const radius=t=>(front?.49:.42)*(1-t*.067)
+      const radius=t=>(front?.38:.275)*(1-t*.067)
       rod('Bark','#462a20',p,q,radius(j-1),radius(j)/radius(j-1),12)
       if(front){
         oval('Bark','#43281e',q,[radius(j),radius(j),radius(j)],[],9)
@@ -587,6 +598,12 @@ export function compose(){
       block('Limestone','#ffeade',[x+.82*k*sin(yaw),17.32+.61*u,z+.82*k*cos(yaw)],[.319,.14,.31],[0,yaw,.151])
     }
   }
+  // Soft broken canopy over the right of the courtyard.
+  for(let i=0;i<13;i++){
+    const x=51.9+.72*i,y=42.41+.79*cos(4.21*i),z=-2.7+.35*i
+    rod('Bark','#3f2926',[63.02,43.05,11.61],[x,y,z],.123,.36,6)
+    bush(i%3?'#38530d':'#7d8722',[x,y,z],1.37+.38*sin(i),i,true)
+  }
   // Sunlit leaf clusters behind the arch and the two clusters on the west jamb.
   for(let i=0;i<16;i++){
     const a=i*2.4
@@ -599,33 +616,34 @@ export function compose(){
   // A stratified bank of cloud beneath the western spur, behind the shrouds.
   for(let j=0;j<37;j++){
     const u=j/36
-    const y=11.36+6.3*u+1.48*sin(j*2.399)
-    billow([-134+41*u,y,-61+4.3*cos(j)],[11.1+3.66*sin(j),4.19+1.37*cos(j),7.12],j,'#e4def1',4)
+    const y=10.11+8.69*u+1.38*sin(j*2.399)
+    billow([-134+39*u,y,-61+4.3*cos(j)],[10.66+3.66*sin(j),2.52+1.17*cos(j),7.12],j,'#e4def1',4)
   }
   return {title:'Thung lũng hoàng kim',views:[{n:0,eye:[0,31,80],target:[0,26.6,20]}],
+    cloudDensity:.035,enamel:{reflection:.62,roughnessFloor:.326},
     sail:[-21.68,32.62,54],grid,lots,foliage:{tuftCount},water:{level:0,near:125,far:880,tint:[.001,.278,.384]},fov,aspect:1920/476,
     sun:sun.toArray(),near:.18,far:1600,mist:[72,1020],haze:.32,air:[.65,.61,1.27],
-    horizon:[10.6,4.24,6.64],zenith:[.29,.125,2.09],cloud:[12.6,8.43,11.83],skylight:.48,skyHeight:.123,skySign:1,cloudStrength:.296,
+    horizon:[10.32,3.28,6.86],zenith:[.32,.105,2.1],cloud:[12.6,7.83,10.55],skylight:.481,skyHeight:.139,skySign:1,cloudStrength:.319,
     // Point-light index, mist radius in metres, peak scattered radiance.
     halo:[[9,42,3.26,1.04,1.4],[10,40,3.69,1.23,1.96],[23,81,.28,.23,.68],
       [26,4.55,.69,.38,.33],[17,4.1,.48,.27,.39],[13,4.31,.75,.46,.42],[37,3.26,.84,.61,.51],[38,2.09,.98,.71,.63],
       [2,14,.12,.14,.35],[25,16,.105,.19,.26],[5,44,.11,.08,.1]],
     lights:[[45,26,9,9970,1,.78,.48,4.1],[53,22.33,16,1700,.29,.47,1,1.7],
-      [-42,29,-201,710000,.82,.77,1,12],[6,23,-23,118000,.99,.91,.013,11],[-115,71,-217,327000,.56,.82,1,26],
+      [-42,29,-201,710000,.82,.77,1,12],[6,23,-23,126000,.96,1,.017,10],[-115,71,-217,327000,.56,.82,1,26],
       [83,30,-105,146000,1,.68,.38,13],[32,11,-21,1200,.95,.66,.46,10],
       [-165,92,-293,1581000,1,.59,.61,30],[-18,88,-269,426000,.86,.95,1,21],
-      [-157,82,-259,1880000,1,.62,.73,20],[37,64,-240,1350000,1,.64,.79,20],
+      [-171,77,-269,1680000,1,.61,.7,24],[37,64,-240,1350000,1,.64,.79,20],
       [192,103,-339,1430000,1,.68,.66,43],[-16,30,57,1250,1,.69,.55,3.4],
-      [32.11,10.47,16.51,1610,1,.63,.41,4.28],[-17,12,-14,12600,.36,.79,1,8.9],
+      [32.11,10.47,16.51,1610,1,.63,.41,4.28],[-17,12,-14,9500,.21,.81,1,8.4],
       [-60,37,-22,86200,.56,.73,1,16],[-104,51,-29,86200,1,.59,.42,15],
       [47.4,29.4,10,14400,1,.69,.45,3.2],[55,23,13,4050,.57,.68,1,3.4],
-      [-183,81,-301,1730000,1,.69,.75,19],[49,71,-396,3170000,1,.72,.8,27],
+      [-183,81,-301,1730000,1,.69,.75,19],[45,84,-392,2990000,1,.63,.76,22],
       [-98,29,-39,74000,1,.83,.74,15],[41,27,4,21600,1,.77,.48,4],
       [183,89,-350,1560000,1,.77,.75,26],
       [-88,42,-79,119000,1,.7,.5,12],[-18,11,-34,29500,.79,.94,1,7],
       [-40,25.3,35,23800,1,.72,.58,6],[182,80,-299,670000,1,.64,.76,25],
       [60,31.5,20.1,10200,.55,.76,1,5.1],[-68,15,-31,24000,.57,.78,1,13],
-      [65,34,8,11100,.49,.67,1,7],[46,21,18,1820,.91,1,.71,3],
+      [65,34,8,10600,.39,.61,1,7],[46,21,18,1820,.91,1,.71,3],
       [-28,30,58,1610,1,.81,.58,4.7],[53,33,-9,25200,1,.75,.56,6.7],
       [56,25,21,3710,.61,.79,1,5.6],[51.34,42,17.9,6320,1,.78,.35,3.16],
       [36,17,14,1620,.7,1,.88,3.8],

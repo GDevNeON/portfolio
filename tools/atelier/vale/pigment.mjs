@@ -218,12 +218,33 @@ export function pigment(objects,control,archive,gain,scale=1){
     if(kind==='Land'&&leaf>38&&red<49)allowed=1
     if(kind==='Leaves'&&x>2770&&y>492&&leaf<13)allowed*=.22
     if(y>723&&x>3210&&kind==='Limestone'&&leaf>18)allowed*=.17
-    affinity[i]=allowed*clip((165-cast)/93,.18,1)*clip((187-value)/105,.16,1)
-    confidence[i]=clip((155-value)/87,.13,1)*clip((142-cast)/92,.26,1)
+    // Prevent a dark shadow in a different place from leaving a false
+    // window. Match hue separately from brightness on known blue enamel.
+    const roof=kind==='Azure'&&x>3150&&y<405
+    if(roof){
+      if(blue<21&&r<183)allowed*=.05
+      if(blue>29&&b>g*1.32)allowed=.98
+    }
+    // The underwater bed and sky may both have a strong cyan cast.
+    if(kind==='Glacier'&&y>660&&x>1450&&x<1680&&b<g-10)allowed=0
+    if(kind==='Cloth'&&x<820&&y>180&&red>25)allowed=1
+    affinity[i]=allowed*clip((191-cast)/102,.22,1)*clip((199-value)/105,.17,1)
+    confidence[i]=clip((182-value)/93,.19,1)*clip((157-cast)/95,.32,1)
+    if(roof)confidence[i]*=.62
     if(kind==='Rock'&&x<850&&red>20)confidence[i]*=.37
     if(kind==='Leaves'&&x>2850&&y<382)confidence[i]*=.51
     if(kind==='Cloth'&&x<900&&red<12)confidence[i]*=.32
   }
+  // Constrain colour changes on blue roofs and masonry. Independent RGB
+  // gains on a bright blue reflection can otherwise put magenta bands on
+  // the shadow side. Fit luminance detail first, then the weaker chroma.
+  const luminance=pixels=>{
+    const data=Buffer.alloc(3*N)
+    for(let j=0;j<3*N;j+=3)data[j]=Math.round(.2126*pixels[j]+.7152*pixels[j+1]+.0722*pixels[j+2])
+    return data
+  }
+  const yRef=luminance(ref),yBase=luminance(base)
+  const targetLuma=means(yRef,0,6*scale,size),baseLuma=means(yBase,0,6*scale,size)
   for(let c=0;c<3;c++){
     const paint=means(ref,c,6*scale,size),render=means(base,c,6*scale,size)
     const wide=means(ref,c,32*scale,size),area=means(base,c,32*scale,size)
@@ -239,10 +260,18 @@ export function pigment(objects,control,archive,gain,scale=1){
       const local=affinity[i],tone=broad*(1-local)*confidence[i]+bias*local
       const kind=categories[material[i]-1]
       const mineral=kind==='Land'||kind==='Glacier'||kind==='Rock'
-      const detail=mineral?3.28:kind==='Bark'?3.46:kind==='Cloth'?2.48:2.89
-      // Retain some true shading and reduce coarse tint swings under the
-      // fine grain. The new cuts, roof lips and bark already take shadows.
-      const adjustment=strength[i]*gain*(2.58*tone+detail*local*stroke-.53*local*relief)
+      const detail=mineral?3.23:kind==='Bark'?3.44:kind==='Cloth'?2.14:2.78
+      const chroma=kind==='Azure'?.46:kind==='Glacier'?.63:kind==='Rock'?.76:.92
+      const target=targetLuma[i]
+      const keyL=clip(Math.log2((target+34)/(baseLuma[i]+34)),-1.02,1.02)
+      const fineL=clip(Math.log2((yRef[3*i]+22)/(target+22)),-.77,.77)
+      const fine=local*(stroke*chroma+fineL*(1-chroma))
+      const value=tone*chroma+keyL*(1-chroma)*local
+      // Suppress displaced marks on backs of slate and white archivolts
+      // where observed ink does not follow the underlying surface.
+      const sharp=kind==='Azure'||kind==='Limestone'||kind==='Plaster'
+      const power=sharp?.92:kind==='Bark'?1.13:1
+      const adjustment=strength[i]*gain*power*(3.08*value+detail*fine-.94*local*relief)
       // 1/21 EV steps keep colour banding low and repeated deltas compressible.
       atlas[offset[i]+c]=clip(128+2*Math.round(21*adjustment),2,254)
     }
