@@ -41,12 +41,13 @@ export async function loadGeometry(file,scene){
     tally[type]=(tally[type]??0)+t;count+=t
     if(type==='River'){
       g.computeBoundingBox()
-      assert.ok(Math.max(Math.abs(g.boundingBox.min.y),Math.abs(g.boundingBox.max.y))<.065)
+      const level=gltf.extras.water?.level??0
+      assert.ok(Math.max(Math.abs(g.boundingBox.min.y-level),Math.abs(g.boundingBox.max.y-level))<.065)
       water+=t
     }
     scene.add(obj)
   }
-  assert.ok(water>0)
+  assert.equal(water>0,gltf.extras.id?!!gltf.extras.water:true)
   assert.equal(count,gltf.extras.triangles)
   return {...gltf.extras,hash,tally,water}
 }

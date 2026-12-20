@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chín cảnh 3D</title>
+<link rel="stylesheet" href="./spectral.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101213;color:#f9f4e9;font:17px/1.3 Spectral,serif;display:grid;grid-template-rows:1fr auto;height:100dvh}
+main{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
+canvas{display:block;touch-action:none;cursor:grab;position:absolute}
+canvas:active{cursor:grabbing}
+#loading{max-width:80%;text-align:center;z-index:1;color:#efd09c}
+footer{padding:14px 2.5vw;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #373632}
+button,select,a{font:inherit;font-weight:500;cursor:pointer;min-height:46px;display:flex;align-items:center;padding:7px 16px;color:inherit;border:1px solid #59574e;background:#181a1b;border-radius:4px}
+a,select{color:#f6cd87;text-decoration:none}
+select{margin-right:auto;max-width:100%;min-width:14em}
+button:hover,a:hover,select:hover{background:#32312e}
+[aria-pressed=true]{background:#edc98b;color:#241d13}
+:focus-visible{outline:2px solid #fecf83;outline-offset:2px}
+span{color:#c3bdb1;margin:0 16px}
+@media(max-width:1000px){span{display:none}}
+@media(max-width:680px){footer{gap:6px;padding:10px}select{width:100%;min-width:0}button,a{flex:auto;justify-content:center;padding:6px}}
+</style>
+</head>
+<body>
+<main><canvas aria-label="Mô hình 3D" tabindex="0"></canvas><div id="loading" role="status">Đang mở mô hình…</div></main>
+<footer>
+<select aria-label="Chọn cảnh" id="scene"><!-- options --></select>
+<span>Kéo để xoay · Cuộn để thu phóng · Kéo chuột phải để dịch</span>
+<button id="clay" aria-pressed="false" title="Xem hình khối với vật liệu trung tính">Khối</button>
+<button id="reset">Góc gốc</button>
+<a id="cycles" target="_blank" rel="noopener">Ảnh Cycles ↗</a>
+</footer>
+<script>
+const select=document.getElementById('scene')
+const request=new URLSearchParams(location.search).get('scene')
+const id=[...select.options].find(o=>o.value===request)?.value??select.options[0].value
+select.value=id
+document.title=select.selectedOptions[0].textContent
+select.onchange=()=>location.search='?scene='+select.value
+document.getElementById('cycles').href='./'+id+'/'+id+'.png'
+function script(src,next){
+  const s=document.createElement('script')
+  s.src=src
+  if(next)s.onload=next
+  s.onerror=()=>document.getElementById('loading').textContent='Không đọc được '+src
+  document.body.append(s)
+}
+script('./'+id+'/data.js',()=>script('./viewer.js'))
+</script>
+</body>
+</html>

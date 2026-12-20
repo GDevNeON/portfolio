@@ -6,7 +6,10 @@ args=sys.argv[sys.argv.index('--')+1:]
 root=Path(args[0]).resolve()
 width,samples=int(args[1]),int(args[2])
 shots=list(map(int,args[3:]))
-file=(root/'River.glb').read_bytes()
+settings=json.loads((root/'geometry.json').read_text())
+name=settings.get('id','River')
+if 'id' in settings:assert shots==[0], 'One source camera only'
+file=(root/(name+'.glb')).read_bytes()
 digest=hashlib.sha256(file).hexdigest()
 assert digest==json.loads((root/'geometry.json').read_text())['hash']
 magic,ver,total,sz,mark=struct.unpack_from('<4sIII4s',file)
@@ -28,7 +31,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 sc.unit_settings.system='METRIC'
 sc['GLB digest']=digest
-sc['Design']='River camera and material experiment'
+sc['Design']=settings.get('title','River camera and material experiment')
 sc.render.engine='CYCLES'
 sc.cycles.device='CPU'
 sc.cycles.samples=samples
@@ -45,13 +48,13 @@ sc.cycles.use_adaptive_sampling=True
 sc.cycles.adaptive_threshold=.039
 sc.cycles.adaptive_min_samples=min(5,samples)
 sc.render.resolution_x=width
-sc.render.resolution_y=round(width*729/1280)
+sc.render.resolution_y=round(width/settings.get('aspect',1280/729))
 sc.render.resolution_percentage=100
 sc.render.image_settings.file_format='PNG'
 sc.render.image_settings.color_mode='RGB'
 sc.view_settings.view_transform='AgX'
 sc.view_settings.look='AgX - Medium High Contrast'
-sc.view_settings.exposure=-.23
+sc.view_settings.exposure=settings.get('exposure',-.23)
 sc.render.use_persistent_data=len(shots)>1
 sc.render.use_file_extension=True
 sc.render.film_transparent=False
@@ -103,8 +106,28 @@ if hasattr(sky,'sun_elevation'):
     if hasattr(sky,'dust_density'):sky.dust_density=1.3
 bg=t.nodes.get('Background')
 put(bg,0,sky.outputs[0]);put(bg,1,.34)
+if 'zenith' in settings:
+    # Angular sky radiance, with a brighter horizon. Never a screen rectangle.
+    coord=node('ShaderNodeTexCoord',-1560,-410).outputs['Generated']
+    axis=node('ShaderNodeSeparateXYZ',-1240,-180)
+    put(axis,0,coord)
+    elevation=op(-1010,-180,'MULTIPLY',axis.outputs[2],settings.get('skySign',-1.))
+    coverage=noise(-1240,-580,coord,6.5,6,.6,.28)
+    fine=noise(-1250,-990,coord,26.,4,.58,.18)
+    vapor=op(-820,-580,'ADD',coverage,op(-1030,-780,'MULTIPLY',fine,.22))
+    band=remap(-620,-580,vapor,.588,.837,0.,settings.get('cloudStrength',.7))
+    grad=remap(-760,-180,elevation,-.015,settings.get('skyHeight',.39),0.,1.)
+    skycolor=mix(-440,-180,grad,(*settings['horizon'],1),(*settings['zenith'],1))
+    domelight=mix(-150,-150,band,skycolor,(*settings.get('cloud',[2.9,2.81,3.12]),1))
+    put(bg,0,domelight);put(bg,1,settings.get('skylight',.67))
+for i,source in enumerate(settings.get('lights',[])):
+    bulb=bpy.data.lights.new('Practical '+str(i),'POINT')
+    bulb.energy=source[3];bulb.color=source[4:7];bulb.shadow_soft_size=source[7]
+    anchor=bpy.data.objects.new(bulb.name,bulb)
+    anchor.location=xyz(source[:3])
+    sc.collection.objects.link(anchor)
 light=bpy.data.lights.new('Morning key','SUN')
-light.energy=7.15
+light.energy=settings.get('energy',7.15)
 light.angle=.028
 light.color=(1.,.82,.61)
 sunObj=bpy.data.objects.new('Morning key',light)
@@ -149,14 +172,14 @@ def material(kind,source):
         put(norm,'Color',image_map(source['normalTexture'],-650,-1560))
         normal=norm.outputs['Normal']
     wood=kind in ['Bark','Timber']
-    veg=kind in ['Pine','Grass','Hedge','Leaves']
+    veg=kind in ['Pine','Grass','Hedge','Leaves','Petal','Fin']
     if kind=='River':
         stretch=node('ShaderNodeVectorMath',-1240,60)
         stretch.operation='MULTIPLY';put(stretch,0,pos);put(stretch,1,(1.6,.54,1))
         long=noise(-940,60,stretch.outputs[0],2.4,4,.52,.29)
         short=noise(-940,-320,pos,23,3,.56,.16)
         h=op(-330,-120,'ADD',long,op(-640,-200,'MULTIPLY',short,.19))
-        put(bs,'Base Color',(.036,.29,.226,1))
+        put(bs,'Base Color',(*((settings.get('water') or {}).get('tint',[.036,.29,.226])),1))
         put(bs,'Roughness',.047);put(bs,'IOR',1.333)
         put(bs,'Transmission Weight',.63)
         put(bs,'Normal',bump(140,0,.74,.069,h,normal))
@@ -175,8 +198,10 @@ def material(kind,source):
         separate=node('ShaderNodeSeparateXYZ',-910,-720)
         put(separate,0,pos)
         wet=remap(-325,-610,op(-610,-645,'ADD',separate.outputs[2],grain),.65,1.65,1.,0.)
-        if not veg:
+        if not veg and settings.get('water',True):
             paint=mix(245,515,wet,paint,(.26,.42,.25,1),'MULTIPLY')
+        if 'id' in settings:
+            paint=mix(405,1100,.26,paint,base)
         if kind in ('Rock','Ridge','Limestone'):
             # Narrow seams and iron staining vary with altitude and geological scale.
             vein=node('ShaderNodeTexVoronoi',-1110,-1040)
@@ -200,7 +225,19 @@ def material(kind,source):
             green=node('ShaderNodeSeparateColor',-160,-1990)
             put(green,0,packed)
             rough=op(335,40,'MULTIPLY',rough,remap(55,-1990,green.outputs[1],.4,1.,.67,1.))
-        if veg:
+        if kind in ('Crystal','Glacier','Azure','Shell'):
+            put(bs,'Base Color',mix(725,1170,.31,base,paint))
+            put(bs,'Roughness',remap(632,-120,grain,.31,.71,.081,.29))
+            put(bs,'IOR',1.48)
+            put(bs,'Transmission Weight',{'Crystal':.47,'Glacier':.21,'Azure':.06,'Shell':.08}[kind])
+            put(bs,'Metallic',.21 if kind=='Azure' else .038)
+            put(bs,'Coat Weight',.47)
+            put(bs,'Normal',bump(405,-655,.31,.003,fine))
+        elif kind in ('Glow','Foam','Cloud'):
+            put(bs,'Emission Color',base)
+            put(bs,'Emission Strength',{'Glow':3.84,'Foam':.62,'Cloud':.46}[kind])
+            put(bs,'Roughness',.61)
+        elif veg:
             trans=node('ShaderNodeBsdfTranslucent',880,-580)
             put(trans,0,paint)
             blend=node('ShaderNodeMixShader',1190,-210)
@@ -297,10 +334,10 @@ sc['Triangles']=converted
 cams={}
 for row in doc['extras']['views']:
     key=row['n']
-    data=bpy.data.cameras.new('River %04d'%key)
+    data=bpy.data.cameras.new(name+' %04d'%key)
     data.sensor_fit='VERTICAL'; data.sensor_height=24.
     data.lens=12/math.tan(math.radians(doc['extras']['fov']/2))
-    data.clip_start=.16;data.clip_end=690
+    data.clip_start=settings.get('near',.16);data.clip_end=settings.get('far',690)
     cam=bpy.data.objects.new(data.name,data)
     cam.location=xyz(row['eye'])
     cam.rotation_euler=(xyz(row['target'])-cam.location).to_track_quat('-Z','Y').to_euler()
@@ -308,8 +345,8 @@ for row in doc['extras']['views']:
     cams[key]=cam
 sc.camera=cams[0]
 sc.view_layers[0].use_pass_mist=True
-sc.world.mist_settings.start=24.
-sc.world.mist_settings.depth=226.
+sc.world.mist_settings.start=settings.get('mist',[24.,226.])[0]
+sc.world.mist_settings.depth=settings.get('mist',[24.,226.])[1]
 sc.world.mist_settings.falloff='LINEAR'
 sc.render.use_compositing=True
 t=bpy.data.node_groups.new('Atmospheric perspective','CompositorNodeTree')
@@ -318,24 +355,24 @@ t.interface.new_socket(name='Image',in_out='OUTPUT',socket_type='NodeSocketColor
 layers=node('CompositorNodeRLayers',-720,220)
 atmos=node('ShaderNodeMix',-370,80)
 atmos.data_type='RGBA'
-blurDistance=remap(-555,-115,layers.outputs['Mist'],0.,1.,0.,.64)
+blurDistance=remap(-555,-115,layers.outputs['Mist'],0.,1.,0.,settings.get('haze',.64))
 put(atmos,0,blurDistance)
 put(atmos,6,layers.outputs['Image'])
-put(atmos,7,(1.01,1.27,1.61,1))
+put(atmos,7,(*settings.get('air',[1.01,1.27,1.61]),1))
 bloom=node('CompositorNodeGlare',-120,80)
 put(bloom,'Type','Fog Glow')
 put(bloom,'Quality','High')
 put(bloom,'Threshold',1.7)
-put(bloom,'Strength',.12)
+put(bloom,'Strength',settings.get('bloom',.12))
 put(bloom,'Image',atmos.outputs[2])
 put(node('NodeGroupOutput',180,80),0,bloom.outputs[0])
-sc.render.filepath='//River.png'
+sc.render.filepath='//'+name+'.png'
 sc.render.use_persistent_data=False
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'River.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(root/(name+'.blend')),compress=True)
 sc.render.use_persistent_data=len(shots)>1
 for key in shots:
     sc.camera=cams[key]
-    sc.render.filepath=str(root/('%04d.png'%key))
+    sc.render.filepath=str(root/((name if 'id' in settings else '%04d'%key)+'.png'))
     bpy.ops.render.render(write_still=True)
     print('Saved',key,flush=True)

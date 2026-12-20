@@ -120,30 +120,42 @@ function storeMesh(o){
   }else assert(o.matrixWorld.equals(new T.Matrix4()))
   doc.scenes[0].nodes.push(doc.nodes.push(node)-1)
 }
-const grid=terrain(),lots=village(construction),foliage={...plants(lots),...riverLife(lots)}
+const id=process.argv[3]
+if(id&&!/^A0[1-9]$/.test(id))throw Error('Expected A01 to A09')
+const design=id?await (await import('../vale/'+id+'.js')).compose():null
+const grid=design?.grid??terrain(),lots=design?.lots??village(construction)
+const foliage=design?.foliage??{...plants(lots),...riverLife(lots)}
 flush()
+if(!design||design.water){
 const waves=stone(1,true).normalMap
 const seaGeo=new T.PlaneGeometry(2,2,192,640).rotateX(-Math.PI/2)
 const xyz=seaGeo.attributes.position
 function shore(u,r){
+  if(design)return u*design.water.near+Math.sign(u)*(design.water.far-design.water.near)*Math.pow(Math.abs(u),12)
   return u*r+Math.sign(u)*(265-r)*Math.pow(Math.abs(u),20)
 }
 for(let i=0;i<xyz.count;i++){
   const x=shore(xyz.getX(i),14),z=shore(xyz.getZ(i),40)
   const a=fb(.32*x,.7*z),b=noise(1.8*x+z,3.9*z)
-  const fade=1-ease((Math.max(Math.abs(z)/43,Math.abs(x)/15)-.82)/.25)
+  const fade=design?1-ease((Math.hypot(x,z)/design.water.near-.6)/.6):1-ease((Math.max(Math.abs(z)/43,Math.abs(x)/15)-.82)/.25)
   const h=fade*(.018*a+.006*b+.009*sin(7*z+1.35*x+3.35*a+1.3*b)+.005*cos(x*9-z*4.4+b+2*a))
-  xyz.setXYZ(i,x,h,z)
+  xyz.setXYZ(i,x,h+(design?.water?.level??0),z)
   seaGeo.attributes.uv.setXY(i,x/7.4,z/7.4)
 }
 seaGeo.computeVertexNormals()
 const water=new T.Mesh(seaGeo,new T.MeshStandardMaterial({color:'#135e5b',roughness:.125,normalMap:waves}))
 water.name='River'
 scene.add(water)
+}
 scene.updateMatrixWorld(true)
 for(const o of scene.children)storeMesh(o)
 const views=[0,100,163,236,290,333,375,475,545,690,815,955,1000].map(n=>({n,eye:track.getPoint(n/1000).toArray(),target:target.getPoint(n/1000).toArray()}))
-doc.extras={views,fov:50,sun:v(.86,.48,.36).normalize().toArray(),triangles,grid,lots,foliage}
+doc.extras=design?{...design,id,triangles}:{views,fov:50,sun:v(.86,.48,.36).normalize().toArray(),triangles,grid,lots,foliage}
+if(design){
+  assert.equal(design.views.length,1)
+  assert.equal(design.views[0].n,0)
+  doc.asset.generator='Atelier · '+id
+}
 doc.buffers.push({byteLength:length})
 const json=Buffer.from(JSON.stringify(doc))
 const pad=(4-json.length%4)%4
@@ -160,6 +172,6 @@ bufHead.write('BIN\0',4)
 const file=Buffer.concat([header,json,Buffer.alloc(pad,32),bufHead,...chunks])
 assert.equal(file.length,total)
 const hash=createHash('sha256').update(file).digest('hex')
-await writeFile(path.join(out,'River.glb'),file)
+await writeFile(path.join(out,(id||'River')+'.glb'),file)
 await writeFile(path.join(out,'geometry.json'),JSON.stringify({hash,bytes:total,images:doc.images.length,meshes:doc.meshes.length,...doc.extras},null,2)+'\n')
 console.log(hash,total,triangles,doc.images.length,doc.meshes.length)

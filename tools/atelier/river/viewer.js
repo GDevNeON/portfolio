@@ -8,6 +8,14 @@ function textured(material,kind){
   const mat=material
   for(const texture of [mat.map,mat.normalMap,mat.metalnessMap])if(texture)texture.anisotropy=4
   if(kind==='Land')mat.shadowSide=T.DoubleSide
+  if(['Glow','Foam','Cloud'].includes(kind)){
+    mat.emissive.setRGB(1,1,1)
+    mat.emissiveIntensity=kind==='Glow'?2.4:kind==='Foam'?.54:.25
+    mat.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=diffuseColor.rgb;')
+    }
+    return
+  }
   if(['Glass','Leaves','Pine','Grass','Bark'].includes(kind))return
   const stone=kind==='Rock'||kind==='Ridge'||kind==='Land'
   mat.customProgramCacheKey=()=>kind
@@ -105,7 +113,7 @@ async function load(){
     textured(o.material,kind)
     meshes.push(o)
   })
-  if(!water||submitted!==info.triangles)throw Error('Geometry did not round trip')
+  if((!water&&(!info.id||info.water))||submitted!==info.triangles)throw Error('Geometry did not round trip')
   const drawables=[]
   const grouped=new URLSearchParams(location.search).get('batches')!=='large'
   for(const obj of meshes){
@@ -117,16 +125,17 @@ async function load(){
     scene.add(obj)
     total+=(obj.geometry.index?.count??obj.geometry.attributes.position.count)/3*(obj.count??1)
   }
-  if(total+(water.geometry.index.count/3)!==submitted)throw Error('Batch count mismatch')
-  const waterGeometry=water.geometry.rotateX(Math.PI/2)
-  const normals=water.material.normalMap
-  normals.wrapT=normals.wrapS=T.RepeatWrapping
+  if(total+((water?.geometry.index.count??0)/3)!==submitted)throw Error('Batch count mismatch')
+  const waterGeometry=water?.geometry.rotateX(Math.PI/2)
+  const normals=water?.material.normalMap
+  if(normals)normals.wrapT=normals.wrapS=T.RepeatWrapping
   globalThis.riverStudy={hash,info:{...info,views:info.views.filter(view=>views.includes(view.n))},
-    waterGeometry,normals,motion:navigation(meshes),grouped,drawables:drawables.length}
+    waterGeometry,normals,motion:navigation(meshes,info.id?{floor:info.water?info.water.level??0:-Infinity,limit:390,radius:info.near*2}:undefined),grouped,drawables:drawables.length}
   notice.textContent='Đang chuẩn bị bóng và phản chiếu…'
-  await import('../realism/world.js')
+  if(info.id)await import('../vale/orbit.js')
+  else await import('../realism/world.js')
 }
 load().catch(err=>{
   console.error(err)
-  notice.textContent='Không mở được cảnh. Kiểm tra tệp river-data.js và WebGL 2.'
+  notice.textContent='Không mở được cảnh. Kiểm tra tệp dữ liệu và WebGL 2.'
 })

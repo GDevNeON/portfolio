@@ -4,7 +4,8 @@ from pathlib import Path
 from mathutils import Vector, Quaternion
 root=Path(bpy.data.filepath).parent
 sc=bpy.context.scene
-glb=(root/'River.glb').read_bytes()
+name=Path(bpy.data.filepath).stem
+glb=(root/(name+'.glb')).read_bytes()
 digest=hashlib.sha256(glb).hexdigest()
 assert sc['GLB digest']==digest==json.loads((root/'geometry.json').read_text())['hash']
 n=struct.unpack_from('<I',glb,12)[0]
@@ -26,7 +27,7 @@ for img in doc['images']:
     packed+=1
 cameras=0
 for row in doc['extras']['views']:
-    cam=sc.objects['River %04d'%row['n']]
+    cam=sc.objects[name+' %04d'%row['n']]
     delta=axis(row['target'])-axis(row['eye'])
     assert (cam.location-axis(row['eye'])).length<1e-5
     assert (cam.matrix_world.to_quaternion()@Vector((0,0,-1))).dot(delta.normalized())>.999999

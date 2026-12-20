@@ -3,7 +3,7 @@ import {Box3,Vector3,Matrix4,Triangle} from 'three'
 // Swept eye against the actual double-sided triangles, including all instances.
 // A broad phase per object/instance and per contiguous block keeps the test local.
 // No model-space radius approximation under nonuniform scale.
-export function navigation(meshes){
+export function navigation(meshes,{floor=0,limit=95,radius:minimum=.42}={}){
   const objects=[],cache=new Map(),v=new Vector3(),matrix=new Matrix4()
   for(const mesh of meshes){
     mesh.updateWorldMatrix(true,false)
@@ -35,7 +35,7 @@ export function navigation(meshes){
   const tmp=new Vector3(),start=new Vector3(),end=new Vector3(),delta=new Vector3()
   const candidates=[]
   function overlaps(point,radius){
-    if(point.y<=radius+.065)return true
+    if(point.y<=floor+radius+.065)return true
     const r2=radius*radius
     for(const obj of candidates){
       if(obj.bounds.distanceToPoint(point)>radius)continue
@@ -56,9 +56,9 @@ export function navigation(meshes){
   function constrain(from,to,radius=.42){
     start.copy(from)
     end.copy(to)
-    end.x=Math.max(-95,Math.min(95,end.x))
-    end.z=Math.max(-95,Math.min(95,end.z))
-    end.y=Math.min(78,end.y)
+    end.x=Math.max(-limit,Math.min(limit,end.x))
+    end.z=Math.max(-limit,Math.min(limit,end.z))
+    end.y=Math.max(-limit,Math.min(limit*78/95,end.y))
     const steps=Math.ceil(start.distanceTo(end)/.24)
     if(!steps)return end.clone()
     const pad=start.distanceTo(end)/steps/2
@@ -90,7 +90,7 @@ export function navigation(meshes){
     move(camera,target){
       if(previous.distanceToSquared(camera.position)<1e-12)return
       const half=camera.near*Math.tan(camera.fov*Math.PI/360)
-      const r=Math.max(.42,Math.hypot(half,half*camera.aspect,camera.near)+.025)
+      const r=Math.max(minimum,Math.hypot(half,half*camera.aspect,camera.near)+.025)
       const next=constrain(previous,camera.position,r)
       delta.subVectors(next,camera.position)
       if(delta.lengthSq()>1e-12){

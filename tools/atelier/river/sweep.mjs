@@ -8,10 +8,14 @@ import {navigation} from './motion.js'
 import {loadGeometry} from './read.mjs'
 
 const dir=process.argv[2],scene=new T.Scene()
-const data=await loadGeometry(path.join(dir,'River.glb'),scene)
+const id=process.argv[3]
+const data=await loadGeometry(path.join(dir,(id||'River')+'.glb'),scene)
+if(id)assert.equal(id,data.id)
 const v=(...a)=>new T.Vector3(...a)
-const nav=navigation(scene.children.filter(o=>!o.name.startsWith('River ')))
-const radius=.42,rows=[]
+const level=data.water?scene.children.find(m=>m.name.startsWith('River ')).geometry.boundingBox.min.y:-Infinity
+const nav=navigation(scene.children.filter(o=>!o.name.startsWith('River ')),id?{floor:level,limit:390}:undefined)
+const half=data.near*Math.tan(data.fov*Math.PI/360)
+const radius=id?Math.max(data.near*2,Math.hypot(half,half*data.aspect,data.near)+.025):.42,rows=[]
 function test(label,from,to,expect){
   const a=v(...from),b=v(...to),p=nav.constrain(a,b,radius)
   assert.ok(p.distanceTo(a)>1e-3,label)
@@ -21,6 +25,25 @@ function test(label,from,to,expect){
   rows.push({label,from,to,accepted:p.toArray(),truncated,length,box,
     ray:new T.Ray(a,p.clone().sub(a).normalize()),end:p,min:Infinity,tests:0})
 }
+if(id){
+  const {eye,target}=data.views[0]
+  const origin=v(...eye),f=v(...target).sub(origin)
+  const length=f.length()
+  const toward=(label,dir,len=length)=>test(label,eye,dir.normalize().multiplyScalar(len).add(origin).toArray())
+  toward('Forward',f.clone(),length*1.6)
+  toward('Reverse',f.clone().negate(),length*.39)
+  if(id==='A07'){
+    // The original centre line crosses open sky. Aim through the main hull.
+    test('Main gondola',eye,v(-32,78,-97).lerp(origin,-.07).toArray(),true)
+  }
+  toward('Up',v(0,1,0))
+  toward('Down',v(0,-1,0),length*2)
+  for(const sign of [-1,1]){
+    toward('Truck '+sign,v(sign,0,0),length*.7)
+    toward('Diagonal '+sign,v(sign,-.42,-1))
+    toward('Climb '+sign,v(sign,.64,-1))
+  }
+}else{
 test('Fast dive',[0,2,0],[0,-12,0],true)
 test('Through turret',[-3,4,-13],[-22,4,-13],true)
 test('Into soffit',[0,2,0],[0,22,0],true)
@@ -32,6 +55,7 @@ for(const row of data.views){
     const end=v(...row.eye).add(v(k*11,-.72,k*5))
     test(row.n+(k>0?' right':' left'),row.eye,end.toArray())
   }
+}
 }
 const tri=new T.Triangle(),box=new T.Box3(),mat=new T.Matrix4(),m=new T.Matrix4()
 const tmp=v(),near=v(),far=v()
