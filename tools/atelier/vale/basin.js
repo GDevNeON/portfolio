@@ -16,7 +16,8 @@ export function banks(x,z){
   const b=abs(x-gorge)-12.2-2.1*sin(.068*z+.17)-14.5*gauss((z+101)/23,0)
   const lake=Math.hypot((x+4)*1.32,(z+99)*.412)-28
   const arms=min(a,b,lake,Math.hypot(x+15,(z+15)*.51)-12.9,Math.hypot((x+13)*.92,z-14)-12, x+47-.029*z, Math.hypot((x+34)*1.18,(z+84)*.4)-20)
-  const lip=arms+1.24*fb(.117*x,.085*z)+.34*noise(x*.71,z*.58)+3.7*fb(x*.048,z*.049)
+  const bay=Math.hypot((x-47.2+.284*(z+38))*.97,(z+38)*.31)-12.7
+  const lip=min(arms,bay)+1.24*fb(.117*x,.085*z)+.34*noise(x*.71,z*.58)+3.7*fb(x*.048,z*.049)
   // A low spur interrupts the western shore between the dark blades
   // and the two pools. Preserve the river mouth below the lower fall.
   const spur=1-Math.hypot((x+57+.38*(z+103))/18,(z+103)/34)

@@ -18,6 +18,15 @@ def read(i):
     dt={5126:'<f4',5125:'<u4',5123:'<u2'}[desc['componentType']]
     return np.frombuffer(glb,dtype=dt,offset=n+28+view['byteOffset'],count=view['byteLength']//np.dtype(dt).itemsize).reshape((desc['count'],-1))
 def axis(p):return Vector((p[0],-p[2],p[1]))
+paint=doc['extras'].get('pigment')
+brush_points=0
+if paint:
+    assert name=='A01' and len(paint['hits'])==12 and min(paint['hits'])>0
+    texture=doc['textures'][paint['texture']]
+    assert doc['images'][texture['source']]['name']=='A01-pigment'
+    atlas=bpy.data.images['A01-pigment.png']
+    assert tuple(atlas.size)==(2048,2048) and atlas.alpha_mode=='CHANNEL_PACKED'
+    assert atlas.colorspace_settings.name=='Non-Color'
 packed=0
 for img in doc['images']:
     tex=bpy.data.images.get(img['name']+'.png')
@@ -68,6 +77,22 @@ for obj in doc['nodes']:
         mesh.vertices.foreach_get('co',coords)
         assert np.isfinite(coords).all()
         coords=coords.reshape(-1,3)
+        if paint and mat not in ('Cloud','River','Glow','Foam','Copper'):
+            attr=mesh.attributes['BrushUVQ']
+            assert attr.domain=='POINT' and attr.data_type=='FLOAT_VECTOR'
+            vectors=np.empty_like(coords)
+            attr.data.foreach_get('vector',vectors.ravel())
+            x,z,y=coords.T
+            slope=4.4/60.
+            d=(80.+z-slope*(y-31.))/math.hypot(1.,slope)
+            v=-(y-31.+slope*(80.+z))/math.hypot(1.,slope)
+            assert np.allclose(vectors[:,0],1890.*x,atol=.0001)
+            assert np.allclose(vectors[:,1],1890.*v,atol=.075)
+            assert np.allclose(vectors[:,2],d,atol=.0002)
+            nodes=item.active_material.node_tree.nodes
+            assert any(n.type=='TEX_IMAGE' and n.image==atlas and n.outputs['Alpha'].is_linked for n in nodes)
+            assert any(n.type=='ATTRIBUTE' and n.attribute_name=='BrushUVQ' for n in nodes)
+            brush_points+=len(coords)
         a,b,c=coords[ids.reshape(-1,3)].transpose(1,0,2)
         flat+=int((np.cross(b-a,c-a)==0).all(axis=1).sum())
         for k in sorted({0,copies//2,copies-1}):
@@ -89,6 +114,9 @@ assert max_delta<.0001
 report=dict(blender=bpy.app.version_string,hash=digest,cameras=cameras,packed=packed,triangles=total,vertices=vertices,
             meshes=len(meshes),flat=flat,samples=checked,maxPositionErrorMetres=max_delta,
             scope='All triangle indices and packed image bytes. Position samples per Blender mesh. Static cameras and lens. No assertion of watertightness or art quality.')
+if paint:
+    assert brush_points>0
+    report['pigment']=dict(vertices=brush_points,covered=paint['hits'],controlGeometry=paint['controlGeometry'])
 if doc['extras'].get('finish')=='mineral-1':
     info=doc['extras']
     sun=next(l for l in bpy.data.lights if l.type=='SUN')

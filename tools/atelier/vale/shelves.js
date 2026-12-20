@@ -1,4 +1,4 @@
-import {cast,loft,shape,column,block,tone,sin,cos,PI,tau,fb,wire,noise,rod} from './form.js'
+import {cast,loft,shape,column,block as slab,tone,sin,cos,PI,tau,fb,wire,noise,rod as strut} from './form.js'
 import {stoneAt} from './outcrop.js'
 import {bed} from './basin.js'
 import {bush} from './growth.js'
@@ -12,22 +12,35 @@ function ledge(x,z,h,w,d,j,top='#bd9b80'){
     const y=[0,.01,.19,.59,.63,.91,.93,.954,.999,1][i]
     const grain=noise(9*key+3*cos(a),3*sin(a)+t*.67)
     const offset=depth*(1+.22*grain+.055*sin(7*a+t*6))
-    return [offset*cos(a)+.09*y,y+depth*.024*grain,offset*sin(a),
-      tone(i>6?'#fff5d9':i===6?'#4b3543':'#74667c',.61+.38*y+.25*grain)]
+    return [offset*cos(a)+.19*y,y+depth*.037*grain,offset*sin(a),
+      tone(i>6?'#fff5d9':i===6?'#4b3543':'#74667c',.54+.37*y+.39*grain)]
   }))
   cast(prism,'Rock',top,[x,-3,z],[w,h+3,d],[0,j*2.399,0])
 }
 
+// Apply cottage-local transforms before batching. Repeated roofs, glass
+// and timber remain single instanced geometries across the whole hamlet.
+function cottage(x,y,z,j){
+  const size=.76+.1*cos(j*2.7),yaw=-.54+.31*sin(j*4.31)
+  const place=([u,v,w])=>[
+    x+size*((u-x)*cos(yaw)+(w-z)*sin(yaw)),y+size*(v-y),
+    z+size*((w-z)*cos(yaw)-(u-x)*sin(yaw))]
+  return {
+    block:(m,c,p,s,a=[0,0,0])=>slab(m,c,place(p),s.map(n=>n*size),[a[0],a[1]+yaw,a[2]]),
+    rod:(m,c,p,q,r,...args)=>strut(m,c,place(p),place(q),size*r,...args)
+  }
+}
 function hamlet(){
   // Switchback of blue-roofed plaster houses between the quay and arcade.
   for(let j=0;j<7;j++){
-    const x=39.24+j*.48+.63*cos(4*j),z=.7+j*1.72,y=14.11+.76*j+.92*sin(j*4)
+    const x=37.76+j*.5+.54*cos(4*j),z=1.14+j*1.54,y=14.24+.86*j+.68*sin(j*4)
     ledge(x,z,y,1.72,1.88,j)
     for(let k=0;k<3;k++){
       const u=x-1.4-.61*k,h=y-1.44-k*1.57+.71*sin(11*j+k)
       ledge(u,z+.48*k,h,1.34,1.68,j+k,'#917475')
-      bush((k+j)%4?'#829212':'#da7927',[u,h+.16,z+.48*k],.96+.42*cos(3*j+k),k+j,true,.38)
+      bush((k+j)%4?'#829212':'#da7927',[u,h+.16,z+.48*k],1.31+.48*cos(3*j+k),k+j,true,.38)
     }
+    const {block,rod}=cottage(x,y,z,j)
     block('Plaster','#ffe6bc',[x,y+.84,z],[1.62,2.12,1.68])
     for(const k of [-1,1]){
       block('Azure','#192a9b',[x+.51*k,y+2.39,z],[1.57,.185,2.19],[0,0,-k*.73])
@@ -43,6 +56,11 @@ function hamlet(){
       block('Limestone','#ffefd1',[x+.49*k,y+1.29,z+.91],[.45,.075,.19])
     }
     block('Glass','#314568',[x,y+2.21,z+.85],[.32,.35,.087])
+    for(const k of [-1,1]){
+      for(let m=0;m<5;m++)block('Azure',tone('#3155c8',.65+.22*sin(m+j)),[x+(.23+.21*m)*k,y+2.77-.19*m,z],[.314,.065,2.22],[0,0,-k*.73])
+      block('Timber','#7e4628',[x+.805*k,y+1.55,z],[.09,.065,1.79])
+      for(const s of [-1,1])block('Glass','#19316b',[x+.816*k,y+1.11,z+s*.45],[.073,.56,.28])
+    }
     bush(j%3?'#9da51e':'#db9017',[x-1.41,y+.28,z+.41],1.26,j,false,.38)
   }
   // The beacon is supported all the way to the river bed.
@@ -66,8 +84,8 @@ function cliffGardens(){
     bush('#d59412',[x+s,h+.24,z+s],s*.59,2,false,.38)
   }
   for(let j=0;j<22;j++){
-    const x=68+.5*j,z=-82+sin(j*4)*1.41
-    ledge(x,z,8.8+1.41*cos(j*5),2.19,2.39,j)
+    const x=62+.64*j,z=-82+sin(j*4)*2.41
+    ledge(x,z,8.72+.66*cos(j*5),1.46,1.88,j)
   }
   for(let j=0;j<18;j++){
     const x=-16+.47*j
@@ -111,7 +129,7 @@ function garden(){
   for(let j=0;j<15;j++){
     const p=[55+1.81*sin(j*.73),18+j*.5,15.71+1.14*cos(j*.73)]
     const q=[55+1.81*sin((j+1)*.73),18+(j+1)*.5,15.71+1.14*cos((j+1)*.73)]
-    rod('Bark','#4f4827',p,q,.096,.76,6)
+    strut('Bark','#4f4827',p,q,.096,.76,6)
     bush(j%2?'#51731e':'#9da21d',q,.62+.39*cos(j*3),j,false,.38)
   }
 }
@@ -120,6 +138,17 @@ export function shelves(){
   garden()
   hamlet()
   cliffGardens()
+  // Thin fractured caps below the bridge and the hanging village.
+  for(let i=0;i<96;i++){
+    const k=i%16,t=Math.floor(i/16),x=62+.76*k-.64*t+1.43*sin(t*2.31),z=-86+t*2.36+cos(i*4.2)*1.31
+    ledge(x,z,9.01-.42*t+.62*sin(k*3.83+t),1.03,1.61,i,'#c59869')
+  }
+  for(let i=0;i<44;i++){
+    const j=i%11,u=Math.floor(i/11),x=36.86+.52*j-.23*u+.77*cos(2*j),z=.35+j*1.07+u*.8
+    const h=10.87+.47*j-1.25*u+1.24*cos(j*3.72)
+    ledge(x,z,h,1.26,.87,i,'#89636b')
+    if((i+1)%4===0)stoneAt('#827744',[x,h+.12,z],[1.37,.31,.91],[.02,i,.04],3,i%4)
+  }
   // Spring water accumulates between limestone rims before crossing the lip.
   for(const [x,z,y,w,d] of [[-21,-28,9.74,7,5.24],[-22,-108,11.27,12,7.2],[-20,-16.3,4.72,5.8,6.94],[39,-14,8.9,3.46,5.4],[37.7,-6,7.48,3.9,4.6],[36.2,1,6.11,4.46,4.18]]){
     const surface=shape('pool',()=>loft(8,46,(t,a,pole,i)=>{
@@ -129,12 +158,19 @@ export function shelves(){
       return [cos(a)*s,h,s*sin(a),tint]
     }))
     const depth=(y+.25)/.4
-    cast(surface,'Glacier',z===-16.3?'#358b9b':'#5bbecb',[x,y,z],[w,depth,d])
+    if(x>0){
+      const lip=Array.from({length:84},(_,i)=>{
+        const a=tau*i/84,s=1+.051*sin(5*a)+.036*sin(7*a)
+        return [x+w*cos(a)*s,y+.043,z+d*sin(a)*s]
+      })
+      wire('Foam','#fff0d9',lip,.079,5,true)
+    }
+    cast(surface,x>0?'Azure':'Glacier',z===-16.3?'#358b9b':x>0?'#1d839d':'#194b69',[x,y,z],[w,depth,d])
     for(let j=0;j<28;j++){
       const a=tau*j/28
       if((sin(a)>.64&&z< -10)||(z===-16.3&&(sin(a)<-.51||sin(a)>.06)))continue
       const u=cos(a)*w,v=sin(a)*d
-      ledge(x+u,z+v,y+.22+.68*sin(j*5),w*.164,d*.171,j,'#ac987c')
+      ledge(x+u,z+v,y-.21+.28*sin(j*5),w*.137,d*.136,j,'#ac987c')
     }
     for(let j=0;j<(z===-16.3?2:7);j++){
       const path=[]

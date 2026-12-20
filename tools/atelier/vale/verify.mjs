@@ -65,6 +65,15 @@ for(const scene of index){
       assert.equal(blender.halo,data.halo?.length)
       assert.equal(b.halo,blender.halo)
     }
+    if(data.pigment){
+      assert.equal(id,'A01')
+      assert.equal(b.paintSize,2048)
+      assert.ok(blender.pigment.vertices>0)
+      assert.deepEqual(blender.pigment.covered,data.pigment.hits)
+      assert.equal(blender.pigment.controlGeometry,data.pigment.controlGeometry)
+      assert.equal(data.pigment.tiles.length,12)
+      assert.ok(data.pigment.hits.every(count=>count>0&&count<=640*476))
+    }
     if(data.sail||id==='A04'){
       assert.ok(blender.cloudVolume.bounces>=2)
       assert.equal(blender.cloudVolume.objects,b.cloudGrid.lobes)

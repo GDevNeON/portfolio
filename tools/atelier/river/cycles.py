@@ -179,6 +179,7 @@ with tempfile.TemporaryDirectory() as tmp:
         f.write_bytes(view(image['bufferView']))
         im=bpy.data.images.load(str(f),check_existing=False)
         if not image['name'].startswith('albedo'):im.colorspace_settings.name='Non-Color'
+        if image['name']=='A01-pigment':im.alpha_mode='CHANNEL_PACKED'
         im.pack();im.filepath='//'+f.name
         im.use_fake_user=True
         images[i]=im
@@ -231,6 +232,49 @@ if settings.get('halo'):
     # Sky rays have no intervening surface.
     sky_input=bg.inputs[0].links[0].from_socket
     put(bg,0,mix(390,-480,1.,sky_input,atmosphere(50,-680),'ADD'))
+
+# Fixed homogeneous coordinates on the original mesh. Unlike a screen
+# overlay, the paint moves with the object and is shaded by its actual BSDF.
+def brush_layers(bs):
+    def affine(x,y,value,a,b):
+        out=op(x,y,'MULTIPLY_ADD',value,a)
+        out.node.inputs[2].default_value=b
+        return out
+    uvw=node('ShaderNodeAttribute',-1980,2140)
+    uvw.attribute_name='BrushUVQ'
+    split=node('ShaderNodeSeparateXYZ',-1740,2140)
+    put(split,0,uvw.outputs['Vector'])
+    x,y,d=split.outputs
+    u=op(-1510,2200,'DIVIDE',x,d)
+    v=op(-1510,2050,'DIVIDE',y,d)
+    right=op(-1310,2430,'GREATER_THAN',u,-.000001)
+    a=op(-860,2440,'SUBTRACT',u,op(-1090,2380,'MULTIPLY',right,1920.))
+    b=op(-860,2200,'ADD',v,op(-1090,2200,'MULTIPLY',right,1024.))
+    coord=node('ShaderNodeCombineXYZ',-400,2390)
+    put(coord,0,affine(-640,2440,a,1./2048.,1984./2048.))
+    put(coord,1,affine(-640,2200,b,-1./2048.,1.-512./2048.))
+    tex=node('ShaderNodeTexImage',-190,2400)
+    tex.image=images[doc['textures'][settings['pigment']['texture']]['source']]
+    tex.interpolation='Closest'
+    tex.extension='CLIP'
+    put(tex,'Vector',coord.outputs[0])
+    # Reject hidden faces, including the ones behind the hull.
+    code=op(-1190,1830,'LOGARITHM',op(-1460,1830,'MAXIMUM',d,1.),2.)
+    code=affine(-935,1810,code,48.,-191.)
+    actual=op(120,1990,'MULTIPLY',tex.outputs['Alpha'],255.)
+    delta=op(340,1920,'ABSOLUTE',op(120,1790,'SUBTRACT',code,actual),0.)
+    visible=remap(570,1990,delta,.54,1.28,1.,0.)
+    inside=op(-840,1470,'LESS_THAN',op(-1060,1470,'ABSOLUTE',v,0.),476.)
+    mask=op(790,1920,'MULTIPLY',visible,inside)
+    mask=op(990,1920,'MULTIPLY',mask,op(700,1660,'GREATER_THAN',actual,.5))
+    rgb_parts=node('ShaderNodeSeparateXYZ',145,2550)
+    put(rgb_parts,0,tex.outputs['Color'])
+    colour=node('ShaderNodeCombineXYZ',904,2550)
+    for i in range(3):
+        k=affine(364,2860-i*185,rgb_parts.outputs[i],255./42.,-128./42.)
+        put(colour,i,op(614,2860-i*185,'POWER',2.,k))
+    previous=bs.inputs['Base Color'].links[0].from_socket
+    put(bs,'Base Color',mix(1260,2180,mask,previous,colour.outputs[0],'MULTIPLY'))
 
 materials={}
 def material(kind,source):
@@ -289,14 +333,18 @@ def material(kind,source):
             put(shoal,0,pos)
             tint=(*settings['water']['tint'],1.)
             outer=remap(-750,-910,shoal.outputs[0],-63.,-32.,1.,0.)
-            put(bs,'Specular IOR Level',remap(310,-990,outer,0.,1.,.056,.003))
+            put(bs,'Specular IOR Level',remap(310,-990,outer,0.,1.,.021,.003))
             put(bs,'Roughness',remap(330,-1180,outer,0.,1.,.24,.46))
-            put(bs,'Transmission Weight',remap(340,-1350,outer,0.,1.,.11,.013))
+            put(bs,'Transmission Weight',remap(340,-1350,outer,0.,1.,.074,.013))
             # Reduce the reflected horizon in deep water. Retain surface
             # structure from the current and the normal map.
-            pool=remap(-280,-1040,noise(-600,-1310,pos,.165,5,.68,.46),.394,.608,.17,1.58)
+            pool=remap(-280,-1040,noise(-600,-1310,pos,.165,5,.68,.46),.394,.608,.19,2.11)
             base_water=mix(-150,-790,outer,tint,(.006,.031,.088,1))
-            put(bs,'Base Color',mix(120,-810,1.,base_water,pool,'MULTIPLY'))
+            # Break the river reflection into short blue-green ripples.
+            bed_grain=noise(-640,-1580,stretch.outputs[0],.43,4,.63,.24)
+            glitter=remap(-80,-1530,bed_grain,.355,.63,.51,1.53)
+            local=mix(120,-810,1.,base_water,pool,'MULTIPLY')
+            put(bs,'Base Color',mix(390,-860,.71,local,glitter,'MULTIPLY'))
         put(bs,'Normal',bump(140,0,.74,.069,h,normal))
     else:
         big=noise(-1300,350,pos,.49 if not veg else 3.,6,.63,.42)
@@ -475,6 +523,8 @@ def material(kind,source):
                 relief=op(-25,-230,'ADD',lines,relief)
             strength={'Land':.014,'Rock':.018,'Ridge':.21,'Limestone':.006,'Bark':.009,'Masonry':.006}
             put(bs,'Normal',bump(420,-510,.72,strength.get(kind,.0023),relief,normal))
+    if settings.get('pigment') and kind not in ('Cloud','River','Glow','Foam','Copper'):
+        brush_layers(bs)
     if settings.get('halo'):
         # Camera-only air is not a mesh light. Do not build a light tree
         # for millions of otherwise non-emissive triangles.
@@ -550,6 +600,15 @@ def readmesh(obj):
             values=uv[indices%len(positions)].copy()
             values[:,1]=1.-values[:,1]
             tex.uv.foreach_set('vector',values.ravel())
+        if settings.get('pigment') and kind not in ('Cloud','River','Glow','Foam','Copper'):
+            q=coords.reshape(-1,3)
+            y=q[:,1]-31.
+            z=80.-q[:,2]
+            slope=4.4/60.
+            c=1./math.hypot(1.,slope)
+            uvq=np.stack([1890.*q[:,0],-1890.*(y+slope*z)*c,(z-slope*y)*c],axis=1)
+            brush=mesh.attributes.new(name='BrushUVQ',type='FLOAT_VECTOR',domain='POINT')
+            brush.data.foreach_set('vector',uvq.astype(np.float32,copy=False).ravel())
         pig=mesh.color_attributes.new(name='Pigment',type='FLOAT_COLOR',domain='POINT')
         rgba=np.ones((len(pts),4),np.float32)
         rgba[:,:3]=(col[None,:,:]*tint[sl,None,:]).reshape(-1,3)

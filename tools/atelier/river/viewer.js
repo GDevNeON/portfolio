@@ -5,10 +5,10 @@ import {navigation} from './motion.js'
 import {surfaceFinish} from '../vale/surfaces.js'
 const notice=document.querySelector('#loading')
 
-function textured(material,kind,info){
+function textured(material,kind,info,paint){
   const mat=material
   for(const texture of [mat.map,mat.normalMap,mat.metalnessMap])if(texture)texture.anisotropy=4
-  if(info.finish==='mineral-1')return surfaceFinish(mat,kind,info)
+  if(info.finish==='mineral-1')return surfaceFinish(mat,kind,info,paint)
   if(kind==='Land')mat.shadowSide=T.DoubleSide
   if(['Glow','Foam','Cloud'].includes(kind)){
     mat.emissive.setRGB(1,1,1)
@@ -104,6 +104,14 @@ async function load(){
   if(hash!==sha)throw Error('Unexpected GLB checksum')
   const model=await new GLTFLoader().parseAsync(buffer,'')
   const info=model.parser.json.extras
+  const paint=info.pigment?await model.parser.getDependency('texture',info.pigment.texture):null
+  if(paint){
+    if(info.id!=='A01'||paint.image.width!==2048||paint.image.height!==2048||paint.flipY)
+      throw Error('Invalid pigment data')
+    paint.colorSpace=T.NoColorSpace
+    paint.generateMipmaps=false
+    paint.needsUpdate=true
+  }
   let water=null,submitted=0
   const meshes=[]
   model.scene.traverse(o=>{
@@ -113,7 +121,7 @@ async function load(){
     if(kind==='River'){water=o;return}
     o.castShadow=o.receiveShadow=true
     if(o.isInstancedMesh)o.computeBoundingSphere()
-    textured(o.material,kind,info)
+    textured(o.material,kind,info,paint)
     meshes.push(o)
   })
   if((!water&&(!info.id||info.water))||submitted!==info.triangles)throw Error('Geometry did not round trip')
@@ -132,7 +140,7 @@ async function load(){
   const waterGeometry=water?.geometry.rotateX(Math.PI/2)
   const normals=water?.material.normalMap
   if(normals)normals.wrapT=normals.wrapS=T.RepeatWrapping
-  globalThis.riverStudy={hash,info:{...info,views:info.views.filter(view=>views.includes(view.n))},
+  globalThis.riverStudy={hash,paintSize:paint?.image.width,info:{...info,views:info.views.filter(view=>views.includes(view.n))},
     waterGeometry,normals,motion:navigation(meshes,info.id?{floor:info.water?info.water.level??0:-Infinity,limit:390,radius:info.near*2}:undefined),grouped,drawables:drawables.length}
   notice.textContent='Đang chuẩn bị bóng và phản chiếu…'
   if(info.id)await import('../vale/orbit.js')

@@ -31,7 +31,7 @@ function cloth(at,c,decorated){
   if(!decorated)return
   for(const k of [-1,1]){
     const atSide=path=>path.map(([u,t])=>[.5+k*u,t])
-    line(atSide([[.43,.92],[.39,.74],[0,.42],[.34,.21],[0,.11],[.29,.244],[0,.39],[.44,.69]]),.032)
+    line(atSide([[.46,.98],[.415,.75],[0,.48],[.28,.29],[0,.18],[.23,.3],[0,.43],[.45,.65]]),.032)
     line(atSide([[0,.42],[.21,.53],[0,.62],[.13,.53],[0,.46]]),.029)
     line(atSide([[.44,.064],[.27,.041],[0,.085]]),.025)
   }
@@ -42,7 +42,7 @@ function pennant(origin,length,width,phase,drift,c){
   const at=(u,t)=>{
     const a=phase+t*8.1
     const w=width*(u-.5)*(.34+.95*sin(t*PI))*(1-.96*t**8)
-    return [origin[0]+t*length,origin[1]+t*drift+.36*t*sin(a)+.232*t*sin(t*14+phase)+w*cos(a*.62),
+    return [origin[0]+t*length,origin[1]+t*drift+.31*t*sin(a)+.2*t*sin(t*14+phase)+w*cos(a*.62),
       origin[2]+.49*sin(t*8)*t+.36*t+w*sin(a*.62)]
   }
   panel(at,c,54,6)
@@ -77,12 +77,12 @@ function mast(p,heel,scale,second){
   for(const [a,b] of [[[-2.48,.53,.16],[0,0,0]],[[0,0,0],[-.13,1.99,.07]],[[0,0,0],[1.1,-4.7,.15]]])
     spar(a,b,.017,1,'Copper',gilt)
   const sail=(u,t,dz=0)=>{
-    const w=second?.32+1.05*t+1.63*sin(t*PI):1.29+2.56*t+.34*sin(t*PI)
+    const w=second?.31+.98*t+1.48*sin(t*PI):1.29+2.56*t+.34*sin(t*PI)
     const belly=sin(PI*u)*sin(PI*t)
     return point(-.03+t*heel[0]+(u-(second?.17:.33))*w+.28*belly,-.08+t*heel[1]+u*(second?3.37:1.89)*t-.37*u-.45*sin(PI*u),
       heel[2]*t+.25+.53*belly-.39*u+.027*sin(36*u+3*t)*sin(t*PI)+dz)
   }
-  cloth(sail,second?'#ffbd36':'#94602c',true)
+  cloth(sail,second?'#ffbd36':'#98622b',second)
   // Stepped mast and shrouds connect to the frames under the deck.
   const frame=second?[-18.3,17.65,49.1]:[-18.64,17.6,49.4]
   rod('Timber',oak,frame,point(...heel),.24)
@@ -117,7 +117,7 @@ function mast(p,heel,scale,second){
   },'#95581e',false)
   cloth((u,t,dz=0)=>{
     const bow=sin(PI*t)*sin(PI*u)
-    return point(1.45+1.26*t+u*(1.49+.99*t+1.45*sin(PI*t))+.63*bow,
+    return point(1.41+1.15*t+u*(1.35+.84*t+1.63*sin(PI*t))+.53*bow,
       -4.72-t*8.1-u*(.21+.34*t)-1.36*u*sin(t*PI)-.36*sin(u*PI),
       1.02+.55*bow+.54*t-u*.46+dz+.016*sin(26*u+t)*sin(t*PI))
   },'#cf8b2d',true)
@@ -138,9 +138,25 @@ function vessel(){
     }
     wire(j%3?'Timber':'Copper',j%3?indigo:gilt,pts,.066)
   }
-  const prow=[[-18,20,51],[-15.7,22,52],[-15.36,24.7,54],[-15.04,26.8,55.7],[-14.28,28.9,55.7]]
+  const prow=[[-18,20,51],[-15.7,22,52],[-15.18,24.7,54.7],[-15.09,26.8,55.7],[-14.28,29.3,55.7]]
   for(let i=1;i<prow.length;i++)rod('Azure',indigo,prow[i-1],prow[i],.7/i,.42,12)
   rod('Timber',oak,[-18,20,51],[-19.3,18,49],.44)
+  // Laminated gunwale with a rolled sheer below the carved beak.
+  const sweep=shape('sweptHull',()=>loft(24,18,(t,a,pole)=>{
+    const w=pole?0:sin(t*PI)**.66
+    return [-18+3.03*t+.41*sin(t*PI)+.54*w*cos(a),
+      19.55+6.24*t,51+4.55*t+.71*w*sin(a),tone('#504388',.67+.25*sin(a*9))]
+  }))
+  cast(sweep,'Azure','#484079',[0,0,0])
+  for(let j=0;j<9;j++){
+    const a=1.44+j*.225
+    const trim=Array.from({length:23},(_,i)=>{
+      const t=i/22,w=sin(t*PI)**.66
+      return [-18+3.03*t+.41*sin(t*PI)+.56*w*cos(a),
+        19.55+6.24*t,51+4.55*t+.739*w*sin(a)]
+    })
+    wire(j%4?'Azure':'Copper',j%4?'#24235e':'#8b91d3',trim,.018,4)
+  }
   for(let k=0;k<4;k++){
     const edge=[]
     for(let i=0;i<4;i++)for(let j=0;j<8;j++){
@@ -149,7 +165,7 @@ function vessel(){
       edge.push([x+w*cos(a),y,z+w*sin(a)])
     }
     edge.push(prow[4])
-    wire('Azure','#b1c6ed',edge,.034,5)
+    wire('Limestone','#d3dcff',edge,.043,5)
   }
   mast(p,[3.04,-14.42,-.7],1,false)
   mast([-22.19,31.26,49.25],[2.75,-13.6,-1.02],.84,true)

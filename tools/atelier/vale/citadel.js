@@ -165,10 +165,10 @@ export function terraces(){
     const s=r(1.41,3.19)
     stoneAt(tone('#776276',r(.71,1.19)),[x,y*.38-1.21,z],[s,y*.58,s*.93],[.16,a,.22],6,j%7)
   }
-  cumulus(38,1.6,-5,5.4,'#fff6ed')
-  cumulus(36,4,4,5.1,'#fff1ee')
-  cumulus(-110,17,-37,6.1,'#fbf6ff')
-  cumulus(-123,20,-55,7,'#fbf6ff')
+  cumulus(34,7.84,9,3.32,'#fff6ed')
+  cumulus(32.74,8.54,13.1,3.26,'#fff1ee')
+  cumulus(-110,17,-37,3.75,'#fbf6ff')
+  cumulus(-123,20,-55,4.3,'#fbf6ff')
   for(let k=0;k<54;k++){
     billow([r(-406,427),r(32,64),r(-610,-535)],[r(21,60),r(2.11,7.77),r(6,16)],k,'#fff1f9',6)
   }
@@ -178,6 +178,18 @@ export function terraces(){
     const x=j%2?-198:61, z=j%2?-307:-375
     const s=r(1.8,7.4),a=j*2.399
     billow([x+sin(a)*r(20,47),r(40,83),z+cos(a)*27],[s*1.48,s,s],j,'#fffbff',5)
+  }
+  // The spray drifts up the ravine in narrow streaks.
+  for(let i=0;i<35;i++){
+    const f=i/34,y=8.5+3.67*f+.96*cos(i*4.59)
+    billow([27.62+8.12*f,y,15.22+2.32*sin(i*2.4)],
+      [1.85+.61*sin(i),.91+.47*cos(i*3.2),1.33],i,'#ffe3de',2)
+  }
+  // Small edge lobes on the two backlit crowns.
+  for(let j=0;j<150;j++){
+    const east=j%2,a=j*2.399,d=15+8*sin(.42*j),h=1.48+1.15*cos(j*1.54)
+    const x=(east?57:-193)+d*cos(a)*1.92,y=(east?63:68)+d*sin(a)
+    billow([x,y,-289-44*east+4*sin(j*2.67)],[h*1.38,h,h*.97],j,'#ffe6ed',2)
   }
   // Thin trailing cloud streets break up the gap between distant cumuli.
   for(let j=0;j<21;j++){

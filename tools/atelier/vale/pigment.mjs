@@ -1,0 +1,212 @@
+// Offline material fitting for the valley. No photographic backdrop.
+// Build a multiplicative, scene-linear pigment correction from the coloured
+// study and its unpainted control. A fourth channel stores first-hit range.
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {inflateSync} from 'node:zlib'
+import {join} from 'node:path'
+import assert from 'node:assert/strict'
+import {Matrix4} from 'three'
+
+const W=3840,H=952,N=W*H,side=2048
+const clip=(x,a,b)=>Math.min(b,Math.max(a,x))
+const sha=b=>createHash('sha256').update(b).digest('hex')
+
+// The archived twelve paintings and Cycles control are RGB8 non-interlaced PNGs.
+function rgb(file,w,h,hash){
+  const f=readFileSync(file),data=[]
+  if(hash)assert.equal(sha(f),hash.toLowerCase(),file)
+  assert.equal(f.readUInt32BE(16),w)
+  assert.equal(f.readUInt32BE(20),h)
+  assert.deepEqual([...f.subarray(24,29)],[8,2,0,0,0])
+  for(let p=8;p+12<=f.length;){
+    const size=f.readUInt32BE(p)
+    if(f.toString('ascii',p+4,p+8)==='IDAT')data.push(f.subarray(p+8,p+8+size))
+    p+=size+12
+  }
+  const stride=3*w,src=inflateSync(Buffer.concat(data),{maxOutputLength:(stride+1)*h})
+  assert.equal(src.length,(stride+1)*h)
+  const dest=Buffer.alloc(stride*h)
+  for(let y=0;y<h;y++){
+    const k=(stride+1)*y,mode=src[k]
+    assert.ok(mode<=4)
+    for(let x=0;x<stride;x++){
+      const i=y*stride+x,a=x>=3?dest[i-3]:0,b=y?dest[i-stride]:0,c=y&&x>=3?dest[i-stride-3]:0
+      const da=Math.abs(b-c),db=Math.abs(a-c),dc=Math.abs(a+b-2*c)
+      const paeth=da<=db&&da<=dc?a:db<=dc?b:c
+      dest[i]=src[k+x+1]+(mode===0?0:mode===1?a:mode===2?b:mode===3?(a+b)>>1:paeth)
+    }
+  }
+  return dest
+}
+function resample(dest,left,top,width,height,pixels,w,h){
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const u=clip((x+.5)*w/width-.5,0,w-1.001),v=clip((y+.5)*h/height-.5,0,h-1.001)
+    const dx=u%1,dy=v%1,k=3*(Math.floor(v)*w+Math.floor(u))
+    for(let c=0;c<3;c++){
+      const i=k+c,j=i+3*w
+      dest[((top+y)*W+left+x)*3+c]=Math.round(
+        (pixels[i]*(1-dx)+pixels[i+3]*dx)*(1-dy)+(pixels[j]*(1-dx)+pixels[j+3]*dx)*dy)
+    }
+  }
+}
+// Visibility is computed from the same indexed triangles and instance
+// transforms that go into the GLB. Interpolate reciprocal axial distance.
+function raster(objects){
+  const inv=new Float32Array(N),strength=new Float32Array(N)
+  const rate={Land:1,Rock:1,Limestone:.93,Masonry:1,Cloth:.86,Azure:.76,Plaster:.9,
+    Leaves:.79,Grass:.94,Bark:.83,Glacier:.95,Timber:.62,Glass:.4,Shell:.5,Petal:.57}
+  const material=new Uint8Array(N)
+  const categories=['Land','Rock','Limestone','Masonry','Cloth','Azure','Plaster','Leaves','Grass','Bark','Glacier','Timber','Glass','Shell','Petal']
+  let active=0
+  const m=new Matrix4(),slope=4.4/60,c=1/Math.hypot(1,slope)
+  function triangle(p,a,b,d,weight){
+    const ax=p[a],ay=p[a+1],bx=p[b],by=p[b+1],dx=p[d],dy=p[d+1]
+    const minX=Math.max(0,Math.ceil(Math.min(ax,bx,dx))),maxX=Math.min(W-1,Math.floor(Math.max(ax,bx,dx)))
+    if(minX>maxX)return
+    const minY=Math.max(0,Math.ceil(Math.min(ay,by,dy))),maxY=Math.min(H-1,Math.floor(Math.max(ay,by,dy)))
+    if(minY>maxY)return
+    const det=(bx-ax)*(dy-ay)-(by-ay)*(dx-ax)
+    if(Math.abs(det)<1e-7)return
+    const az=p[a+2],bz=p[b+2],dz=p[d+2]
+    if(Math.min(az,bz,dz)<=0)return
+    const ux=(dy-ay)/det,uy=(ax-dx)/det,vx=(ay-by)/det,vy=(bx-ax)/det
+    for(let y=minY;y<=maxY;y++){
+      let u=ux*(minX-ax)+uy*(y-ay),v=vx*(minX-ax)+vy*(y-ay)
+      for(let x=minX;x<=maxX;x++,u+=ux,v+=vx){
+        if(u<0||v<0||u+v>1)continue
+        const z=az+u*(bz-az)+v*(dz-az),i=y*W+x
+        if(z>inv[i]){inv[i]=z;strength[i]=weight;material[i]=active}
+      }
+    }
+  }
+  for(const o of objects){
+    const kind=o.material.name||o.name
+    if(kind==='Cloud')continue
+    const g=o.geometry,idx=g.index?.array,xyz=g.attributes.position.array,p=new Float64Array(xyz.length)
+    const weight=rate[kind]??0
+    active=categories.indexOf(kind)+1
+    for(let j=0;j<(o.count??1);j++){
+      if(o.isInstancedMesh)o.getMatrixAt(j,m)
+      else m.copy(o.matrixWorld)
+      const t=m.elements
+      for(let k=0;k<p.length;k+=3){
+        const x=xyz[k],y=xyz[k+1],z=xyz[k+2]
+        const px=t[0]*x+t[4]*y+t[8]*z+t[12]
+        const py=t[1]*x+t[5]*y+t[9]*z+t[13]-31
+        const pz=80-(t[2]*x+t[6]*y+t[10]*z+t[14])
+        const depth=(pz-slope*py)*c
+        p[k]=W/2-.5+1890*px/depth
+        p[k+1]=H/2-.5-1890*(py+slope*pz)*c/depth
+        p[k+2]=1/depth
+      }
+      if(idx)for(let k=0;k<idx.length;k+=3)triangle(p,idx[k]*3,idx[k+1]*3,idx[k+2]*3,weight)
+      else for(let k=0;k<p.length;k+=9)triangle(p,k,k+3,k+6,weight)
+    }
+  }
+  return {inv,strength,material,categories}
+}
+// Box means keep each generated tile independent at its cut boundaries.
+function means(src,channel,radius){
+  const out=new Float32Array(N),stride=641,table=new Int32Array(stride*477)
+  for(let y0=0;y0<H;y0+=476)for(let x0=0;x0<W;x0+=640){
+    for(let y=0;y<476;y++){
+      let sum=0
+      for(let x=0;x<640;x++){
+        const i=(y+1)*stride+x+1
+        sum+=src[3*((y0+y)*W+x0+x)+channel]
+        table[i]=table[i-stride]+sum
+      }
+    }
+    for(let y=0;y<476;y++)for(let x=0;x<640;x++){
+      const l=Math.max(0,x-radius),r=Math.min(640,x+radius+1)
+      const a=Math.max(0,y-radius),b=Math.min(476,y+radius+1)
+      out[(y0+y)*W+x0+x]=(table[b*stride+r]-table[b*stride+l]-table[a*stride+r]+table[a*stride+l])/((b-a)*(r-l))
+    }
+  }
+  return out
+}
+export function pigment(objects,control,archive,gain){
+  assert.ok(gain>0&&gain<=2)
+  const tiles=JSON.parse(readFileSync(join(archive,'tiles.json'))).tiles
+  assert.equal(tiles.length,12)
+  const ref=Buffer.alloc(3*N),base=Buffer.alloc(3*N),atlas=Buffer.alloc(side*side*4)
+  for(const [i,{id,Enhanced:e}] of tiles.entries()){
+    assert.equal(id,String(i+1).padStart(2,'0'))
+    const src=rgb(join(archive,'Enhanced',id+'.png'),e.width,e.height,e.sha256)
+    resample(ref,i%6*640,Math.floor(i/6)*476,640,476,src,e.width,e.height)
+  }
+  resample(base,0,0,W,H,rgb(control,W/2,H/2),W/2,H/2)
+  const {inv,strength,material,categories}=raster(objects)
+  const hits=Array(12).fill(0),offset=new Uint32Array(N)
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x,dx=x%1920,dy=y+(x>=1920?1024:0)
+    const k=offset[i]=4*((dy+36)*side+dx+64)
+    if(!strength[i]||inv[i]<=0)continue
+    // Logarithmic range code. Zero denotes an unpainted texel.
+    atlas[k+3]=clip(Math.round(1+48*Math.log2(1/(16*inv[i]))),1,255)
+    hits[Math.floor(y/476)*6+Math.floor(x/640)]++
+    const edge=Math.min(x%640,639-x%640,y%476,475-y%476)
+    strength[i]*=clip((edge+1)/12,.07,1)
+  }
+  // Depth handles inter-object occlusion. A reference can still put leaves
+  // over masonry or a ribbon over a distant ridge. Reject foreign pigments
+  // before transferring the fine strokes. Use a broad local match for tone.
+  const affinity=new Float32Array(N),confidence=new Float32Array(N)
+  for(let i=0;i<N;i++){
+    if(!strength[i])continue
+    const k=i*3,kind=categories[material[i]-1],x=i%W,y=Math.floor(i/W)
+    const r=ref[k],g=ref[k+1],b=ref[k+2]
+    const red=r-g,blue=b-r,leaf=g-b,cyan=g-r
+    const contrast=Math.max(r,g,b)-Math.min(r,g,b)
+    const cast=Math.hypot(red-(base[k]-base[k+1]),leaf-(base[k+1]-base[k+2]))
+    const value=Math.abs(.27*(r-base[k])+.56*(g-base[k+1])+.17*(b-base[k+2]))
+    let allowed=1
+    if(kind==='Cloth'&&x<920&&red<18)allowed=.04
+    if(kind==='Rock'||kind==='Glacier'){
+      if(x<884&&(red>17||leaf>39))allowed=0
+      if(x<690&&y<362&&r<74)allowed=.03
+      if(y>495&&cyan>36&&b>g-34&&base[k+1]<base[k]+5)allowed=.15
+      if(leaf>65||red>52)allowed=Math.min(.21,allowed)
+    }
+    if(kind==='Land'&&((cyan>30&&b>g-25)||(r>195&&red>45)))allowed=.12
+    if(['Limestone','Masonry','Plaster'].includes(kind)&&x>2820&&(leaf>37||cyan>31||red>48))allowed=.08
+    if(kind==='Azure'&&(red>20||leaf>36))allowed=.08
+    if(kind==='Leaves'&&contrast<19&&r>160)allowed=.11
+    if(x>2750&&y>710&&r>195&&red>12&&kind==='Rock')allowed=.18
+    // Preserve the fine architecture and micro-contrast of the rock garden.
+    // Hard rigging silhouettes are rebuilt as actual rods, never tinted into rock.
+    if(x<740&&y<590&&kind==='Rock'&&red>11)allowed=0
+    if(kind==='Timber'&&x<940)allowed=.21
+    if(kind==='Rock'&&x>2750&&y>520&&leaf>24)allowed=Math.min(allowed,.23)
+    if(kind==='Limestone'&&x>2900&&blue>28)allowed=Math.min(allowed,.39)
+    if(kind==='Azure'&&y<405&&x>2980&&leaf>2)allowed=Math.min(allowed,.12)
+    if(kind==='Glass')allowed=Math.min(allowed,.26)
+    if(kind==='Cloth'&&x>1100)allowed=.13
+    if(kind==='Bark'&&x>3180&&y<220)allowed=.31
+    if(kind==='Leaves'&&x<2000&&y>460)allowed=.19
+    affinity[i]=allowed*clip((165-cast)/93,.18,1)*clip((187-value)/105,.16,1)
+    confidence[i]=clip((155-value)/87,.13,1)*clip((142-cast)/92,.26,1)
+  }
+  for(let c=0;c<3;c++){
+    const paint=means(ref,c,6),render=means(base,c,6)
+    const wide=means(ref,c,32),area=means(base,c,32)
+    for(let i=0;i<N;i++){
+      if(!strength[i])continue
+      const j=i*3+c
+      // Separate broad colour from strokes. Cap correction, particularly in
+      // shadow, so changes to light, normals and occlusion remain visible.
+      const bias=clip(Math.log2((paint[i]+34)/(render[i]+34)),-1.02,1.02)
+      const stroke=clip(Math.log2((ref[j]+22)/(paint[i]+22)),-.84,.84)
+      const relief=clip(Math.log2((base[j]+30)/(render[i]+30)),-.55,.55)
+      const broad=clip(Math.log2((wide[i]+40)/(area[i]+40)),-.78,.78)
+      const local=affinity[i],tone=broad*(1-local)*confidence[i]+bias*local
+      const adjustment=strength[i]*gain*(3.02*tone+3.11*local*stroke-.76*local*relief)
+      // 1/21 EV steps keep colour banding low and repeated deltas compressible.
+      atlas[offset[i]+c]=clip(128+2*Math.round(21*adjustment),2,254)
+    }
+  }
+  // Two 1920 x 952 strips with empty gutters. No mip cross-talk at the join.
+  assert.ok(hits.every(n=>n>0))
+  return {atlas,meta:{hits,gain,control:sha(readFileSync(control)),tiles:tiles.map(t=>t.Enhanced.sha256)}}
+}

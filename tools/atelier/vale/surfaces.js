@@ -30,7 +30,7 @@ export function areaFalloff(shader,lights,diffuseOnly=false){
   if(!begin.includes(hook))throw Error('Unexpected Three point-light shader')
   // The valley has many local lights. On matte surfaces accumulate
   // Lambert irradiance once, retaining the full BRDF for the sun and
-  // all glossy materials. This path only covers unshadowed point lights.
+  // polished metals. This path only covers unshadowed point lights.
   if(diffuseOnly){
     const first=begin.indexOf('PointLight pointLight;')
     const last=begin.indexOf('#pragma unroll_loop_end',first)
@@ -66,7 +66,26 @@ export function areaFalloff(shader,lights,diffuseOnly=false){
   `+shader.fragmentShader.replace('#include <lights_fragment_begin>',injected)
 }
 
-export function surfaceFinish(mat,kind,info){
+// The same rest-space mapping and range test as BrushUVQ in Cycles.
+// Orbit, mirror and shadow cameras never determine which texels are read.
+const brushGLSL=`
+  uniform sampler2D paintMap;
+  vec3 pigmentAt(vec3 p){
+    const float slope=4.4/60.;
+    float c=inversesqrt(1.+slope*slope);
+    float y=p.y-31.,z=80.-p.z,d=(z-slope*y)*c;
+    vec2 offset=vec2(p.x,-(y+slope*z)*c)*1890./max(.1,d);
+    if(d<16.||abs(offset.x)>=1920.||abs(offset.y)>=476.)return vec3(1.);
+    vec2 uv=offset+vec2(1984.,512.);
+    if(offset.x>=0.)uv+=vec2(-1920.,1024.);
+    vec4 pigment=texture2D(paintMap,uv/2048.)*255.;
+    float delta=abs(48.*log2(d)-191.-pigment.a);
+    float strength=clamp((1.28-delta)/.74,0.,1.)*step(.5,pigment.a);
+    return mix(vec3(1.),exp2((pigment.rgb-128.)/42.),strength);
+  }
+`
+export function surfaceFinish(mat,kind,info,paint){
+  const painted=paint&&!['Cloud','River','Glow','Foam','Copper'].includes(kind)
   const {variation,specular}=mat.userData
   if(!Number.isFinite(variation+specular))throw Error('Missing surface profile for '+kind)
   if(kind==='Land')mat.shadowSide=DoubleSide
@@ -82,7 +101,7 @@ export function surfaceFinish(mat,kind,info){
   const relief=stone ? .39 : wood ? .34 : ice ? .065 : cloud ? .17 : foliage ? .09 : .16
   if(mat.normalMap)mat.normalScale.multiplyScalar(.57)
   if(glow)mat.emissive.setRGB(glow,glow,glow)
-  mat.customProgramCacheKey=()=>kind+'-mineral'
+  mat.customProgramCacheKey=()=>kind+(painted?'-painted':'-mineral')
   mat.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 worldPigment;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',`#include <begin_vertex>
@@ -92,8 +111,10 @@ export function surfaceFinish(mat,kind,info){
         #endif
         worldPigment=(modelMatrix*pointPigment).xyz;
       `)
-    shader.fragmentShader=field+shader.fragmentShader.replace('#include <map_fragment>',`
+    if(painted)shader.uniforms.paintMap={value:paint}
+    shader.fragmentShader=(painted?brushGLSL:'')+field+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
+      ${painted?'diffuseColor.rgb*=pigmentAt(worldPigment);':''}
       vec3 pigmentP=worldPigment*${scale.toFixed(3)};
       ${wood?'pigmentP*=vec3(2.12,.21,2.12);':''}
       ${info.id==='A01'&&kind==='Land'?'pigmentP*=vec3(.61,1.46,3.17);':''}

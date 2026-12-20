@@ -158,6 +158,29 @@ if(design){
   doc.asset.generator='Atelier · '+id
   lighting(doc)
 }
+// Optional A01 paint pass. Preserve all standard meshes and PBR materials.
+if(process.argv[4]==='--pigment'){
+  assert.equal(id,'A01')
+  const {pigment}=await import('../vale/pigment.mjs')
+  // Prevent fitting a stale composition after changing any mesh or lamp.
+  const {readFile}=await import('node:fs/promises')
+  const baseline=await readFile(path.join(path.dirname(process.argv[5]),'A01.glb'))
+  const size=baseline.readUInt32LE(12)
+  const before=JSON.parse(baseline.toString('utf8',20,20+size))
+  assert.equal(JSON.stringify(doc.extras),JSON.stringify(before.extras),'Control camera or lighting changed')
+  assert.ok(Buffer.concat(chunks).equals(baseline.subarray(size+28)),'Control geometry changed')
+  assert.equal(JSON.stringify(doc.nodes),JSON.stringify(before.nodes),'Control instances changed')
+  const {atlas,meta}=pigment(scene.children,process.argv[5],process.argv[6],Number(process.argv[7]??1))
+  const n=2048,span=n*4,scan=Buffer.alloc((span+1)*n)
+  for(let y=0;y<n;y++)atlas.copy(scan,y*(span+1)+1,y*span,(y+1)*span)
+  const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),
+    pngChunk('IHDR',Buffer.concat([be(n),be(n),Buffer.from([8,6,0,0,0])])),
+    pngChunk('IDAT',deflateSync(scan)),pngChunk('IEND',Buffer.alloc(0))])
+  const source=doc.images.push({bufferView:append(png),mimeType:'image/png',name:'A01-pigment'})-1
+  const sampler=(doc.samplers??=[]).push({magFilter:9728,minFilter:9728,wrapS:33071,wrapT:33071})-1
+  const texture=doc.textures.push({source,sampler})-1
+  doc.extras.pigment={...meta,texture,controlGeometry:createHash('sha256').update(baseline).digest('hex')}
+}
 doc.buffers.push({byteLength:length})
 const json=Buffer.from(JSON.stringify(doc))
 const pad=(4-json.length%4)%4

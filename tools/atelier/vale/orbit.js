@@ -72,7 +72,10 @@ for(const mat of new Set([...objects.map(([,m])=>m),clay])){
   mat.customProgramCacheKey=()=>shaderId+'-radial'
   mat.onBeforeCompile=(shader,renderer)=>{
     prepare(shader,renderer)
-    areaFalloff(shader,sources,valley&&mat.roughness>=.68&&mat.metalness===0)
+    // Painted stone, ice and enamel retain the key-light specular.
+    // Local fill on their rough surfaces only needs diffuse irradiance.
+    const matte=mat.roughness>=.68||info.pigment&&['Glacier','Azure'].includes(mat.name)
+    areaFalloff(shader,sources,valley&&matte&&mat.metalness===0)
     shader.uniforms.mistStrength={value:haze}
     shader.fragmentShader='uniform float mistStrength;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`
       #ifdef USE_FOG
@@ -241,6 +244,7 @@ function fit(){
 globalThis.riverStudy.camera=camera
 globalThis.riverStudy.lighting={finish:info.finish,exposure:renderer.toneMappingExposure,
   sunlight:key.intensity,bloom:glow.strength,lamps:info.lights?.length??0,
+  paintSize:globalThis.riverStudy.paintSize,
   halo:info.halo?.length,cloudGrid:grid?.stats,bayLights:bounceLights.length||undefined}
 new ResizeObserver(fit).observe(frame)
 fit()
