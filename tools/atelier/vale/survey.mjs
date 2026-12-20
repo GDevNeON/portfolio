@@ -1,0 +1,72 @@
+// Fixed close cameras for shape and surface review. Use the shipped offline
+// viewer, its live camera, page budget and clay switch. These are inspection
+// poses, not a motion path. stream-test.mjs verifies real pointer movement.
+import {chromium} from 'playwright'
+import {browserPath} from '../../../scripts/foundation-paths.mjs'
+import {writeFile,mkdir} from 'node:fs/promises'
+import {pathToFileURL} from 'node:url'
+import path from 'node:path'
+import assert from 'node:assert/strict'
+const [folder,out]=process.argv.slice(2)
+await mkdir(out,{recursive:true})
+const cameras=[
+  ['drum',[45.46,34.34,17.56],[56.2,34.09,4]],
+  ['glaze',[51.24,36.91,12.76],[56.73,35.82,4.27]],
+  ['side',[62.55,33.68,15.39],[56.22,33.56,4]],
+  ['portal',[49.7,23.09,16.38],[56.79,23.4,8.16]],
+  ['chute',[-21.18,10.76,-6.36],[-18.67,6.87,-22.52]],
+  ['towerlet',[34.26,13.63,-8.54],[40.21,11.24,-20]],
+  ['fabric',[-24.37,29.69,59.4],[-20.12,29.54,54.7]],
+  ['valley',[-3,39,63],[-16.87,16.76,-30]]
+]
+const browser=await chromium.launch({headless:true,executablePath:browserPath(),args:['--disable-background-networking','--no-first-run','--enable-unsafe-swiftshader']})
+try{
+  const page=await browser.newPage({viewport:{width:1440,height:770},offline:true})
+  const errors=[],photos=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text().slice(0,720))})
+  await page.goto(pathToFileURL(path.resolve(folder,'index.html')).href,{timeout:180000})
+  const canvas=page.locator('canvas')
+  await page.waitForFunction(()=>document.querySelector('canvas').dataset.ready==='A01',null,{timeout:180000})
+  async function capture(name){
+    await page.waitForFunction(()=>!globalThis.riverStudy.stream.stats.busy,null,{timeout:120000})
+    const metrics=await page.evaluate(async()=>{
+      const {hash,camera,stream}=globalThis.riverStudy
+      const gl=document.querySelector('canvas').getContext('webgl2')
+      const clay=document.querySelector('#clay')
+      // Two consecutive toggles coalesce into a single render with the same
+      // materials, after all on-demand geometry and textures have settled.
+      clay.click();clay.click()
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+      return {hash,eye:camera.position.toArray(),direction:camera.getWorldDirection(camera.position.clone()).toArray(),
+        clay:clay.getAttribute('aria-pressed'),lost:gl.isContextLost(),error:gl.getError(),...stream.stats}
+    })
+    assert.ok(!metrics.lost&&!metrics.error&&!metrics.errors)
+    assert.ok(metrics.triangles<=metrics.maxExtra)
+    assert.ok(metrics.resident.length<=metrics.maxCells+metrics.layers)
+    photos.push({name,...metrics})
+    await canvas.screenshot({path:path.join(out,name+'.png'),timeout:120000})
+    console.log(name,metrics.resident.filter(p=>p.includes('paint')))
+  }
+  await page.locator('#clay').click()
+  await capture('initial-clay')
+  await page.locator('#clay').click()
+  for(const [name,eye,aim] of cameras){
+    await page.evaluate(({eye,aim})=>{
+      const {camera,stream}=globalThis.riverStudy
+      camera.position.fromArray(eye)
+      camera.lookAt(...aim)
+      camera.updateMatrixWorld()
+      const distance=camera.position.distanceTo(camera.position.clone().fromArray(aim))
+      stream.update(camera,distance,()=>{},true)
+    },{eye,aim})
+    await capture(name)
+    if(['drum','side','chute','fabric','portal'].includes(name)){
+      await page.locator('#clay').click()
+      await capture(name+'-clay')
+      await page.locator('#clay').click()
+    }
+  }
+  assert.deepEqual(errors,[])
+  await writeFile(path.join(out,'survey.json'),JSON.stringify(photos,null,2)+'\n')
+}finally{await browser.close()}

@@ -22,7 +22,9 @@ export function banks(x,z){
   // and the two pools. Preserve the river mouth below the lower fall.
   const spur=1-Math.hypot((x+57+.38*(z+103))/18,(z+103)/34)
   const gate=Math.hypot((x-54)*.91,(z-5)*.83)-7.91
-  return min(max(lip,spur*21+1.7*fb(.12*x,.06*z)),gate+2.45)
+  const bend=x+45.7-.033*(z+102)+1.82*sin(.126*z)
+  const channel=Math.hypot(bend,(z+108)*.288)-13.48+.85*fb(x*.113,z*.116)
+  return min(max(lip,spur*21+1.7*fb(.12*x,.06*z)),gate+2.45,channel)
 }
 export const road=z=>12.3+5.8*sin(z*.195+.86)-.077*z+18.4*ease((-z-67)/34)
 // Inverse of the court axis. The same clearance is used by terrain,

@@ -103,7 +103,8 @@ export function town(x,y,z,n){
   const lots=[]
   for(let i=0;i<n;i++){
     const a=i*2.399,s=Math.sqrt(i),w=r(1.91,3.13)
-    const u=x+cos(a)*s*3.18,t=z+sin(a)*s*2.74,h=r(4.7,10.3)+4.7/(1+s)
+    const u=x+cos(a)*s*2.86,t=z+sin(a)*s*2.74
+    const h=r(3.46,8.93)+4.7/(1+s)-.61*s+.87*cos(3*a)
     const base=y-8
     block('Limestone',tone(alabaster,r(.78,1.16)),[u,base+(h+8)/2,t],[w,h+8,w*1.12],[],true)
     const roof=new T.Euler(0,PI*.25,0)
@@ -114,6 +115,17 @@ export function town(x,y,z,n){
     }
     if(i%8===0)minaret(u+w*.41,y+h-3.4,t,w*.31,5.4)
     lots.push({x:u,z:t,w,d:w*1.12})
+  }
+  // Paired belfries rise above the terraced streets at the foot of the fan.
+  for(const k of [-1,1]){
+    const X=x+k*3.17,Z=z+4.34
+    block('Plaster','#faf6ff',[X,9.12,Z],[2.87,19.42,2.47])
+    for(let j=0;j<3;j++){
+      block('Glass','#596499',[X+.66*(j-1),17.05,Z+1.26],[.28,1.48,.078])
+      block('Limestone','#f1eaff',[X,18.39+.21*j,Z],[3+j*.13,.225,2.72+.13*j])
+    }
+    column('Azure','#766dc7',[X,20.03,Z],2.53,2.29,.04,4,[0,PI*.25,0])
+    rod('Copper','#c69c58',[X,21.13,Z],[X,22.06,Z],.063,.12)
   }
   return lots
 }

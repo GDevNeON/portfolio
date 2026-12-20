@@ -51,6 +51,20 @@ function compact(attrs,indices){
   for(let i=0;i<remap.length;i++)if(remap[i]<n)ids[remap[i]]=i
   return {attrs:select(attrs,ids),index:n<65536?Uint16Array.from(index):index}
 }
+// growth.js models each folded blade as four triangles. Tag the midrib
+// and lateral edges before decimation, so both levels use the same vein UVs.
+// Flower and drifting-leaf templates retain their own UVs.
+function leafCoordinates(g){
+  if(g.attrs.TEXCOORD_0||!g.index)return
+  const pattern=[0,1,2,1,4,2,2,4,3,0,2,3]
+  const n=g.attrs.POSITION.array.length/15
+  if(!Number.isInteger(n)||g.index.length!==12*n)return
+  for(let i=0;i<g.index.length;i++)if(g.index[i]!==pattern[i%12]+5*Math.floor(i/12))return
+  const uv=new Float32Array(n*10)
+  // Put the chart in [2,4] to distinguish it from the ordinary UV square.
+  for(let i=0;i<n;i++)uv.set([3,0,2,.51,3,.51,4,.51,3,1],i*10)
+  g.attrs.TEXCOORD_0={array:uv,size:2}
+}
 function reduce(g,kind){
   if(!g.index||g.index.length<180||kind==='River')return g
   const land=kind==='Land',cloud=kind==='Cloud'
@@ -146,6 +160,7 @@ export async function districtPackage(input,folder,dest){
     const {attributes,indices,material}=original.meshes[node.mesh].primitives[0]
     const kind=doc.materials[material].name
     const g={attrs:read(attributes),index:indices===undefined?null:get(indices).array}
+    if(kind==='Leaves')leafCoordinates(g)
     const verts=g.attrs.POSITION.array,p=new Vector3()
     if(kind==='Land'&&g.index){
       // Partition by triangle centroid, then lock every cut edge. Neighbours

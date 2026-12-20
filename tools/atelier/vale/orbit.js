@@ -150,7 +150,11 @@ const sky=new T.Mesh(new T.SphereGeometry(1,48,28),new T.ShaderMaterial({
       }
       sky=mix(sky,vapour,smoothstep(.49,.84,cloud)*clouds)*lightPower;
       ${stream?`float streak=valueNoise(dir*vec3(23.,260.,15.));
-      sky*=vec3(1.,.88,1.05)*(.94+.13*streak);`:''}
+      vec3 drift=vec3(dir.x,dir.y-.18*dir.x,dir.z);
+      float scud=valueNoise(drift*vec3(45.,451.,51.));
+      float veil=valueNoise(drift*vec3(11.,96.,9.));
+      sky*=vec3(1.,.87,1.07)*(.86+.15*streak+.11*scud+.06*veil);
+      sky=mix(sky,vapour*lightPower,.11*smoothstep(.45,.77,veil+.23*scud));`:''}
       sky=mix(sky,mistColor,distant);
       ${grid?`
         if(drawMirrorCloud&&cameraPosition.y<${(info.water.level??0).toFixed(3)}){
@@ -176,7 +180,10 @@ if(waterGeometry){
     .replace('vec3 outgoingLight = albedo;',
     valley?`vec3 deep=mix(vec3(.009,.042,.122),waterColor,smoothstep(-72.,-32.,worldPosition.x));
     float ripple=clamp(.88+.41*surfaceNormal.x+.32*surfaceNormal.z,.52,1.15);
-    vec3 outgoingLight=mix(albedo,deep*ripple*(.54+1.09*getShadowMask()),.82);`
+    vec3 outgoingLight=mix(albedo,deep*ripple*(.54+1.09*getShadowMask()),.82);
+    ${stream?`float ripplePhase=worldPosition.z*11.+worldPosition.x*2.7+surfaceNormal.z*8.;
+    float edge=smoothstep(.84,.99,cos(ripplePhase))*(1.-smoothstep(.38,1.83,fwidth(ripplePhase)));
+    outgoingLight+=vec3(.045,.131,.155)*edge*max(.0,surfaceNormal.x+.25);`:""}`
     :'vec3 outgoingLight = mix(albedo, waterColor * (.14 + .47 * getShadowMask()), .42);')
   scene.add(water)
 }
@@ -209,7 +216,7 @@ if(valley){
     // Lift the blue component of shaded stone and cloth, keeping white
     // clouds neutral. Preserve differentiation below the eaves.
     float fill=1.-smoothstep(.42,.95,l);
-    vec3 grade=(mix(vec3(l),c,1.34)-.59)*1.16+.566;
+    vec3 grade=${stream?'(mix(vec3(l),c,1.25)-.57)*1.106+.573':'(mix(vec3(l),c,1.34)-.59)*1.16+.566'};
     gl_FragColor.rgb=clamp(grade+fill*vec3(.009,.032,.047),.036,1.);`)
 }
 composer.addPass(output)

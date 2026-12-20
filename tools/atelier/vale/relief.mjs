@@ -1,0 +1,106 @@
+// Inspect A01 from the fixed source camera. Measure first-hit material runs,
+// never the projected pigments. No colours, lights, normals or textures enter.
+import {loadGeometry} from '../river/read.mjs'
+import {raster} from './pigment.mjs'
+import {Scene} from 'three'
+import {crc32,deflateSync} from 'node:zlib'
+import {writeFileSync,mkdirSync} from 'node:fs'
+import {join} from 'node:path'
+
+function png(file,w,h,sample){
+  const be=x=>{const b=Buffer.alloc(4);b.writeUInt32BE(x);return b}
+  const chunk=(tag,data)=>{const b=Buffer.concat([Buffer.from(tag),data]);return Buffer.concat([be(data.length),b,be(crc32(b))])}
+  const pixels=Buffer.alloc((w*3+1)*h)
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const c=sample(x,y),k=y*(w*3+1)+x*3+1
+    for(let i=0;i<3;i++)pixels[k+i]=Math.min(255,Math.max(0,Math.round(c[i])))
+  }
+  writeFileSync(file,Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),
+    chunk('IHDR',Buffer.concat([be(w),be(h),Buffer.from([8,2,0,0,0])])),
+    chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]))
+}
+const [file,out,...options]=process.argv.slice(2)
+mkdirSync(out,{recursive:true})
+const scene=new Scene()
+const {hash}=await loadGeometry(file,scene)
+for(const o of scene.children)o.material.name=o.name.split(' ')[0]
+scene.updateMatrixWorld()
+const factor=2,W=1920*factor,H=476*factor
+const {inv,material,categories}=raster(scene.children,{W,H,N:W*H,scale:factor/2})
+const name=i=>categories[material[i]-1]??(inv[i]?'misc':'sky')
+const index=(x,y)=>Math.floor(y*factor)*W+Math.floor(x*factor)
+const depth=i=>1/inv[i]
+function clay(x,y){
+  const i=y*W+x,z=depth(i)
+  if(!Number.isFinite(z))return [46,56,79]
+  const tangent=k=>{
+    const a=z-depth(i-k),b=depth(i+k)-z
+    return (Math.abs(a)<Math.abs(b)?a:b)*945*factor/z
+  }
+  const a=tangent(1),b=tangent(W),c=1-(x+.5-W/2)*a/(945*factor)-(y+.5-H/2)*b/(945*factor)
+  const light=(-.55*a-.68*b+.48*c)/Math.hypot(a,b,c)
+  let shade=0
+  for(const k of [-2,2,-2*W,2*W,-6*W,6*W,-6,6]){
+    const d=(z-depth(i+k))/z
+    if(d>.003)shade+=d<.024?7:12
+  }
+  const l=106+115*Math.max(-.54,light)-shade*.66
+  return name(i)==='River'?[68,111,142]:[l*1.02,l,l*.95]
+}
+png(join(out,'relief.png'),W,H,clay)
+for(const opt of options){
+  const [row,x0,x1]=opt.split(',').map(Number)
+  let last='',runs=[]
+  for(let x=x0;x<=x1;x++){
+    const i=index(x,row),d=depth(i),t=name(i)
+    if(t!==last){runs.push(x+t.slice(0,3)+':'+Math.round(d));last=t}
+  }
+  console.log(row,runs.join(' '))
+}
+
+// Hand read on Enhanced/01..12 at their mosaic positions. Coordinates in
+// 1920 x 476 units, half-open intervals. Multiple runs allow negative space.
+// The window restricts a test to the object (other roofs also use Azure).
+const checks=[]
+function section(group,starts,ends,lo,hi,types,rows){
+  for(const [y,...ranges] of rows){
+    const target=[],visible=[]
+    for(let x=starts*factor;x<ends*factor;x++){
+      const u=(x+.5)/factor,i=index(u,y),d=depth(i)
+      target.push(ranges.some((l,k)=>k%2===0&&u>=l&&u<ranges[k+1]))
+      visible.push(d>lo&&d<hi&&types.includes(name(i)))
+    }
+    const span=mask=>{
+      const a=mask.indexOf(true),b=mask.lastIndexOf(true)
+      return a<0?null:[starts+a/factor,starts+(b+1)/factor]
+    }
+    const count=filter=>target.filter((t,i)=>filter(t,visible[i])).length/factor
+    checks.push({group,y,target:ranges,outer:span(visible),hit:count((a,b)=>a&&b),
+      extra:count((a,b)=>!a&&b),missing:count((a,b)=>a&&!b)})
+  }
+}
+const masonry=['Azure','Limestone','Plaster','Glass','Copper','Masonry']
+section('lantern',1650,1725,65,81,masonry,[[42,1677,1704],[58,1670,1701],[70,1668,1698]])
+section('cupola',1590,1719,65,81,masonry,[[83,1658,1698],[90,1647,1704],[100,1636,1709],
+  [110,1628,1712],[120,1621,1714],[129,1615,1714],[145,1611,1706],[160,1606,1701],[173,1602,1697]])
+section('basilica',1712,1810,66,87,masonry,[[151,1760,1810],[158,1738,1810],[168,1719,1810],[180,1712,1804]])
+section('lighthouse',1280,1360,82,121,[...masonry,'Glow'],[[350,1334,1339],[358,1334,1339],[366,1333,1338]])
+section('waterfall',728,842,93,112,['Glacier','Foam'],[[371,779,806],[380,779,803],[390,778,785,790,802],
+  [400,777,784,789,800],[409,777,799]])
+section('sail',100,245,21,28,['Cloth'],[[144,150,205]])
+section('sail',100,382,21,28,['Cloth'],[[174,159,220],
+  [217,171,247],[247,179,266],[316,191,316],[355,194,347],[382,194,370],[417,192,375],[456,181,371]])
+section('channel',650,752,103,247,['River','Foam'],[[308,714,752],[316,706,752],[327,680,752],[336,676,752]])
+section('farFan',1240,1510,299,620,['Glacier','Rock'],[[35,1370,1425],[69,1331,1432,1463,1474],[99,1326,1477],[145,1304,1493],[172,1290,1475]])
+section('branch',1720,1870,40,69,['Bark'],[[23,1720,1748,1859,1870],[37,1720,1798,1867,1870],[54,1747,1864],[66,1784,1870]])
+const groups={}
+for(const {group,hit,extra,missing} of checks){
+  const v=groups[group]??={hit:0,extra:0,missing:0}
+  v.hit+=hit;v.extra+=extra;v.missing+=missing
+  v.iou=+(v.hit/(v.hit+v.extra+v.missing)).toFixed(4)
+}
+writeFileSync(join(out,'profiles.json'),JSON.stringify({hash,groups,checks},null,2)+'\n')
+console.table(groups)
+for(const [name,x,y,w,h] of [['tower',1560,0,360,366],['falls',640,238,320,238],['sail',0,0,480,476],['coast',1200,202,400,274],['peaks',340,0,1150,302]]){
+  png(join(out,name+'-clay.png'),w*factor,h*factor,(i,j)=>clay(i+x*factor,j+y*factor))
+}

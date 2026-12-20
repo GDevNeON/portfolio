@@ -1,4 +1,8 @@
-import {shelves} from './shelves.js'
+import {ridges} from './ridges.js'
+import {billow} from './clouds.js'
+import {oak} from './oak.js'
+import {lantern,basilica,archivolt} from './vault.js'
+import {shelves,spillway} from './shelves.js'
 import {windsong} from './windsong.js'
 import {T,scene,flush,v,PI,tau,sin,cos,abs,r,fb,tone,color,block,rod,column,torus,lathe,wire,oval,shape,loft,cast} from './form.js'
 import {stoneAt} from './outcrop.js'
@@ -11,33 +15,37 @@ const tree=(x,y,z,h,c,lean,rich)=>canopy(x,y,z,h,c,lean,rich,.38)
 const sun=v(-.58,.66,-.41).normalize(),fov=2*Math.atan(238/945)*180/PI
 
 function peaks(){
-  // Six independent outcrops, rooted in rock. Vertical fans are weathered
+  ridges()
+  // The supporting ridge behind the main outcrops is weathered
   // along their growth directions; the outer blades sweep over the valley.
-  for(const [x,z,size,count] of [[-70,-321,.97,57],[-33,-259,.32,18],[-112,-212,.16,24],[-108,-77,.11,11],[188,-383,.841,17],[-206,-323,.41,11]]){
+  for(const [x,z,size,count] of [[-70,-321,.97,57],[-33,-259,.32,18],[-112,-212,.16,24],[-108,-77,.11,11],[209,-383,.85,17],[-206,-323,.41,11]]){
     for(let j=0;j<count;j++){
       const a=j*2.399,u=Math.sqrt((j+.5)/count)
       const tx=x+cos(a)*u*41*size,tz=z+sin(a)*u*31*size
       const h=size*(124-68*u*u)*r(.72,1.31)
       const w=size*r(6.5,16.34)
-      const lean=x>0?.112+.28*cos(a)+.049*sin(2*a):cos(a)*(.09+u)*r(.72,1.04)+.01
+      const lean=x>0?-.024+.43*cos(a)+.048*sin(2*a):cos(a)*(.09+u)*r(.72,1.04)+.01
       const c=x>0||x< -200?color('#b48dce'):color('#1e3050').lerp(color('#4376a2'),r(.14,.98))
-      spire([tx,1,tz],[x>0?w*1.16:w,x>0?h*1.01:h,w*r(.49,1.17)],lean,(x>0?0:PI)+r(-.47,.47),j%8,c)
+      // Sample every shoulder even when a surveyed crest replaces it.
+      const depth=w*r(.49,1.17),yaw=PI+r(-.47,.47)
+      if(x<0&&x>-200)spire([tx,1,tz],[w,h,depth],lean*.76,yaw,j%8,c)
     }
   }
   for(let j=0;j<14;j++){
     // Stepped fan on the western slope, with long, almost horizontal ribs.
     const t=j/13
-    spire([-77-18*t,0,-180+19*t],[4.4+t*4,29+t*35,8],-1.28+t*.15,PI,j%7,'#687895')
+    spire([-77-18*t,0,-180+19*t],[3.4+t*3,25+t*27,7],-1.23+t*.15,PI,j%7,'#687895')
   }
   // Outward sweeping side fans, rooted in the shoulders below the city.
   for(const k of [-1,1])for(let j=0;j<15;j++){
     const t=j/14,w=r(3,8)
     spire([-68+k*(27+9*t),0,-263+r(-24,18)],[w*1.29,27+t*58,w*r(.58,1.25)],
-      -(1.48-.8*t+r(-.14,.14)),k>0?0:PI,j%8,j%4?'#49789f':'#b5c4d1')
+      -(1.26-.8*t+r(-.14,.14)),k>0?0:PI,j%8,j%4?'#49789f':'#b5c4d1')
   }
   for(let j=0;j<24;j++){
     const a=j/24,w=r(2.1,5.3)
-    spire([-45-a*8,r(-3,3),-46-a*21],[w,r(6,12)+a*16,w*1.17],-1.03+a*.22+r(-.14,.19),PI+r(-.31,.26),j%6,'#465578')
+    const y=r(-3,3),h=r(6,12)+a*11,tilt=-.9+a*.22+r(-.14,.19),spin=PI+r(-.31,.26)
+    if(j%3===0)spire([-45-a*6,y,-46-a*21],[w*.66,h,w*.91],tilt,spin,j%6,'#465578')
   }
   // The lower part of the fan comes to rest in the folded western bank.
   for(let j=0;j<13;j++){
@@ -112,46 +120,11 @@ function palace(){
     }
   }
   for(const side of [-1,1]){
-    flush()
-    const startTower=scene.children.length
-    minaret(x+side*4.04,y-.5,z+.69,side<0?3.41:1.72,side<0?16.31:9.28,true)
     if(side<0){
-      // A small blue slate spire sits above the white lantern.
-      column('Azure','#293d9b',[48.96,40.91,7.69],.84,2.74,.045,28)
-      // Scalloped cornice with a needle finial under each tile.
-      for(let j=0;j<56;j++){
-        const a=tau*j/56
-        const pt=(d,h)=>[48.96+d*sin(a),h,7.69+d*cos(a)]
-        rod('Azure',lapis,pt(3.79,33.91),pt(3.61,32.61),.184,.04,6)
-        rod('Copper',gold,pt(3.81,33.91),pt(3.62,32.6),.031,.62,6)
-      }
-      column('Azure',lapis,[48.96,29.68,7.69],3.77,.85,1,64)
-      // White fluted lantern, blue dress course and tiled line at the eaves.
-      column('Plaster','#bbbddd',[48.96,31.86,7.69],3.49,4.06,.97,48)
-      for(let j=0;j<32;j++){
-        const a=tau*j/32
-        column('Limestone',white,[48.96+.829*sin(a),38.95,7.69+.829*cos(a)],.071,1.82,.82,5)
-        for(const k of [-1,1]){
-          const f=a+k*.083
-          rod('Limestone',white,[48.96+3.79*sin(f),33.91,7.69+3.79*cos(f)],
-            [48.96+3.61*sin(a),32.5,7.69+3.61*cos(a)],.067,.42,5)
-        }
-      }
-    }
-    if(side<0){
-      // The seaward tower leans from its foot. Rotate the full lantern,
-      // dome, dress courses and drum together, retaining circular sections.
-      flush()
-      const incline=new T.Matrix4().makeTranslation(48.96,17.6,7.69)
-        .multiply(new T.Matrix4().makeRotationZ(-.158))
-        .multiply(new T.Matrix4().makeTranslation(-48.96,-17.6,-7.69))
-      for(const mesh of scene.children.slice(startTower)){
-        for(let j=0;j<mesh.count;j++){
-          mesh.getMatrixAt(j,transform)
-          mesh.setMatrixAt(j,transform.premultiply(incline))
-        }
-      }
-    }
+      // Keep the legacy course draws so the landscape seed stays independent.
+      for(let i=0;i<60*32;i++)r()
+      lantern()
+    }else minaret(x+4.04,y-.5,z+.69,1.72,9.28,true)
     for(let i=0;i<4;i++){
       const u=x+side*(4.2+i*1.41),w=z-6.7-i*2.48
       minaret(u,5.6,w,1.37,17.2+i*.74)
@@ -167,12 +140,7 @@ function palace(){
     block('Timber',tone('#743e24',.93+.13*sin(i)),[x+dx,20.77,z-7.63],[.256,5.46,.145])
   }
   for(let i=0;i<3;i++)block('Copper',gold,[x,18.9+i*1.84,z-7.541],[4.38,.081,.057])
-  lathe('Azure',lapis,[x,24.01,z-4.12],[[.013,0],[5.88,.01],[5.57,.32],[4.76,1.08],[3.58,2.22],[1.76,2.93],[.05,3.28]],72)
-  for(let i=0;i<44;i++){
-    const a=tau*i/44
-    const at=(s,h)=>[x+s*sin(a),h,z-4.12+s*cos(a)]
-    wire('Copper',gold,[at(5.88,24.05),at(5.57,24.36),at(3.58,26.27),at(.12,27.34)],.039)
-  }
+  basilica()
   span(x,y+2.1,z+.76,4.26,2.06,1.95,white,'#c9c3ee')
   for(const k of [-1,1])for(let i=0;i<3;i++){
     const px=x+k*(2.31+i*.36)
@@ -193,62 +161,34 @@ function palace(){
     for(const k of [-1,1])rod('Cloth','#a68054',[px+k*.11,floor+.75,pz],[px+k*.241,floor+.414,pz+.06],.057)
     for(const k of [-1,1])rod('Bark','#462e21',[px+k*.084,floor,pz],[px+k*.074,floor+.29,pz],.058)
   }
-  for(const side of [-1,1]){
-    const u=x+4.04*side
-    const radius=side<0?3.41:1.72
-    const top=y-.5+(side<0?16.31:9.28)
-    // Recessed blue lancet surrounds under the ring course.
-    for(let i=0;i<12;i++){
-      const a=tau*i/12
-      const pt=(d,h,angle=a)=>[u+radius*d*sin(angle),h,z+.69+radius*d*cos(angle)]
-      const h=top-radius*2.48
-      block('Azure','#426499',pt(.994,h-1.35),[radius*.288,3.96,.15],[0,a,0])
-      for(const k of [-1,1])column('Limestone',white,pt(1.015,h-1.35,a+.172*k),.096,4.24,.91,12)
-      for(let j=0;j<9;j++){
-        const b=PI*j/8
-        block('Limestone',white,pt(1.013,h+.67+.81*sin(b),a+.172*cos(b)),[.17,.37,.18],[0,a,b])
-      }
-    }
-  }
-  // Deep second arch, crowned with a lapis rosette.
-  for(let j=0;j<33;j++){
-    const a=PI*j/32,x=53+3.54*cos(a),y=20.9+4.18*sin(a)
-    block('Azure',j%2?lapis:'#5370cb',[x,y,9.14],[.36,.43,.72],[0,0,a])
-    block('Copper',gold,[x,y,9.52],[.33,.072,.119],[0,0,a])
-  }
-  for(let j=0;j<12;j++){
-    const a=tau*j/12
-    block('Azure',lapis,[53+.56*cos(a),24.2+.56*sin(a),9.85],[.74,.218,.22],[0,0,a])
-  }
-  torus('Copper',gold,[53,24.2,9.95],.89,.069,[0,0,0],48)
-  oval('Glass','#768bdc',[53,24.2,9.98],[.41,.41,.172])
+  archivolt()
   // Stepped gable infill follows both ridges down to the wall plate.
   for(let j=0;j<20;j++){
     const d=3.61-j*.18
-    block('Masonry','#555b77',[61.93,27.19+j*.19,11.26],[d*1.97,.205,5.19])
+    block('Masonry','#555b77',[65.52,30.79+j*.19,11.26],[d*1.97,.205,5.19])
     block('Masonry','#414961',[64.32,21.45+j*.14,15.66],[d*1.97,.151,5.68])
   }
   for(const k of [-1,1]){
-    rod('Timber','#29253b',[61.93+k*3.65,27.31,14.57],[61.93,31.1,14.57],.092,1)
+    rod('Timber','#29253b',[65.52+k*3.65,30.91,14.57],[65.52,34.7,14.57],.092,1)
     rod('Timber','#29253b',[64.32+k*3.65,21.48,19.06],[64.32,24.42,19.06],.092,1)
   }
   // Projecting slate eaves over a recessed east loggia.
-  block('Masonry','#607183',[61.92,21.21,11.3],[5.51,12.26,4.65],[],true)
+  block('Masonry','#607183',[65.52,23.01,11.3],[5.51,15.86,4.65],[],true)
   for(let j=0;j<5;j++){
-    const xx=59.46+1.22*j
-    column('Limestone','#bcb8ba',[xx,22.21,13.79],.125,9.49,1,16)
+    const xx=63.06+1.22*j
+    column('Limestone','#bcb8ba',[xx,24.01,13.79],.125,13.09,1,16)
     if(j===4)break
     block('Glass','#173355',[xx+.61,21.67,13.65],[.91,3.28,.17])
-    block('Glass','#3b4059',[xx+.61,25.29,13.65],[.91,2.04,.15])
+    block('Glass','#3b4059',[xx+.61,28.19,13.65],[.91,3.04,.15])
     for(let i=0;i<12;i++){
       const a=PI*i/11
-      block('Limestone','#acb8c9',[xx+.61+.54*cos(a),26.24+.63*sin(a),13.81],[.15,.19,.16],[0,0,a])
+      block('Limestone','#acb8c9',[xx+.61+.54*cos(a),29.84+.63*sin(a),13.81],[.15,.19,.16],[0,0,a])
     }
   }
   for(let i=0;i<20;i++){
     const d=3.67-i*.18
     for(const k of [-1,1]){
-      block('Azure',tone('#1e3647',.64+.26*sin(i)),[61.93+k*d,27.3+i*.19,11.26],[.31,.135,6.67],[0,0,-k*.76])
+      block('Azure',tone('#1e3647',.64+.26*sin(i)),[65.52+k*d,30.9+i*.19,11.26],[.31,.135,6.67],[0,0,-k*.76])
       block('Azure',tone('#253b47',.75+.24*sin(i)),[64.32+k*d,21.52+i*.14,15.66],[.3,.15,6.8],[0,0,-k*.6])
     }
   }
@@ -258,6 +198,16 @@ function palace(){
     column('Limestone','#c3c6bd',[xx,19.18,18.58],.11,4.68,.88,12)
     if(j<4)block('Glass','#303e4e',[xx+.58,19.57,18.47],[.88,2.48,.13])
   }
+  // Slatted lantern windows beneath the shadow of the upper gable.
+  for(let j=0;j<5;j++){
+    const cx=65.52+j-2
+    const rise=2.29-.68*abs(j-2)
+    block('Glass','#243345',[cx,30.91+rise/2,13.91],[.908,rise,.26])
+    for(const s of [-1,1])block('Timber','#414651',[cx+s*.456,30.91+rise/2,14.11],[.084,rise,.24])
+    for(let k=0;k<5;k++)block('Timber','#4a5e6d',[cx,30.99+k*.163,14.16],[.924,.105,.19],[.25,0,0])
+  }
+  for(let i=0;i<3;i++)block('Masonry','#627381',[65.52,30.84-i*.136,13.96],[7.42-.27*i,.126,.82])
+  for(let i=0;i<50;i++)block('Timber','#39414e',[62.18+.137*i,30.48,14.14],[.067,.31,.13])
   // Sloping east wing at the edge of the court.
   block('Plaster','#e4e7ec',[66.22,18.66,5.06],[5.1,11.5,10.81],[],true)
   for(let i=0;i<18;i++)for(const k of [-1,1]){
@@ -290,12 +240,6 @@ function palace(){
     column('Limestone',white,[42+k*.748,25.95,9.2],.081,1.62,1,8)
     rod('Copper',gold,[42+k*.81,26.74,9.2],[42,27.23,9.2],.078,.8)
   }
-  for(let i=0;i<19;i++){
-    const a=PI*i/18
-    const x=53+3.32*cos(a),y=20.21+3.32*sin(a)
-    block('Limestone',white,[x,y+1.01,9.4],[.47,1.5,.67],[0,0,a*.16-.21])
-    block('Azure',lapis,[x,y+1.41,9.76],[.32,.34,.14],[0,0,.785])
-  }
   cloister()
 }
 function grove(){
@@ -304,10 +248,10 @@ function grove(){
     const u=x+k*r(5.4,13),w=z+r(-6,9),base=bed(u,w)
     if(base>8&&Math.hypot(u-54,w-12)>6.3&&!(u>46&&u<56&&w>11))bush(j%3?'#7b971d':'#cda52e',[u,base+.42,w],r(.51,2.3),j,true)
   }
-  tree(59.7,16.81,13.4,6.32,'#aaca16',-.19,true)
-  tree(49.64,16.31,6.84,7.76,'#b2c80d',.105,true)
+  tree(61.2,16.81,13.4,5.72,'#aaca16',-.19,true)
+  tree(48.74,16.31,6.84,8.26,'#b2c80d',.105,true)
   tree(70.2,12.61,13.4,18.45,'#385117',-.18,true)
-  tree(58.9,15.82,20.31,9.19,'#527610',-.12,true)
+  tree(59.8,15.82,20.31,8.68,'#527610',-.12,true)
   tree(50.15,16.13,7.44,4.33,'#b1b80f',.09,true)
   for(let i=0;i<145;i++){
     const x=r(54.1,63),z=r(15,22),y=bed(x,z)
@@ -315,14 +259,14 @@ function grove(){
   }
   for(let j=0;j<7;j++){
     const a=j*.16
-    const pt=t=>[71-t*(17+j*.48)+1.9*sin(t*4+j),14+(28.3+j*.22)*Math.sin(t*1.87),16+(.43-a)*6*t]
+    const pt=t=>[71-t*(17+j*.48)+1.9*sin(t*4+j),14+(29.34+j*.22)*Math.sin(t*1.87),16+(.43-a)*6*t]
     // The seven high boughs spring from a fork on the exposed slope.
     const base=pt(0)
     const foot=[base[0]+.32,bed(base[0]+.32,base[2])-.62,base[2]]
     rod('Bark','#36241f',foot,base,1.06,.86,8)
     for(let i=0;i<10;i++){
       const t=i/10
-      rod('Bark','#36241f',pt(t),pt(t+.1),.87*(1-t)**1.4,.72)
+      rod('Bark','#36241f',pt(t),pt(t+.1),.62*(1-t)**1.5,.72)
       if(i<5)continue
       for(let n=0;n<5;n++){
         const [x,y,z]=pt(t+.02*n)
@@ -340,11 +284,11 @@ function grove(){
   }
   for(let j=0;j<62;j++){
     const a=j*2.399,h=r(1.08,2.68)
-    const p=[67+4.9*cos(a),35+2.6*sin(a)+r(-.72,.72),9+r(-4,5)]
+    const p=[67+4.9*cos(a),40.6+2.6*sin(a)+r(-.72,.72),4+r(-4,5)]
     rod('Bark','#412b22',[69,30,14],p,.114,.44)
     bush(j%3?'#37501e':'#61752b',p,h,j,true)
   }
-  tree(51.9,16.65,2.46,6.7,'#929f24',-.11)
+  tree(51.36,16.65,2.46,7.07,'#929f24',-.11)
 }
 
 function rivers(){
@@ -472,7 +416,7 @@ export function compose(){
   const grid=landscape()
   peaks()
   windsong()
-  const lots=town(-41,7.86,-211,31)
+  const lots=town(-41,6.69,-211,31)
   rivers()
   court(palace)
   grove()
@@ -562,10 +506,11 @@ export function compose(){
   // Extend an outcrop to the lip of the front fall.
   for(let j=0;j<9;j++){
     const x=-28+j*1.04
-    stoneAt('#715954',[x,3.63,-26],[1.52,6.42,2.31],[0,.038,.016],6,j)
+    stoneAt('#715954',[x,3.63,-26],[1.52,x> -21.2?5.33:6.42,2.31],[0,.038,.016],6,j)
   }
-  cataract(-17.12,-23.4,9.69,.39,3.18)
-  cataract(-20.06,-22.94,9.69,-.24,3.18)
+  spillway()
+  // Retain the random sequence of the two former sets of 19 jets and spray.
+  for(let j=0;j<2*19*16;j++)r()
   for(let j=0;j<8;j++){
     stoneAt('#776c74',[-21.3+j*.85,3.6,-104],[1.92,2.74,2.77],[.13,0,.15],6,j)
   }
@@ -585,10 +530,10 @@ export function compose(){
   for(let i=0;i<5;i++){
     const front=i===0
     const at=t=>[68-t*(front?22:11+i*1.35),33.1+(front?14.1:6.38)*sin(2.19*t)+.65*sin(i*3+t*9),
-      16-t*(front?-3:17+i*1.34)]
+      16-t*(front?-2:31+i*1.34)]
     for(let j=1;j<=12;j++){
       const p=at((j-1)/12),q=at(j/12)
-      const radius=t=>(front?1.63:1.09)*(1-t*.067)
+      const radius=t=>(front?.49:.42)*(1-t*.067)
       rod('Bark','#462a20',p,q,radius(j-1),radius(j)/radius(j-1),12)
       if(front){
         oval('Bark','#43281e',q,[radius(j),radius(j),radius(j)],[],9)
@@ -624,35 +569,11 @@ export function compose(){
   rod('Copper','#987432',[42.08,29.62,6.22],[42.08,30.7,6.22],.047,.93)
   rod('Copper','#987432',[41.76,30.36,6.22],[42.4,30.36,6.22],.05,.97)
   // Dark canopy just behind the slate roof, with a break around the finial.
-  tree(68,14,-7,23.4,'#2e501e',-.31,true)
-  tree(65.3,13,-5,19.4,'#7a8823',-.09,true)
-  tree(54.6,14.46,19.1,9.46,'#314c0c',-.21,true)
-  tree(56.3,14.41,18.2,8.91,'#4c660d',-.15,true)
-  // A bent fork above the loggia, clear of the lantern.
-  const limb=t=>[61-t*17,34.78+8.11*t+.94*sin(8*t),19.7+1.12*sin(t*5)]
-  rod('Bark','#382720',[66,12,16],[63,28,18],1.94,.87,10)
-  rod('Bark','#382720',[63,28,18],limb(0),1.77,.78,10)
-  rod('Bark','#382720',[63,28,18],[68,33.18,16],1.38,.82,9)
-  for(let i=0;i<12;i++){
-    const u=i/12
-    const p=limb(u),q=limb(u+1/12),radius=1.41-.96*u
-    rod('Bark','#41281e',p,q,radius,1-.08/radius,12)
-    oval('Bark','#3d241a',q,[radius-.08,radius-.08,radius-.08],[],10)
-    for(let k=0;k<9;k++){
-      const ridge=(pt,r,t)=>{
-        const a=.24*k+.15*sin(t*13+k)
-        return [pt[0]+.28*r*cos(a),pt[1]+r*cos(a),pt[2]+r*sin(a)]
-      }
-      const c=(i+2*k)%7===0?'#ac7230':k%3?'#281913':'#674322'
-      rod('Bark',c,ridge(p,radius,u),ridge(q,radius-.08,u+1/12),.044+.026*cos(4*k+i),.81,5)
-    }
-    if(i>6){
-      const [x,y,z]=limb(u)
-      const tip=[x-1.96,y+.23*sin(i*5),z+.61*cos(i)]
-      rod('Bark','#37281e',[x,y,z],tip,.23,.28,6)
-      bush('#42541b',tip,.91,i,true)
-    }
-  }
+  tree(79.4,14,-18,24.1,'#2e501e',-.31,true)
+  tree(77.8,13,-15.4,21.8,'#7a8823',-.09,true)
+  tree(56.1,14.46,19.1,8.6,'#314c0c',-.08,true)
+  tree(57.25,14.41,18.2,8.77,'#4c660d',-.15,true)
+  oak()
   // A second opening at the upper end of the flagged causeway.
   // Curved approach from the western gate to the paved court.
   // Meet the landing above row zero, clear of the turning stair.
@@ -666,32 +587,47 @@ export function compose(){
       block('Limestone','#ffeade',[x+.82*k*sin(yaw),17.32+.61*u,z+.82*k*cos(yaw)],[.319,.14,.31],[0,yaw,.151])
     }
   }
+  // Sunlit leaf clusters behind the arch and the two clusters on the west jamb.
+  for(let i=0;i<16;i++){
+    const a=i*2.4
+    bush(i%3?'#6a941b':'#354e28',[58.72+.94*sin(a),18.41+3.77*i/16,2.82+.86*cos(a)],.84+.39*cos(i),i,true)
+  }
+  for(let i=0;i<20;i++){
+    const a=i*2.399
+    bush(i%4?'#9fae1b':'#c6560a',[49.4+2.13*sin(a),23.11+2.54*cos(a),8.06+1.78*sin(i*.73)],.62+.36*sin(i),i,true)
+  }
+  // A stratified bank of cloud beneath the western spur, behind the shrouds.
+  for(let j=0;j<37;j++){
+    const u=j/36
+    const y=11.36+6.3*u+1.48*sin(j*2.399)
+    billow([-134+41*u,y,-61+4.3*cos(j)],[11.1+3.66*sin(j),4.19+1.37*cos(j),7.12],j,'#e4def1',4)
+  }
   return {title:'Thung lũng hoàng kim',views:[{n:0,eye:[0,31,80],target:[0,26.6,20]}],
     sail:[-21.68,32.62,54],grid,lots,foliage:{tuftCount},water:{level:0,near:125,far:880,tint:[.001,.278,.384]},fov,aspect:1920/476,
     sun:sun.toArray(),near:.18,far:1600,mist:[72,1020],haze:.32,air:[.65,.61,1.27],
     horizon:[10.6,4.24,6.64],zenith:[.29,.125,2.09],cloud:[12.6,8.43,11.83],skylight:.48,skyHeight:.123,skySign:1,cloudStrength:.296,
     // Point-light index, mist radius in metres, peak scattered radiance.
     halo:[[9,42,3.26,1.04,1.4],[10,40,3.69,1.23,1.96],[23,81,.28,.23,.68],
-      [26,4.55,.69,.38,.33],[17,4.1,.54,.29,.46],[13,5.61,.93,.61,.51],[37,3.86,.91,.55,.55],[38,2.48,1.11,.82,.75],
+      [26,4.55,.69,.38,.33],[17,4.1,.48,.27,.39],[13,4.31,.75,.46,.42],[37,3.26,.84,.61,.51],[38,2.09,.98,.71,.63],
       [2,14,.12,.14,.35],[25,16,.105,.19,.26],[5,44,.11,.08,.1]],
-    lights:[[45,26,9,10600,1,.83,.56,4.1],[53,22.33,16,2280,.29,.47,1,1.7],
-      [-42,29,-201,710000,.82,.77,1,12],[6,23,-23,114000,.89,1,.001,11],[-115,71,-217,327000,.56,.82,1,26],
+    lights:[[45,26,9,9970,1,.78,.48,4.1],[53,22.33,16,1700,.29,.47,1,1.7],
+      [-42,29,-201,710000,.82,.77,1,12],[6,23,-23,118000,.99,.91,.013,11],[-115,71,-217,327000,.56,.82,1,26],
       [83,30,-105,146000,1,.68,.38,13],[32,11,-21,1200,.95,.66,.46,10],
       [-165,92,-293,1581000,1,.59,.61,30],[-18,88,-269,426000,.86,.95,1,21],
-      [-157,82,-259,1880000,1,.62,.73,20],[37,64,-240,1190000,1,.61,.73,20],
-      [192,103,-339,970000,1,.73,.84,43],[-16,30,57,1250,1,.69,.55,3.4],
-      [32.11,10.47,16.51,2110,1,.63,.41,4.28],[-17,12,-14,24200,.45,.83,1,7.4],
+      [-157,82,-259,1880000,1,.62,.73,20],[37,64,-240,1350000,1,.64,.79,20],
+      [192,103,-339,1430000,1,.68,.66,43],[-16,30,57,1250,1,.69,.55,3.4],
+      [32.11,10.47,16.51,1610,1,.63,.41,4.28],[-17,12,-14,12600,.36,.79,1,8.9],
       [-60,37,-22,86200,.56,.73,1,16],[-104,51,-29,86200,1,.59,.42,15],
-      [47.4,29.4,10,10050,1,.68,.42,3.2],[55,23,13,4050,.57,.68,1,3.4],
+      [47.4,29.4,10,14400,1,.69,.45,3.2],[55,23,13,4050,.57,.68,1,3.4],
       [-183,81,-301,1730000,1,.69,.75,19],[49,71,-396,3170000,1,.72,.8,27],
-      [-98,29,-39,74000,1,.83,.74,15],[41,27,4,29300,1,.77,.48,4],
-      [171,64,-273,1380000,1,.72,.84,31],
+      [-98,29,-39,74000,1,.83,.74,15],[41,27,4,21600,1,.77,.48,4],
+      [183,89,-350,1560000,1,.77,.75,26],
       [-88,42,-79,119000,1,.7,.5,12],[-18,11,-34,29500,.79,.94,1,7],
       [-40,25.3,35,23800,1,.72,.58,6],[182,80,-299,670000,1,.64,.76,25],
-      [60,31.5,20.1,16940,.69,.85,1,5.1],[-68,15,-31,24000,.57,.78,1,13],
-      [65,34,8,19600,.82,.93,1,7],[46,21,18,1820,.91,1,.71,3],
-      [-28,30,58,1610,1,.81,.58,4.7],[53,33,-9,30400,1,.75,.51,6.7],
-      [56,25,21,4960,.67,.91,1,5.6],[45,38,16,3760,1,.91,.53,4.6],
+      [60,31.5,20.1,10200,.55,.76,1,5.1],[-68,15,-31,24000,.57,.78,1,13],
+      [65,34,8,11100,.49,.67,1,7],[46,21,18,1820,.91,1,.71,3],
+      [-28,30,58,1610,1,.81,.58,4.7],[53,33,-9,25200,1,.75,.56,6.7],
+      [56,25,21,3710,.61,.79,1,5.6],[51.34,42,17.9,6320,1,.78,.35,3.16],
       [36,17,14,1620,.7,1,.88,3.8],
       [35.68,12.37,15.8,610,1,.76,.63,3.14],[28.72,11.31,18.9,910,1,.77,.65,2.8]],
   }

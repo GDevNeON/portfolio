@@ -109,8 +109,8 @@ export function spire(p,s,lean,spin,j,base){
     const planes=abs(sin(5*q+.15*cos(8*q)))**.46
     const split=.19*abs(sin(6*q))+.25*planes
     const width=pole?0:sin(t*PI)**.73*(1.29-.28*t)
-    const d=width*(.58+split+.26*grain+.098*noise(t*16,13*q))
-    const h=t+width*(.044*grain+.05*cos(4*q+.31*sin(t*8)))
+    const d=width*(.58+split+.157*grain+.047*noise(t*16,13*q))
+    const h=t+width*(.031*grain+.038*cos(4*q+.31*sin(t*8)))
     const blade=sin(q*10.3+t*3.1+j)
     const edge=abs(blade)**18
     const tint=color('#64637a').lerp(color('#d8e0ff'),.27+.34*t+.26*grain)
@@ -120,21 +120,6 @@ export function spire(p,s,lean,spin,j,base){
   const angle=[.072*sin(j),spin,lean]
   const g=shape('kyanite'+j,()=>loft(34,24,section))
   cast(g,p[2]>-115||j%3?'Rock':'Glacier',base,p,s,angle)
-  // Inclusions follow each blade's warped section and inherit its complete transform.
-  // Taper both ends into the rock. Forks split off at the same longitudinal station.
-  if(p[2]>-100)return
-  for(let seam=0;seam<3;seam++){
-    const ridge=shape('kyanite-seam'+j+'-'+seam,()=>loft(24,4,(u,b,pole)=>{
-      const t=.24+.048*sin(7*j)+u*(seam===1?.51:.636)
-      const a=4.22+.56*sin(6*t+j)+.15*sin(16*t+3*j)+.047*sin(47*t)+
-        (seam===1?1.5*Math.max(0,t-.54):seam===2?-2.42:0)
-      const [x,y,z]=section(t,a,false)
-      const w=pole?0:(seam?.011:.017)*sin(PI*u)**.51*(1+.31*sin(64*t))
-      const d=.012+w*cos(b)
-      return [x+cos(a)*d,y+w*.078*sin(b),z+sin(a)*d,tone('#ecffff',.65+.34*sin(PI*u))]
-    }))
-    cast(ridge,'Glow',seam===2?'#fff2fa':'#8ac6de',p,s,angle)
-  }
 }
 
 export function terraces(){
@@ -165,8 +150,8 @@ export function terraces(){
     const s=r(1.41,3.19)
     stoneAt(tone('#776276',r(.71,1.19)),[x,y*.38-1.21,z],[s,y*.58,s*.93],[.16,a,.22],6,j%7)
   }
-  cumulus(34,7.62,9,2.84,'#fff6ed')
-  cumulus(32.74,8.24,13.1,2.79,'#fff1ee')
+  cumulus(34,7.22,9,1.92,'#fff6ed')
+  cumulus(32.74,7.46,13.1,1.67,'#fff1ee')
   cumulus(-110,17,-37,3.75,'#fbf6ff')
   cumulus(-123,20,-55,4.3,'#fbf6ff')
   for(let k=0;k<54;k++){
@@ -183,7 +168,7 @@ export function terraces(){
   for(let i=0;i<35;i++){
     const f=i/34,y=7.62+3.84*f+1.44*cos(i*4.59)
     billow([27.62+8.12*f,y,15.22+2.32*sin(i*2.4)],
-      [1.39+.68*sin(i),.68+.43*cos(i*3.2),1.33],i,'#ffe3de',2)
+      [1.14+.51*sin(i),.42+.29*cos(i*3.2),1.08],i,'#ffe3de',2)
   }
   // Small edge lobes on the two backlit crowns.
   for(let j=0;j<150;j++){

@@ -12,7 +12,7 @@ const clip=(x,a,b)=>Math.min(b,Math.max(a,x))
 const sha=b=>createHash('sha256').update(b).digest('hex')
 
 // The archived twelve paintings and Cycles control are RGB8 non-interlaced PNGs.
-function rgb(file,w,h,hash){
+export function rgb(file,w,h,hash){
   const f=readFileSync(file),data=[]
   if(hash)assert.equal(sha(f),hash.toLowerCase(),file)
   assert.equal(f.readUInt32BE(16),w)
@@ -38,7 +38,7 @@ function rgb(file,w,h,hash){
   }
   return dest
 }
-function resample(W,dest,left,top,width,height,pixels,w,h){
+export function resample(W,dest,left,top,width,height,pixels,w,h){
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
     const u=clip((x+.5)*w/width-.5,0,w-1.001),v=clip((y+.5)*h/height-.5,0,h-1.001)
     const dx=u%1,dy=v%1,k=3*(Math.floor(v)*w+Math.floor(u))
@@ -51,12 +51,12 @@ function resample(W,dest,left,top,width,height,pixels,w,h){
 }
 // Visibility is computed from the same indexed triangles and instance
 // transforms that go into the GLB. Interpolate reciprocal axial distance.
-function raster(objects,{W,H,N,scale}){
+export function raster(objects,{W,H,N,scale}){
   const inv=new Float32Array(N),strength=new Float32Array(N)
-  const rate={Land:1,Rock:1,Limestone:.93,Masonry:1,Cloth:.86,Azure:.76,Plaster:.9,
-    Leaves:.79,Grass:.94,Bark:.83,Glacier:.95,Timber:.62,Glass:.4,Shell:.5,Petal:.57}
+  const rate={Land:1,Rock:1,Limestone:.93,Masonry:1,Cloth:.86,Azure:.88,Plaster:.94,
+    Leaves:.79,Grass:.94,Bark:.83,Glacier:1,Timber:.62,Glass:.4,Shell:.5,Petal:.57}
   const material=new Uint8Array(N)
-  const categories=['Land','Rock','Limestone','Masonry','Cloth','Azure','Plaster','Leaves','Grass','Bark','Glacier','Timber','Glass','Shell','Petal']
+  const categories=['Land','Rock','Limestone','Masonry','Cloth','Azure','Plaster','Leaves','Grass','Bark','Glacier','Timber','Glass','Shell','Petal','River','Copper','Foam','Glow','Crystal']
   let active=0
   const m=new Matrix4(),slope=4.4/60,c=1/Math.hypot(1,slope)
   function triangle(p,a,b,d,weight){
@@ -197,8 +197,32 @@ export function pigment(objects,control,archive,gain,scale=1){
     if(x>2780&&y>410&&y<753&&kind==='Plaster'&&blue>40)strength[i]*=.36
     if(kind==='Rock'&&x>2420&&x<2960&&y>389&&cyan>50)strength[i]*=.49
     if(kind==='Leaves'&&x<2000&&y>460)allowed=.19
+    // A strand of ink across an unrelated object becomes a false ridge
+    // under parallax. Keep pigment on the same family of surfaces.
+    if(x>3150&&y<475){
+      if(kind==='Azure'&&blue<12&&g>r-18)allowed*=.34
+      if(['Limestone','Plaster'].includes(kind)&&contrast>84)allowed*=.16
+      if(kind==='Leaves'&&(red>18||cyan< -4||blue>17))allowed*=.19
+      if(kind==='Bark')allowed=(red>0&&blue<4)?.97:.12
+    }
+    if(kind==='Rock'||kind==='Glacier'){
+      // Cold, raked planes in the three fans can take much finer strokes
+      // than foreground cliffs intersecting orange leaves and white water.
+      if(y<485&&x>860&&x<3000&&blue>9&&g-b<8)allowed=1
+      if(y>510&&blue>31&&base[k]>base[k+2]+18)allowed*=.19
+      if(y>661&&x>1350&&x<1670&&kind==='Glacier'&&red>11)allowed=0
+      if(x<930&&red>23)allowed=0
+    }
+    if(kind==='Cloth'&&x<900&&red<12)allowed=0
+    if(kind==='Timber'&&x<940)strength[i]*=.46
+    if(kind==='Land'&&leaf>38&&red<49)allowed=1
+    if(kind==='Leaves'&&x>2770&&y>492&&leaf<13)allowed*=.22
+    if(y>723&&x>3210&&kind==='Limestone'&&leaf>18)allowed*=.17
     affinity[i]=allowed*clip((165-cast)/93,.18,1)*clip((187-value)/105,.16,1)
     confidence[i]=clip((155-value)/87,.13,1)*clip((142-cast)/92,.26,1)
+    if(kind==='Rock'&&x<850&&red>20)confidence[i]*=.37
+    if(kind==='Leaves'&&x>2850&&y<382)confidence[i]*=.51
+    if(kind==='Cloth'&&x<900&&red<12)confidence[i]*=.32
   }
   for(let c=0;c<3;c++){
     const paint=means(ref,c,6*scale,size),render=means(base,c,6*scale,size)
@@ -213,7 +237,12 @@ export function pigment(objects,control,archive,gain,scale=1){
       const relief=clip(Math.log2((base[j]+30)/(render[i]+30)),-.55,.55)
       const broad=clip(Math.log2((wide[i]+40)/(area[i]+40)),-.78,.78)
       const local=affinity[i],tone=broad*(1-local)*confidence[i]+bias*local
-      const adjustment=strength[i]*gain*(3.16*tone+2.64*local*stroke-.66*local*relief)
+      const kind=categories[material[i]-1]
+      const mineral=kind==='Land'||kind==='Glacier'||kind==='Rock'
+      const detail=mineral?3.28:kind==='Bark'?3.46:kind==='Cloth'?2.48:2.89
+      // Retain some true shading and reduce coarse tint swings under the
+      // fine grain. The new cuts, roof lips and bark already take shadows.
+      const adjustment=strength[i]*gain*(2.58*tone+detail*local*stroke-.53*local*relief)
       // 1/21 EV steps keep colour banding low and repeated deltas compressible.
       atlas[offset[i]+c]=clip(128+2*Math.round(21*adjustment),2,254)
     }

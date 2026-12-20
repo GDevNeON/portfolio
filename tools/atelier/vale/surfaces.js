@@ -129,6 +129,7 @@ const pageGLSL=`
   }
 `
 export function surfaceFinish(mat,kind,info,paint){
+  const foldedLeaf=!!paint?.pages&&kind==='Leaves'
   const painted=paint&&!['Cloud','River','Glow','Foam','Copper'].includes(kind)
   const {variation,specular}=mat.userData
   if(!Number.isFinite(variation+specular))throw Error('Missing surface profile for '+kind)
@@ -147,8 +148,10 @@ export function surfaceFinish(mat,kind,info,paint){
   if(glow)mat.emissive.setRGB(glow,glow,glow)
   mat.customProgramCacheKey=()=>kind+(painted?(paint.pages?'-paged':'-painted'):'-mineral')
   mat.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 worldPigment;\n'+shader.vertexShader.replace(
+    const leafUV=foldedLeaf?'varying vec2 veinUV;\n':''
+    shader.vertexShader=leafUV+'varying vec3 worldPigment;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',`#include <begin_vertex>
+        ${foldedLeaf?'veinUV=uv;':''}
         vec4 pointPigment=vec4(position,1.);
         #ifdef USE_INSTANCING
           pointPigment=instanceMatrix*pointPigment;
@@ -160,7 +163,7 @@ export function surfaceFinish(mat,kind,info,paint){
       shader.uniforms.nearMap={value:paint.pages.texture}
       shader.uniforms.layerId={value:paint.pages.indices}
     }
-    shader.fragmentShader=(painted?(paint.pages?pageGLSL:brushGLSL):'')+field+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.fragmentShader=leafUV+(painted?(paint.pages?pageGLSL:brushGLSL):'')+field+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       ${painted?'diffuseColor.rgb*=pigmentAt(worldPigment);':''}
       vec3 pigmentP=worldPigment*${scale.toFixed(3)};
@@ -178,6 +181,59 @@ export function surfaceFinish(mat,kind,info,paint){
         vec2 yarn=vec2(worldPigment.y+.046*worldPigment.z,worldPigment.x-.23*worldPigment.y)*345.;
         vec2 thread=sin(yarn)*(1.-smoothstep(vec2(1.1),vec2(3.),fwidth(yarn)));
         diffuseColor.rgb*=1.+.038*thread.x+.023*thread.y+.014*thread.x*thread.y;
+      `:''}
+      ${foldedLeaf?`
+        // Veins travel with the crease, taper before the margin and disappear
+        // when a blade is smaller than a few pixels in the current view.
+        float t=veinUV.y;
+        float x=abs(veinUV.x-3.);
+        float blade=step(1.8,veinUV.x);
+        float scaleUV=length(fwidth(veinUV));
+        float resolve=blade*(1.-smoothstep(.035,.18,scaleUV));
+        float midrib=(1.-smoothstep(.005,.043+scaleUV,x))*(1.-.67*t);
+        float arch=t-.23*x+.057*x*x;
+        float lateral=(1.-smoothstep(.016,.078+scaleUV,abs(fract(arch*7.2)-.5)))*
+          (1.-smoothstep(.4,.92,x));
+        float vein=resolve*(midrib+.45*lateral);
+        surfaceHeight+=vein*.25;
+        diffuseColor.rgb*=1.+.16*vein+.072*resolve*(1.-t);
+        diffuseColor.rgb+=vec3(.056,.072,.014)*vein;
+      `:''}
+      ${paint?.pages&&kind==='Bark'?`
+        // Along-grain channels curve around the elbows of the big oak.
+        // Use a low-frequency field to bend both early and late wood.
+        vec3 p=worldPigment;
+        float axis=smoothstep(29.,36.,p.y);
+        vec2 cut=mix(p.xz,vec2(p.y+.198*p.x,p.z+.072*p.x),axis);
+        float line=dot(cut,vec2(43.,21.))+4.8*grain+9.3*broad;
+        float groove=(1.-smoothstep(.14,.54,abs(sin(line))))*
+            (1.-smoothstep(.49,1.44,fwidth(line)));
+        surfaceHeight+=.24*grain-.24*groove;
+        diffuseColor.rgb*=vec3(1.04,.98,.93)*(.99-.21*groove+.21*fleck);
+        if(p.y>33.)diffuseColor.rgb*=mix(vec3(1.),vec3(1.55,1.39,.95),smoothstep(.17,.42,grain+.34*broad));
+      `:''}
+      ${paint?.pages&&(ice||kind==='Rock')?`
+        // Striae in the inclined fans, broken beds on the lower cliffs.
+        // Derivatives fade each frequency separately as the camera recedes.
+        vec3 p=worldPigment;
+        float fan=smoothstep(15.,29.,p.y);
+        float skew=clamp((p.x+42.)*.008,-.81,.79)*fan;
+        float joint=p.x-skew*p.y+.38*p.z+.14*grain+1.17*broad;
+        float seam=joint*17.;
+        float line=(1.-smoothstep(.0,.28,abs(sin(seam))))*
+          (1.-smoothstep(.38,1.48,fwidth(seam)));
+        float crease=line*clamp(.36+grain*2.9,0.,1.);
+        surfaceHeight+=.19*fleck-.18*crease;
+        diffuseColor.rgb*=1.-.24*crease+.17*fleck;
+        diffuseColor.rgb+=vec3(.024,.04,.062)*max(0.,grain)*fan;
+      `:''}
+      ${paint?.pages&&(kind==='Azure'||kind==='Plaster'||kind==='Limestone')?`
+        // Hand-laid glaze and small plaster chips on all sides of the drum.
+        vec3 pt=worldPigment;
+        float band=pt.y*112.+pt.x*4.1+pt.z*3.9+grain*9.+fleck*3.;
+        float stroke=sin(band)*(1.-smoothstep(.71,2.43,fwidth(band)));
+        surfaceHeight+=.056*stroke+.08*fleck;
+        diffuseColor.rgb*=1.+.039*stroke+.1*fleck;
       `:''}
       ${stone?`
         float beds=sin(worldPigment.y*4.7+worldPigment.x*.6+worldPigment.z*.43+broad*3.7);
