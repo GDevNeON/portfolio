@@ -3,7 +3,7 @@ import {FullScreenQuad,Pass} from 'three/addons/postprocessing/Pass.js'
 
 // Use each GLB lobe's position, rotation and radii to populate one continuous
 // participating medium. No depth inferred from pixels. Clay retains source meshes.
-export function cloudGrid(lobes,sun){
+export function cloudGrid(lobes,sun,pitch=.52){
   const centres=[],bounds=new T.Box3(),m=new T.Matrix4(),anchor=new T.Vector3()
   for(const mesh of lobes){
     mesh.updateWorldMatrix(true,false)
@@ -17,7 +17,6 @@ export function cloudGrid(lobes,sun){
     }
   }
   if(!centres.length)throw Error('Missing cloud instances')
-  const pitch=.52
   bounds.expandByScalar(2*pitch)
   const origin=bounds.min
   const dims=bounds.getSize(anchor).divideScalar(pitch).ceil()
@@ -80,7 +79,7 @@ export function cloudGrid(lobes,sun){
       if(a<0||a>=w||b<0||b>=h||c<0||c>=d)break
       tau+=fog[2*(a+w*(b+h*c))]*(2*pitch/255)
     }
-    fog[i*2+1]=Math.round(255*Math.exp(-.235*tau))
+    fog[i*2+1]=Math.round(255*Math.exp(-.235*tau*.52/pitch))
   }
   const map=new T.Data3DTexture(fog,w,h,d)
   map.format=T.RGFormat
@@ -88,12 +87,13 @@ export function cloudGrid(lobes,sun){
   map.needsUpdate=true
   const extent=dims.clone().multiplyScalar(pitch)
   return {stats:{lobes:centres.length,dims:dims.toArray(),occupied:occupied.length,pitch},
-    uniforms:{cloudVolume:{value:map},cloudBase:{value:origin},cloudExtent:{value:extent}}}
+    uniforms:{cloudScale:{value:.52/pitch},cloudVolume:{value:map},cloudBase:{value:origin},cloudExtent:{value:extent}}}
 }
 
 // Integrate radiance along a finite world-space ray. The mirror camera uses
 // the very same density and lighting field, but a coarser step.
 export const cloudTrace=`
+  uniform float cloudScale;
   uniform highp sampler3D cloudVolume;
   uniform vec3 cloudBase,cloudExtent;
   vec4 scatterCloud(vec3 eye,vec3 dir,float limit,float pitch){
@@ -116,7 +116,8 @@ export const cloudTrace=`
       float height=smoothstep(-5.,65.,pos.y);
       vec3 skyLight=mix(vec3(.12,.235,.401),vec3(.35,.51,.81),height);
       vec3 light=skyLight+vec3(1.68,1.57,1.42)*gas.y;
-      float alpha=1.-exp(-gas.x*.51*stepSize);
+      if(cloudScale<.5)light=vec3(1.12,.89,1.63)+gas.y*vec3(8.3,5.8,6.1);
+      float alpha=1.-exp(-gas.x*.51*stepSize*cloudScale);
       result+=remaining*alpha*light;
       remaining*=1.-alpha;
     }
@@ -125,13 +126,17 @@ export const cloudTrace=`
 `
 
 export class CloudPass extends Pass{
-  constructor(grid,camera){
+  constructor(grid,camera,info={}){
     super()
+    const halo=info.halo??[]
+    const beams=halo.map(([index,radius])=>new T.Vector4(...info.lights[index].slice(0,3),radius))
+    const tint=halo.map(row=>new T.Vector3(...row.slice(2)))
     this.needsSwap=false
     this.camera=camera
     this.material=new T.ShaderMaterial({
+      defines:{HALO_COUNT:halo.length},
       transparent:true,premultipliedAlpha:true,depthWrite:false,depthTest:false,
-      uniforms:{...grid.uniforms,opaqueDepth:{value:null},eyeWorld:{value:camera.matrixWorld},
+      uniforms:{...grid.uniforms,beams:{value:beams},tint:{value:tint},opaqueDepth:{value:null},eyeWorld:{value:camera.matrixWorld},
         invLens:{value:camera.projectionMatrixInverse}},
       vertexShader:`varying vec2 st;
         void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -139,11 +144,26 @@ export class CloudPass extends Pass{
         varying vec2 st;
         uniform sampler2D opaqueDepth;
         uniform mat4 eyeWorld,invLens;
+        #if HALO_COUNT > 0
+          uniform vec4 beams[HALO_COUNT];
+          uniform vec3 tint[HALO_COUNT];
+        #endif
         void main(){
           float z=texture2D(opaqueDepth,st).x;
           vec4 p=invLens*vec4(st*2.-1.,z*2.-1.,1.);
           vec3 ray=mat3(eyeWorld)*(p.xyz/p.w);
-          gl_FragColor=scatterCloud(eyeWorld[3].xyz,normalize(ray),length(ray),.56);
+          vec3 eye=eyeWorld[3].xyz,dir=normalize(ray);
+          float limit=length(ray);
+          gl_FragColor=scatterCloud(eye,dir,limit,.56);
+          #if HALO_COUNT > 0
+            for(int i=0;i<HALO_COUNT;i++){
+              vec3 delta=beams[i].xyz-eye;
+              float radius=beams[i].w,t=dot(delta,dir);
+              vec3 d=cross(delta,dir)/radius;
+              vec2 fraction=clamp(.5+.5*vec2(t,limit-t)/radius,0.,1.);
+              gl_FragColor.rgb+=tint[i]*exp(-2.*dot(d,d))*fraction.x*fraction.y;
+            }
+          #endif
         }`
     })
     this.quad=new FullScreenQuad(this.material)

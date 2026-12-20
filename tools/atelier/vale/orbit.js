@@ -26,13 +26,15 @@ controls.zoomToCursor=true
 controls.minDistance=near*2.5
 controls.maxDistance=far*.69
 const objects=scene.children.filter(m=>m.isMesh).map(o=>[o,o.material])
+const pigments=new WeakMap()
 const clay=new T.MeshStandardMaterial({color:0xc2b9ad,roughness:.89,side:T.DoubleSide})
 const size={A01:142,A02:30,A03:44,A04:20,A05:43,A06:34,A07:148,A08:81,A09:86}[id]
 const tint=c=>new T.Color().fromArray(c)
 const sun=new T.Vector3(...info.sun)
-const lobes=id==='A04'?objects.filter(([,mat])=>mat.name==='Cloud').map(([o])=>o):[]
-const grid=id==='A04'?cloudGrid(lobes,sun):null
-const vapor=grid?new CloudPass(grid,camera):null
+const valley=id==='A01'&&!!info.sail
+const lobes=valley||id==='A04'?objects.filter(([,mat])=>mat.name==='Cloud').map(([o])=>o):[]
+const grid=lobes.length?cloudGrid(lobes,sun,valley?2.24:.52):null
+const vapor=grid?new CloudPass(grid,camera,info):null
 for(const o of lobes)o.visible=false
 const key=new T.DirectionalLight(0xffe8d0,info.energy??7.15)
 key.castShadow=true
@@ -46,14 +48,14 @@ key.shadow.normalBias=size*.00074
 key.shadow.bias=-.000095
 key.shadow.autoUpdate=false
 key.shadow.needsUpdate=true
-const bounce={A01:1.31,A03:1.6,A04:1.48,A07:1.1,A09:1.28}[id]??1
+const bounce={A01:valley?.52:1.31,A03:1.6,A04:1.48,A07:1.1,A09:1.28}[id]??1
 scene.add(key,key.target,new T.HemisphereLight(0xdceaff,0x958675,(info.skylight??.67)*3.34*bounce))
 // Approximate the two broad fill lights in the bay with short-range
 // emitters. Keep the distant tower and sky at their authored exposure.
 const bounceLights=id==='A09'?[-1,1].map(s=>[s*5.8,5.6,12.5,860,.78,.89,1.,5.]):[]
 const sources=[...info.lights??[],...bounceLights]
 for(const [x,y,z,power,r,g,b] of sources){
-  const light=new T.PointLight(new T.Color(r,g,b),power/(4*Math.PI))
+  const light=new T.PointLight(new T.Color(r,g,b),power*(valley?.58:1)/(4*Math.PI))
   light.position.set(x,y,z)
   scene.add(light)
 }
@@ -120,7 +122,7 @@ const sky=new T.Mesh(new T.SphereGeometry(1,48,28),new T.ShaderMaterial({
       sky=mix(sky,vapour,smoothstep(.49,.84,cloud)*clouds)*lightPower;
       sky=mix(sky,mistColor,distant);
       ${grid?`
-        if(drawMirrorCloud&&cameraPosition.y<${info.water.level.toFixed(3)}){
+        if(drawMirrorCloud&&cameraPosition.y<${(info.water.level??0).toFixed(3)}){
           vec4 mist=scatterCloud(cameraPosition,dir,2800.,1.32);
           sky=sky*(1.-mist.a)+mist.rgb;
         }
@@ -141,7 +143,10 @@ if(waterGeometry){
   water.material.fragmentShader=water.material.fragmentShader
     .replace('100.0, 2.0, 0.5','68.0, 0.63, 0.42')
     .replace('vec3 outgoingLight = albedo;',
-    'vec3 outgoingLight = mix(albedo, waterColor * (.14 + .47 * getShadowMask()), .42);')
+    valley?`vec3 deep=mix(vec3(.009,.042,.122),waterColor,smoothstep(-72.,-32.,worldPosition.x));
+    float ripple=clamp(.88+.41*surfaceNormal.x+.32*surfaceNormal.z,.52,1.15);
+    vec3 outgoingLight=mix(albedo,deep*ripple*(.54+1.09*getShadowMask()),.82);`
+    :'vec3 outgoingLight = mix(albedo, waterColor * (.14 + .47 * getShadowMask()), .42);')
   scene.add(water)
 }
 const target=new T.WebGLRenderTarget(16,16,{type:T.HalfFloatType,samples:4})
@@ -158,9 +163,20 @@ ao.render=(renderer,write,read,...rest)=>{
 composer.addPass(new RenderPass(scene,camera))
 composer.addPass(ao)
 if(vapor)composer.addPass(vapor)
-const glow=new UnrealBloomPass(new T.Vector2(16,16),info.bloom??.06,.34,2.65)
+const glow=new UnrealBloomPass(new T.Vector2(16,16),info.bloom??.06,.34,valley?5.7:2.65)
 composer.addPass(glow)
-composer.addPass(new OutputPass())
+const output=new OutputPass()
+if(valley){
+  // Bring the neutral WebGL AgX transform closer to the contrast and
+  // chroma of the Blender view. Retain headroom before the display curve.
+  output.material.fragmentShader=output.material.fragmentShader.replace(
+    'gl_FragColor = sRGBTransferOETF( gl_FragColor );',
+    `gl_FragColor = sRGBTransferOETF( gl_FragColor );
+    vec3 c=gl_FragColor.rgb;
+    float l=dot(c,vec3(.2126,.7152,.0722));
+    gl_FragColor.rgb=clamp((mix(vec3(l),c,1.41)-.59)*1.21+.541,.022,1.);`)
+}
+composer.addPass(output)
 let pending=false,resetting=false
 function schedule(){
   if(pending)return
@@ -189,7 +205,16 @@ $('#reset').onclick=reset
 $('#clay').onclick=()=>{
   const active=$('#clay').getAttribute('aria-pressed')!=='true'
   $('#clay').setAttribute('aria-pressed',String(active))
-  for(const [o,material] of objects)o.material=active?clay:material
+  for(const [o,material] of objects){
+    // InstancedMesh multiplies even a neutral material by its per-instance tint.
+    if(valley&&o.isInstancedMesh){
+      if(active){
+        pigments.set(o,o.instanceColor)
+        o.instanceColor=null
+      }else o.instanceColor=pigments.get(o)
+    }
+    o.material=active?clay:material
+  }
   if(vapor){
     vapor.enabled=!active
     sky.material.uniforms.drawMirrorCloud.value=!active
@@ -212,7 +237,7 @@ function fit(){
 globalThis.riverStudy.camera=camera
 globalThis.riverStudy.lighting={finish:info.finish,exposure:renderer.toneMappingExposure,
   sunlight:key.intensity,bloom:glow.strength,lamps:info.lights?.length??0,
-  cloudGrid:grid?.stats,bayLights:bounceLights.length||undefined}
+  halo:info.halo?.length,cloudGrid:grid?.stats,bayLights:bounceLights.length||undefined}
 new ResizeObserver(fit).observe(frame)
 fit()
 reset()

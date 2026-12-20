@@ -1,7 +1,7 @@
 // Source-camera lighting in linear space. Keep the original geometry and Pigment attributes.
 const profiles={
   //       EV,   sun,  sky, fog,  air gain, glow, local lights, sky cap, WebGL EV offset
-  A01:[  -.69,  6.45,.395,.34,    .69,    .068, .42,   5.2,  -.26],
+  A01:[   -.055, 11.1, .57, .31,   1.07,    .171, .86,  12.5,  -.4],
   A02:[  -.32,  7.8, .286,.15,    .73,    .055, .55,   3.4,  -.33],
   A03:[  -.65,  7.65,.355,.65,    .58,    .053, .48,   6.2,  -.25],
   A04:[  -.62,  7.1, .47, .14,    .86,    .038, 1,     3.3,  -.17],

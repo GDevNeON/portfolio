@@ -1,0 +1,134 @@
+import {faces,cast,shape,tone,rod,wire,oval,loft,sin,cos,PI,tau,r} from './form.js'
+
+// The hull is 11 m long. The forward spar is stepped below the gunwale.
+// All cloth and embroidery use the same billowed surface, including the hems.
+const oak='#523032',indigo='#222045',gilt='#ebb75d',rope='#382539'
+function panel(at,tint,rows,cols){
+  const points=[],colors=[],indices=[]
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+    const u=i/cols,t=j/rows
+    points.push(...at(u,t))
+    const c=tone(tint,.76+.21*sin(PI*u)+.07*cos(u*41)+.055*sin(u*81+t))
+    colors.push(...c)
+    const n=j*(cols+1)+i
+    if(i&&j)indices.push(n-cols-2,n-1,n,n-cols-2,n,n-cols-1)
+  }
+  cast(faces(points,colors,indices),'Cloth','#ffffff',[0,0,0])
+}
+function cloth(at,c,decorated){
+  panel(at,c,42,36)
+  const line=(path,radius,kind='Cloth',ink=gilt)=>{
+    const coords=[]
+    for(let i=1;i<path.length;i++){
+      const [x,y]=path[i-1],[s,t]=path[i]
+      for(let j=0;j<8;j++)coords.push(at(x+(s-x)*j/8,y+(t-y)*j/8,.014))
+    }
+    coords.push(at(...path.at(-1),.014))
+    wire(kind,ink,coords,radius,5)
+  }
+  for(const u of [.01,.045,.949,.99])line([[u,0],[u,1]],.015)
+  for(let i=1;i<6;i++)line([[i/6,0],[i/6,1]],.006,'Cloth','#9d5221')
+  if(!decorated)return
+  for(const k of [-1,1]){
+    const atSide=path=>path.map(([u,t])=>[.5+k*u,t])
+    line(atSide([[.43,.92],[.39,.76],[0,.57],[.35,.35],[0,.12],[.31,.37],[0,.52],[.44,.73]]),.029)
+    line(atSide([[0,.42],[.21,.32],[0,.21],[.13,.32],[0,.38]]),.022)
+    line(atSide([[.44,.19],[.27,.24],[0,.05]]),.018)
+  }
+}
+function pennant(origin,length,width,phase,drift,c){
+  // Bend increases towards the unrestrained ends. A shorter ripple travels
+  // down the edge, while the twist rotates the cross section about the flow.
+  const at=(u,t)=>{
+    const a=phase+t*8.1
+    const w=width*(u-.5)*(.34+.95*sin(t*PI))*(1-.96*t**8)
+    return [origin[0]+t*length,origin[1]+t*drift+.38*t*sin(a)+.19*t*sin(t*19+phase)+w*cos(a*.62),
+      origin[2]+.49*sin(t*8)*t+.36*t+w*sin(a*.62)]
+  }
+  panel(at,c,54,6)
+}
+function mast(p,heel,scale,second){
+  const point=(x,y,z)=>[p[0]+scale*x,p[1]+scale*y,p[2]+scale*z]
+  const spar=(a,b,d,end=1,mat='Timber',c=oak)=>rod(mat,c,point(...a),point(...b),scale*d,end,10)
+  spar(heel,[0,0,0],.181,.59)
+  spar([0,0,0],[-.42,2.04,.07],.124,.12,'Azure',indigo)
+  spar([-2.49,.53,.16],[2.31,-.57,-.19],.085,1)
+  spar([-1.39,-.37,.19],[.91,.29,.08],.062,.17,'Copper',gilt)
+  for(const k of [-1,1]){
+    const trace=[[0,-.55,.16],[k*.44,-.11,.17],[k*.25,.26,.19],[0,.59,.19],[-k*.16,.28,.19],[0,.11,.19]]
+    for(let i=1;i<trace.length;i++)spar(trace[i-1],trace[i],.032,1,'Copper',gilt)
+    spar([0,.15,.09],[k*1.61,1.44,.13],.048,.13,'Azure',indigo)
+    spar([k*.31,-.04,.1],[k*.49,1.08,.15],.059,.21,'Azure',indigo)
+  }
+  oval('Glass','#596cf1',point(0,0,.22),[.096,.165,.085])
+  for(const [a,b] of [[[-2.48,.53,.16],[0,0,0]],[[0,0,0],[-.42,2.04,.07]],[[0,0,0],[1.1,-4.7,.15]]])
+    spar(a,b,.017,1,'Copper',gilt)
+  const sail=(u,t,dz=0)=>{
+    const w=second?.23+1.84*t:1.29+2.56*t+.34*sin(t*PI)
+    const belly=sin(PI*u)*sin(PI*t)
+    return point(-.03+t*heel[0]+(u-.33)*w+.28*belly,-.08+t*heel[1]+u*.97*t-.37*u-.45*sin(PI*u),
+      heel[2]*t+.25+.39*belly-.39*u+.027*sin(36*u+3*t)*sin(t*PI)+dz)
+  }
+  cloth(sail,second?'#d3852e':'#a66524',true)
+  // Stepped mast and shrouds connect to the frames under the deck.
+  const frame=second?[-18.3,17.65,49.1]:[-18.64,17.6,49.4]
+  rod('Timber',oak,frame,point(...heel),.24)
+  for(const k of [-1,1])rod('Timber',rope,[frame[0]+2*k,17.6,49.6],point(0,0,0),.022)
+  if(second)return
+  for(let i=0;i<5;i++)pennant(point(.1,-.08,.16),[5.4,5.1,7.5,4.6,5.7][i],[.11,.17,.42,.31,.21][i],
+    i*2.7,[.67,-.29,-2.12,-1.55,-1.19][i],i===0?'#e07214':'#f44c0d')
+  const boom=point(.99,-4.62,.12)
+  for(const q of [[-3.68,-4.11,.03],[-3.61,-7.15,.01],[-1.46,-7.21,.81],[6.17,-5.32,-.35]])
+    rod('Timber',oak,boom,point(...q),.093,.18)
+  for(const q of [[-3.68,-4.11,.03],[-3.61,-7.15,.01],[-1.46,-7.21,.81],[6.17,-5.32,-.35]])
+    rod('Copper',gilt,point(...q),point(1.04,-4.27,.15),.012)
+  for(const q of [[-.32,-14.5,1.1],[2.24,-14,-1.2],[5.84,-10.93,-.47]])
+    rod('Timber',rope,boom,point(...q),.022)
+  for(let j=0;j<3;j++)spar([.71+j*.18,-4.72,.22],[.81+j*.18,-4.19,.16],.041,.93,'Copper',gilt)
+  cloth((u,t,dz=0)=>{
+    const bow=sin(PI*t)*sin(PI*u)
+    return point(1.32+2.56*t+u*(1.61+1.35*t+2.04*sin(PI*t))+.63*bow,
+      -4.72-t*8.1-u*(.22+.36*t)-1.36*u*sin(t*PI)-.36*sin(u*PI),
+      1.02+.55*bow+.61*t-u*.54+dz+.031*sin(26*u+t)*sin(t*PI))
+  },'#ce8125',true)
+}
+function vessel(){
+  const p=[-21.68,32.62,54]
+  const hull=loft(56,32,(t,a,pole)=>{
+    const w=pole?0:sin(t*PI)**.66
+    return [3.15*w*cos(a),11*t,2.53*w*sin(a)+4.2*(t-.5)**2+.14*sin(8*a)*w,tone('#8165ab',.81+.17*cos(a*26))]
+  })
+  const keel=[-26.1,16.7,48.7]
+  cast(hull,'Azure','#453979',keel,[1,1,1],[.02,.1,-1.56])
+  for(let j=0;j<8;j++){
+    const pts=[]
+    for(let i=0;i<=24;i++){
+      const t=i/24
+      pts.push([-26+11*t,17.82+j*.193-.79*sin(PI*t)+1.4*t**6,48+2.43*sin(t*PI)+.19*sin(j*.56)])
+    }
+    wire(j%3?'Timber':'Copper',j%3?indigo:gilt,pts,.066)
+  }
+  const prow=[[-18,20,51],[-15.7,22,52],[-15.49,24.7,54],[-15.16,26.8,55.7],[-14.4,28.6,55.7]]
+  for(let i=1;i<prow.length;i++)rod('Azure',indigo,prow[i-1],prow[i],.7/i,.42,12)
+  rod('Timber',oak,[-18,20,51],[-19.3,18,49],.44)
+  for(let j=0;j<6;j++)wire('Azure','#b1c6ed',prow.map(([x,y,z],i)=>[x+.21*cos(i*4+j),y+.39*j,z+.24*sin(j+i)]),.031)
+  mast(p,[3.04,-14.42,-.7],1,false)
+  mast([-22.19,31.26,49.25],[4.72,-13.6,-1.9],.84,true)
+  for(const z of [49,54])rod('Timber',rope,[-21.73,z===49?31.3:32.6,z],[-14.51,22.71,52],.019)
+}
+function foliage(){
+  const geometry=shape('maple-samara',()=>loft(14,10,(t,a,pole)=>{
+    const w=pole?0:sin(t*PI)**.82
+    return [.214*w*cos(a),t,.024*w*sin(a)+.25*t*t+.14*w*Math.abs(cos(a)),tone('#fff8cd',.75+.25*t)]
+  }))
+  for(let i=0;i<29;i++){
+    const u=i/28
+    const h=r(.17,.67)*(1.22-.68*u)
+    const pos=[-7.7+u*8.47,28.63-2.26*u+.41*cos(7*u)+r(-.31,.31),65+r(-.7,.7)]
+    cast(geometry,'Leaves',i===5?'#fffff7':i%3?'#ef7415':'#ffb319',pos,[h,h,h],[.32,r(0,tau),r(.65,2.34)])
+  }
+}
+export function windsong(){
+  vessel()
+  foliage()
+}

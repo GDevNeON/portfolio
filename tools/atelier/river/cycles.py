@@ -9,6 +9,7 @@ shots=list(map(int,args[3:]))
 settings=json.loads((root/'geometry.json').read_text())
 name=settings.get('id','River')
 finish=settings.get('finish')=='mineral-1'
+valley=name=='A01' and 'sail' in settings
 if 'id' in settings:assert shots==[0], 'One source camera only'
 file=(root/(name+'.glb')).read_bytes()
 digest=hashlib.sha256(file).hexdigest()
@@ -44,7 +45,7 @@ sc.cycles.diffuse_bounces=2
 sc.cycles.glossy_bounces=3
 sc.cycles.transmission_bounces=4
 sc.cycles.volume_bounces=0
-if finish and name=='A04':
+if finish and (valley or name=='A04'):
     sc.cycles.volume_bounces=2
     sc.cycles.volume_max_steps=48
     sc.cycles.transparent_max_bounces=32
@@ -60,6 +61,8 @@ sc.render.image_settings.color_mode='RGB'
 sc.view_settings.view_transform='AgX'
 # Preserve floor detail under the eaves without bringing back blown highlights.
 sc.view_settings.look='AgX - Base Contrast' if finish else 'AgX - Medium High Contrast'
+if valley:
+    sc.view_settings.look='AgX - Medium High Contrast'
 sc.view_settings.exposure=settings.get('exposure',-.23)
 sc.render.use_persistent_data=len(shots)>1
 sc.render.use_file_extension=True
@@ -127,9 +130,9 @@ if 'zenith' in settings:
     domelight=mix(-150,-150,band,skycolor,(*settings.get('cloud',[2.9,2.81,3.12]),1))
     put(bg,0,domelight);put(bg,1,settings.get('skylight',.67))
     if finish and name in ('A01','A03','A04','A07','A09'):
-        # Lift shaded stone and vegetation without raising direct sky luminance.
+        # Set diffuse fill independently of camera-visible sky luminance.
         path=node('ShaderNodeLightPath',-400,-820)
-        fill={'A01':1.52,'A03':1.94,'A04':1.8,'A07':1.16,'A09':1.68}[name]
+        fill={'A01':.35 if valley else 1.52,'A03':1.94,'A04':1.8,'A07':1.16,'A09':1.68}[name]
         indirect=path.outputs['Is Diffuse Ray']
         if name=='A04':
             indirect=op(-200,-1040,'MAXIMUM',indirect,path.outputs['Is Volume Scatter Ray'])
@@ -157,7 +160,7 @@ if finish and name=='A09':
 light=bpy.data.lights.new('Morning key','SUN')
 light.energy=settings.get('energy',7.15)
 light.angle=.078 if finish else .028
-light.color=(1.,.82,.61)
+light.color=(1.,.91,.71) if valley else (1.,.82,.61)
 sunObj=bpy.data.objects.new('Morning key',light)
 sc.collection.objects.link(sunObj)
 sunObj.rotation_euler=(-sun).to_track_quat('-Z','Y').to_euler()
@@ -172,6 +175,56 @@ with tempfile.TemporaryDirectory() as tmp:
         im.pack();im.filepath='//'+f.name
         im.use_fake_user=True
         images[i]=im
+# Approximate single scattering in thin mist around local lights. Integrate a
+# Gaussian along the visible ray. The truncated linear CDF keeps the halo behind
+# nearer surfaces. Use the same sources and distances as the WebGL cloud pass.
+def mist_light():
+    global t
+    t=bpy.data.node_groups.new('A01 · Illuminated air','ShaderNodeTree')
+    t.interface.new_socket(name='Radiance',in_out='OUTPUT',socket_type='NodeSocketColor')
+    def vector(x,y,mode,a,b):
+        n=node('ShaderNodeVectorMath',x,y)
+        n.operation=mode
+        put(n,0,a);put(n,1,b)
+        return n.outputs['Value' if mode=='DOT_PRODUCT' else 'Vector']
+    origin=node('ShaderNodeVectorTransform',-1620,300)
+    origin.vector_type='POINT'
+    origin.convert_from='CAMERA'
+    origin.convert_to='WORLD'
+    inc=node('ShaderNodeNewGeometry',-1620,-10).outputs['Incoming']
+    path=node('ShaderNodeLightPath',-1620,-520)
+    combined=(0.,0.,0.,1.)
+    for i,(index,radius,red,green,blue) in enumerate(settings['halo']):
+        y=300-670*i
+        lamp=xyz(settings['lights'][index])
+        delta=vector(-1310,y,'SUBTRACT',origin.outputs[0],lamp)
+        d=vector(-1080,y,'CROSS_PRODUCT',delta,inc)
+        d2=vector(-865,y,'DOT_PRODUCT',d,d)
+        ray=vector(-1080,y-260,'DOT_PRODUCT',delta,inc)
+        stop=op(-848,y-230,'SUBTRACT',path.outputs['Ray Length'],ray)
+        front=remap(-632,y-230,stop,-radius,radius,0.,1.)
+        back=remap(-632,y-491,ray,-radius,radius,0.,1.)
+        fraction=op(-382,y-240,'MULTIPLY',front,back)
+        exponent=op(-621,y,'MULTIPLY',d2,-2./(radius*radius))
+        density=op(-358,y,'POWER',math.e,exponent)
+        beam=op(-95,y,'MULTIPLY',density,fraction)
+        combined=mix(180,y,beam,combined,(red,green,blue,1.),'ADD')
+    masked=mix(460,30,path.outputs['Is Camera Ray'],(0.,0.,0.,1.),combined)
+    put(node('NodeGroupOutput',740,30),0,masked)
+    return t
+
+def atmosphere(x,y):
+    n=node('ShaderNodeGroup',x,y)
+    n.node_tree=halos
+    return n.outputs[0]
+
+if settings.get('halo'):
+    halos=mist_light()
+    t=sc.world.node_tree
+    # Sky rays have no intervening surface.
+    sky_input=bg.inputs[0].links[0].from_socket
+    put(bg,0,mix(390,-480,1.,sky_input,atmosphere(50,-680),'ADD'))
+
 materials={}
 def material(kind,source):
     global t
@@ -183,15 +236,15 @@ def material(kind,source):
     t.nodes.clear()
     out=node('ShaderNodeOutputMaterial',1250,100)
     pos=node('ShaderNodeNewGeometry',-1610,-40).outputs['Position']
-    if finish and name=='A04' and kind=='Cloud':
+    if finish and (valley or name=='A04') and kind=='Cloud':
         # Each closed lobe bounds a participating medium. Separate objects prevent
         # an exit from one overlapping lobe from ending the entire cloud.
         # Homogeneous per lobe. Optical depth still varies with the chord
         # through each individual mesh and local overlap, without noise marching.
         scatter=node('ShaderNodeVolumeScatter',65,100)
-        put(scatter,'Density',.124)
+        put(scatter,'Density',.045 if valley else .124)
         put(scatter,'Color',(.99,.994,1.,1.))
-        put(scatter,'Anisotropy',.18)
+        put(scatter,'Anisotropy',.45 if valley else .18)
         put(out,'Volume',scatter.outputs[0])
         out.location=(440,95)
         materials[token]=m
@@ -222,7 +275,20 @@ def material(kind,source):
         h=op(-330,-120,'ADD',long,op(-640,-200,'MULTIPLY',short,.19))
         put(bs,'Base Color',(*((settings.get('water') or {}).get('tint',[.036,.29,.226])),1))
         put(bs,'Roughness',pbr['roughnessFactor'] if finish else .047);put(bs,'IOR',1.333)
-        put(bs,'Transmission Weight',.63)
+        put(bs,'Transmission Weight',.24 if valley else .63)
+        if valley:
+            # Deep water beyond the shadow of the headland.
+            shoal=node('ShaderNodeSeparateXYZ',-980,-920)
+            put(shoal,0,pos)
+            tint=(*settings['water']['tint'],1.)
+            outer=remap(-750,-910,shoal.outputs[0],-63.,-32.,1.,0.)
+            put(bs,'Specular IOR Level',remap(310,-990,outer,0.,1.,.124,.014))
+            put(bs,'Roughness',.24)
+            # Reduce the reflected horizon in deep water. Retain surface
+            # structure from the current and the normal map.
+            pool=remap(-280,-1040,noise(-600,-1310,pos,.12,4,.64,.39),.36,.64,.28,1.58)
+            base_water=mix(-150,-790,outer,tint,(.002,.015,.071,1))
+            put(bs,'Base Color',mix(120,-810,1.,base_water,pool,'MULTIPLY'))
         put(bs,'Normal',bump(140,0,.74,.069,h,normal))
     else:
         big=noise(-1300,350,pos,.49 if not veg else 3.,6,.63,.42)
@@ -391,6 +457,18 @@ def material(kind,source):
                 relief=op(-25,-230,'ADD',lines,relief)
             strength={'Land':.014,'Rock':.018,'Ridge':.21,'Limestone':.006,'Bark':.009,'Masonry':.006}
             put(bs,'Normal',bump(420,-510,.72,strength.get(kind,.0023),relief,normal))
+    if settings.get('halo'):
+        # Camera-only air is not a mesh light. Do not build a light tree
+        # for millions of otherwise non-emissive triangles.
+        if kind not in ('Glow','Foam'):m.cycles.emission_sampling='NONE'
+        surface=out.inputs['Surface'].links[0].from_socket
+        emission=node('ShaderNodeEmission',1260,-810)
+        put(emission,0,atmosphere(970,-1010))
+        add=node('ShaderNodeAddShader',1620,20)
+        put(add,0,surface)
+        put(add,1,emission.outputs[0])
+        out.location=(1870,20)
+        put(out,'Surface',add.outputs[0])
     materials[token]=m
     return m
 collections={}
@@ -426,7 +504,7 @@ def readmesh(obj):
     else:
         offsets=np.zeros((1,3),np.float32);rotate=np.eye(3,dtype=np.float32)[None]
         sizes=np.ones((1,3),np.float32);tint=sizes
-    batch=1 if finish and name=='A04' and kind=='Cloud' else max(1,175000//len(positions))
+    batch=1 if finish and (valley or name=='A04') and kind=='Cloud' else max(1,175000//len(positions))
     for i in range(0,len(offsets),batch):
         sl=slice(i,i+batch)
         mats=rotate[sl].transpose((0,2,1))
@@ -481,6 +559,19 @@ for row in doc['extras']['views']:
     collection('Cameras').objects.link(cam)
     cams[key]=cam
 sc.camera=cams[0]
+if valley:
+    # Open the review file on its source camera with the embedded pigments.
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type!='VIEW_3D':continue
+            space=area.spaces.active
+            space.camera=sc.camera
+            space.region_3d.view_perspective='CAMERA'
+            space.region_3d.view_camera_zoom=15
+            space.shading.type='SOLID'
+            space.shading.color_type='VERTEX'
+            space.overlay.show_overlays=False
+            space.clip_end=1600
 sc.view_layers[0].use_pass_mist=True
 sc.world.mist_settings.start=settings.get('mist',[24.,226.])[0]
 sc.world.mist_settings.depth=settings.get('mist',[24.,226.])[1]
@@ -499,10 +590,16 @@ put(atmos,7,(*settings.get('air',[1.01,1.27,1.61]),1))
 bloom=node('CompositorNodeGlare',-120,80)
 put(bloom,'Type','Fog Glow')
 put(bloom,'Quality','High')
-put(bloom,'Threshold',2.65 if finish else 1.7)
+put(bloom,'Threshold',1.68 if valley else 2.65 if finish else 1.7)
 put(bloom,'Strength',settings.get('bloom',.12))
 put(bloom,'Image',atmos.outputs[2])
-put(node('NodeGroupOutput',180,80),0,bloom.outputs[0])
+image=bloom.outputs[0]
+if valley:
+    hue=node('CompositorNodeHueSat',160,80)
+    put(hue,'Image',image)
+    put(hue,'Saturation',1.15)
+    image=hue.outputs[0]
+put(node('NodeGroupOutput',420,80),0,image)
 sc.render.filepath='//'+name+'.png'
 sc.render.use_persistent_data=False
 bpy.context.preferences.filepaths.save_version=0
