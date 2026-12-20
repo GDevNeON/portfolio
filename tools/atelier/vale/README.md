@@ -13,7 +13,7 @@ $id = 'A04'
 $work = "studio-work/rebuild/$id"
 $width = ((Get-Content portfolio/src/foundation/config/source-manifest.json -Raw | ConvertFrom-Json).sources | Where-Object sourceId -eq $id).width
 node "$code/river/pack.mjs" $work $id
-& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$code/river/cycles.py" -- $work $width 14 0
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$code/river/cycles.py" -- $work $width 22 0
 & $blender -b --factory-startup --disable-autoexec "$work/$id.blend" --python-exit-code 1 -P "$code/river/check.py"
 node "$code/river/sweep.mjs" $work $id
 Copy-Item -LiteralPath "$work/$id.png" -Destination "studio-work/rebuild/$id.png"
@@ -25,6 +25,12 @@ node "$code/vale/proof.mjs" studio-work/review studio-work/browser
 
 Tham số cuối của cycles.py luôn là 0 cho A01–A09. Chỉ có camera gốc. build.mjs nhận thêm các thư mục đã kiểm tra để đóng gói nhiều cảnh cùng lúc. Thứ tự chọn theo mã. Các PNG nằm cùng thư mục với tệp Blender của từng cảnh. Trước khi đóng gói, chạy compare.ps1 với các ảnh PNG đặt chung một thư mục. Chép bảng so 2× vào từng thư mục nguồn dưới tên Detail.png.
 
+## Vật liệu và ánh sáng
+
+Bản duyệt dùng 26 mẫu cho A01, A02, A03 và 22 mẫu cho các cảnh còn lại. `lighting.mjs` đặt nguồn sáng, sương, quầng sáng và phơi sáng riêng cho mỗi cảnh. Thông số nằm trong GLB. Độ nhám ở giữa dải và tỉ lệ kim loại dùng trường PBR tiêu chuẩn. Biên độ biến thiên và độ phản xạ điện môi nằm trong extras của vật liệu. Trình đọc GLB khác có thể bỏ qua các thông số mở rộng, đèn và hậu kỳ.
+
+`cycles.py` tạo nút vật liệu khi đọc GLB. `surfaces.js` tạo vân theo tọa độ thế giới cho WebGL, lọc bớt chi tiết nhỏ hơn điểm ảnh khi camera lùi xa. Mây A04 và A07 dùng lưới khối, cho một phần ánh sáng đi qua trong Cycles. Hình học, màu gốc, ảnh nhúng và vị trí máy dùng chung cho cả hai bản xem.
+
 ## Kiểm tra
 
 - check.py mở lại tệp Blender, so chỉ số mặt, mẫu vị trí, dữ liệu ảnh đã đóng gói, camera, tỉ lệ và cấu hình Cycles.
@@ -32,4 +38,5 @@ Tham số cuối của cycles.py luôn là 0 cho A01–A09. Chỉ có camera g�
 - audit.mjs duyệt từng tam giác trong hệ tọa độ thế giới, kể cả bản sao đã biến đổi. Tỉ lệ được đánh dấu khi cạnh dài nhất chia chiều cao ngắn nhất lớn hơn 20. Cỏ, dây cáp và vảy có thể mảnh do chủ ý.
 - proof.mjs mở file URL ngoại tuyến, chụp góc duy nhất của từng cảnh và kiểm tra tỉ lệ, vị trí máy, hướng nhìn, mã băm hình học và lỗi trình duyệt.
 - Với đủ 9 thư mục, chạy `node "$code/vale/audit.mjs" studio-work/review studio-work/review/audit.json` rồi `node "$code/vale/verify.mjs" studio-work/review studio-work/browser studio-work/report.json`. Kiểm tra lại cả gói nén cho giao thức file, chữ ký nội dung, ảnh đối chiếu và kết quả thử va chạm.
+- So hai lần kết xuất cùng góc bằng `node "$code/vale/meter.mjs" $oldScenes $newScenes $oldBrowser $newBrowser $outputJson`. Hai thư mục trình duyệt chứa tệp PNG và JSON của proof.mjs ở 1366 × 768. Chương trình kiểm tra dữ liệu hình học, ảnh nhúng, màu, thông số camera và lưới trước khi so độ sáng. Báo cáo ghi riêng vùng sáng, vùng tối và phân vị trên mã sRGB cho từng cảnh. Chỉ số không thay thế duyệt trực quan.
 - Màu, bóng, sương và phản chiếu WebGL xấp xỉ Cycles. Chế độ Khối giữ nước và bầu trời. Bộ xem chỉ vẽ lại khi có thao tác hoặc thay đổi kích thước. Chưa đo tốc độ đường bay điện ảnh.

@@ -48,6 +48,18 @@ for(const scene of index){
   assert.equal(data.views.length,1)
   assert.equal(data.id,id)
   assert.equal(browser.id,id)
+  if(data.finish==='mineral-1'){
+    const a=blender.lighting,b=browser.lighting
+    assert.equal(a.finish,data.finish);assert.equal(b.finish,data.finish)
+    assert.equal(a.look,'AgX - Base Contrast')
+    assert.deepEqual(a.surfaces,Object.keys(audit.materials).sort())
+    assert.ok(Math.abs(a.exposure-data.exposure)<1e-5)
+    assert.ok(Math.abs(Math.log2(b.exposure)-data.exposure-data.webEV)<1e-5)
+    for(const sample of [a,b]){
+      assert.ok(Math.abs(sample.bloom-data.bloom)<1e-5)
+      assert.ok(Math.abs(sample.sunlight-data.energy)<1e-5)
+    }
+  }
   assert.ok(browser.cameras===1&&!browser.overflow&&!browser.lost)
   assert.deepEqual(browser.packages,[id])
   assert.deepEqual(browser.links,['./'+id+'/Detail.png','./'+id+'/'+id+'.png'])

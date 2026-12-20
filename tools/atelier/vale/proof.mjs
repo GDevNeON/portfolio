@@ -29,13 +29,13 @@ try{
       await page.waitForFunction(()=>document.querySelector('canvas').dataset.ready||document.querySelector('#loading')?.innerText.startsWith('Không'),null,{timeout:120000})
       await page.evaluate(()=>document.fonts.ready)
       const row=await page.evaluate(()=>{
-        const {camera,info,hash,drawables}=globalThis.riverStudy
+        const {camera,info,hash,drawables,lighting}=globalThis.riverStudy
         const {eye,target}=info.views[0]
         const file=key=>document.getElementById(key).getAttribute('href')
         const q=camera.position.clone()
         const axis=q.clone().fromArray(target).sub(q).normalize()
         const canvas=document.querySelector('canvas'),rect=canvas.getBoundingClientRect()
-        return {id:canvas.dataset.ready,hash,drawables,triangles:info.triangles,aspect:camera.aspect,
+        return {id:canvas.dataset.ready,hash,drawables,lighting,triangles:info.triangles,aspect:camera.aspect,
           links:[file("detail"),file("cycles")],frame:[rect.width,rect.height],cameras:info.views.length,
           eyeDelta:q.distanceTo(q.clone().fromArray(eye)),axisDelta:camera.getWorldDirection(q).distanceTo(axis),
           fovDelta:Math.abs(camera.fov-info.fov),overflow:document.body.scrollWidth>innerWidth||document.body.scrollHeight>innerHeight,
@@ -47,6 +47,14 @@ try{
       assert.deepEqual(packages,[id])
       assert.deepEqual(row.links,['./'+id+'/Detail.png','./'+id+'/'+id+'.png'])
       assert.equal(row.id,id)
+      const model=JSON.parse(await readFile(path.join(root,id,'geometry.json'),'utf8'))
+      if(model.finish){
+        assert.equal(row.lighting.finish,model.finish)
+        assert.ok(Math.abs(Math.log2(row.lighting.exposure)-model.exposure-model.webEV)<1e-6)
+        assert.equal(row.lighting.bloom,model.bloom)
+        assert.equal(row.lighting.sunlight,model.energy)
+        assert.equal(row.lighting.lamps,model.lights?.length??0)
+      }
       assert.equal(row.hash,hash)
       assert.equal(row.triangles,triangles)
       assert.equal(row.cameras,1)

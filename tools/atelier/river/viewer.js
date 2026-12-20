@@ -2,11 +2,13 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {scene} from '../realism/site.js'
 import {navigation} from './motion.js'
+import {surfaceFinish} from '../vale/surfaces.js'
 const notice=document.querySelector('#loading')
 
 function textured(material,kind,info){
   const mat=material
   for(const texture of [mat.map,mat.normalMap,mat.metalnessMap])if(texture)texture.anisotropy=4
+  if(info.finish==='mineral-1')return surfaceFinish(mat,kind,info)
   if(kind==='Land')mat.shadowSide=T.DoubleSide
   if(['Glow','Foam','Cloud'].includes(kind)){
     mat.emissive.setRGB(1,1,1)

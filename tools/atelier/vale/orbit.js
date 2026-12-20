@@ -7,6 +7,7 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js'
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {scene} from '../realism/site.js'
+import {areaFalloff} from './surfaces.js'
 
 const {info,motion,waterGeometry,normals}=globalThis.riverStudy
 const {near,far,aspect,fov,id}=info
@@ -17,7 +18,7 @@ const renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance'})
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.AgXToneMapping
-renderer.toneMappingExposure=2**(info.exposure??-.23)
+renderer.toneMappingExposure=2**((info.exposure??-.23)+(info.webEV??0))
 const controls=new OrbitControls(camera,canvas)
 controls.enableDamping=false
 controls.zoomToCursor=true
@@ -35,11 +36,13 @@ key.position.copy(key.target.position).addScaledVector(sun,2.9*size)
 Object.assign(key.shadow.camera,{left:-size,right:size,bottom:-size,top:size,near:1,far:6*size})
 key.shadow.camera.updateProjectionMatrix()
 key.shadow.mapSize.set(3072,3072)
+key.shadow.radius=2.35
 key.shadow.normalBias=size*.00074
 key.shadow.bias=-.000095
 key.shadow.autoUpdate=false
 key.shadow.needsUpdate=true
-scene.add(key,key.target,new T.HemisphereLight(0xdceaff,0xaaa092,(info.skylight??.67)*3.85))
+const bounce={A01:1.31,A03:1.6,A04:1.48,A07:1.1,A09:1.28}[id]??1
+scene.add(key,key.target,new T.HemisphereLight(0xdceaff,0x958675,(info.skylight??.67)*3.34*bounce))
 for(const [x,y,z,power,r,g,b] of info.lights??[]){
   const light=new T.PointLight(new T.Color(r,g,b),power/(4*Math.PI))
   light.position.set(x,y,z)
@@ -58,6 +61,7 @@ for(const mat of new Set([...objects.map(([,m])=>m),clay])){
   mat.customProgramCacheKey=()=>shaderId+'-radial'
   mat.onBeforeCompile=(shader,renderer)=>{
     prepare(shader,renderer)
+    areaFalloff(shader,info.lights)
     shader.uniforms.mistStrength={value:haze}
     shader.fragmentShader='uniform float mistStrength;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`
       #ifdef USE_FOG
@@ -106,7 +110,7 @@ const sky=new T.Mesh(new T.SphereGeometry(1,48,28),new T.ShaderMaterial({
       sky=mix(sky,vapour,smoothstep(.49,.84,cloud)*clouds)*lightPower;
       sky=mix(sky,mistColor,distant);
       float glare=max(0.,dot(dir,sun));
-      gl_FragColor=vec4(sky+vec3(1.,.83,.62)*(pow(glare,47.)*.48+pow(glare,3260.)*4.),1.);
+      gl_FragColor=vec4(sky+vec3(1.,.83,.62)*(pow(glare,55.)*.16+pow(glare,3260.)*1.2),1.);
     }`
 }))
 sky.frustumCulled=false
@@ -118,8 +122,10 @@ if(waterGeometry){
     sunDirection:sun,waterColor:tint(info.water.tint),sunColor:0xffecd7,distortionScale:1.13,fog:true})
   water.rotation.x=-Math.PI/2
   water.position.y=level
-  water.material.fragmentShader=water.material.fragmentShader.replace('vec3 outgoingLight = albedo;',
-    'vec3 outgoingLight = mix(albedo, waterColor * (.17 + .58 * getShadowMask()), .36);')
+  water.material.fragmentShader=water.material.fragmentShader
+    .replace('100.0, 2.0, 0.5','68.0, 0.63, 0.42')
+    .replace('vec3 outgoingLight = albedo;',
+    'vec3 outgoingLight = mix(albedo, waterColor * (.14 + .47 * getShadowMask()), .42);')
   scene.add(water)
 }
 const target=new T.WebGLRenderTarget(16,16,{type:T.HalfFloatType,samples:4})
@@ -134,7 +140,7 @@ ao.render=(renderer,write,read,...rest)=>{
 }
 composer.addPass(new RenderPass(scene,camera))
 composer.addPass(ao)
-const glow=new UnrealBloomPass(new T.Vector2(16,16),info.bloom??.12,.48,1.7)
+const glow=new UnrealBloomPass(new T.Vector2(16,16),info.bloom??.06,.34,2.65)
 composer.addPass(glow)
 composer.addPass(new OutputPass())
 let pending=false,resetting=false
@@ -181,6 +187,8 @@ function fit(){
   schedule()
 }
 globalThis.riverStudy.camera=camera
+globalThis.riverStudy.lighting={finish:info.finish,exposure:renderer.toneMappingExposure,
+  sunlight:key.intensity,bloom:glow.strength,lamps:info.lights?.length??0}
 new ResizeObserver(fit).observe(frame)
 fit()
 reset()

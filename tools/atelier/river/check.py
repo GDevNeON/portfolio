@@ -89,5 +89,27 @@ assert max_delta<.0001
 report=dict(blender=bpy.app.version_string,hash=digest,cameras=cameras,packed=packed,triangles=total,vertices=vertices,
             meshes=len(meshes),flat=flat,samples=checked,maxPositionErrorMetres=max_delta,
             scope='All triangle indices and packed image bytes. Position samples per Blender mesh. Static cameras and lens. No assertion of watertightness or art quality.')
+if doc['extras'].get('finish')=='mineral-1':
+    info=doc['extras']
+    sun=next(l for l in bpy.data.lights if l.type=='SUN')
+    glow=next(n for n in sc.compositing_node_group.nodes if n.type=='GLARE')
+    assert abs(sc.view_settings.exposure-info['exposure'])<1e-5
+    assert abs(sun.energy-info['energy'])<1e-5
+    assert abs(glow.inputs['Strength'].default_value-info['bloom'])<1e-5
+    spec={m['name']:m['extras']['specular'] for m in doc['materials']}
+    surfaces=set()
+    for mat in set(m.active_material for m in meshes):
+        key=mat.name.split('.')[0]
+        bs=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+        assert bs.inputs['Coat Weight'].default_value==0.
+        if key!='River':
+            assert bs.inputs['Roughness'].is_linked
+            assert abs(bs.inputs['Specular IOR Level'].default_value-spec[key])<1e-5
+        if key=='Cloud':
+            assert not bs.inputs['Emission Color'].is_linked
+        surfaces.add(key)
+    assert surfaces==set(spec)
+    report['lighting']=dict(finish=info['finish'],look=sc.view_settings.look,exposure=sc.view_settings.exposure,
+                            sunlight=sun.energy,bloom=glow.inputs['Strength'].default_value,surfaces=sorted(surfaces))
 (root/'reopen.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report)

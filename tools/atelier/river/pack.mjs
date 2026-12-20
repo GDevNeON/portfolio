@@ -1,5 +1,6 @@
 // One metre per unit. All scene coordinates and normals stay Y-up in GLB.
 import * as T from 'three'
+import {lighting} from '../vale/lighting.mjs'
 import path from 'node:path'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
@@ -155,6 +156,7 @@ if(design){
   assert.equal(design.views.length,1)
   assert.equal(design.views[0].n,0)
   doc.asset.generator='Atelier · '+id
+  lighting(doc)
 }
 doc.buffers.push({byteLength:length})
 const json=Buffer.from(JSON.stringify(doc))

@@ -8,6 +8,7 @@ width,samples=int(args[1]),int(args[2])
 shots=list(map(int,args[3:]))
 settings=json.loads((root/'geometry.json').read_text())
 name=settings.get('id','River')
+finish=settings.get('finish')=='mineral-1'
 if 'id' in settings:assert shots==[0], 'One source camera only'
 file=(root/(name+'.glb')).read_bytes()
 digest=hashlib.sha256(file).hexdigest()
@@ -45,7 +46,7 @@ sc.cycles.transmission_bounces=4
 sc.cycles.volume_bounces=0
 sc.cycles.sample_clamp_indirect=4.0
 sc.cycles.use_adaptive_sampling=True
-sc.cycles.adaptive_threshold=.039
+sc.cycles.adaptive_threshold=.031 if finish else .039
 sc.cycles.adaptive_min_samples=min(5,samples)
 sc.render.resolution_x=width
 sc.render.resolution_y=round(width/settings.get('aspect',1280/729))
@@ -53,7 +54,8 @@ sc.render.resolution_percentage=100
 sc.render.image_settings.file_format='PNG'
 sc.render.image_settings.color_mode='RGB'
 sc.view_settings.view_transform='AgX'
-sc.view_settings.look='AgX - Medium High Contrast'
+# Preserve floor detail under the eaves without bringing back blown highlights.
+sc.view_settings.look='AgX - Base Contrast' if finish else 'AgX - Medium High Contrast'
 sc.view_settings.exposure=settings.get('exposure',-.23)
 sc.render.use_persistent_data=len(shots)>1
 sc.render.use_file_extension=True
@@ -120,6 +122,11 @@ if 'zenith' in settings:
     skycolor=mix(-440,-180,grad,(*settings['horizon'],1),(*settings['zenith'],1))
     domelight=mix(-150,-150,band,skycolor,(*settings.get('cloud',[2.9,2.81,3.12]),1))
     put(bg,0,domelight);put(bg,1,settings.get('skylight',.67))
+    if finish and name in ('A01','A03','A04','A07','A09'):
+        # Lift shaded stone and vegetation without raising direct sky luminance.
+        path=node('ShaderNodeLightPath',-400,-820)
+        fill={'A01':1.52,'A03':1.94,'A04':1.8,'A07':1.16,'A09':1.68}[name]
+        put(bg,1,remap(-100,-760,path.outputs['Is Diffuse Ray'],0.,1.,settings['skylight'],settings['skylight']*fill))
 for i,source in enumerate(settings.get('lights',[])):
     bulb=bpy.data.lights.new('Practical '+str(i),'POINT')
     bulb.energy=source[3];bulb.color=source[4:7];bulb.shadow_soft_size=source[7]
@@ -128,7 +135,7 @@ for i,source in enumerate(settings.get('lights',[])):
     sc.collection.objects.link(anchor)
 light=bpy.data.lights.new('Morning key','SUN')
 light.energy=settings.get('energy',7.15)
-light.angle=.028
+light.angle=.078 if finish else .028
 light.color=(1.,.82,.61)
 sunObj=bpy.data.objects.new('Morning key',light)
 sc.collection.objects.link(sunObj)
@@ -180,12 +187,18 @@ def material(kind,source):
         short=noise(-940,-320,pos,23,3,.56,.16)
         h=op(-330,-120,'ADD',long,op(-640,-200,'MULTIPLY',short,.19))
         put(bs,'Base Color',(*((settings.get('water') or {}).get('tint',[.036,.29,.226])),1))
-        put(bs,'Roughness',.047);put(bs,'IOR',1.333)
+        put(bs,'Roughness',pbr['roughnessFactor'] if finish else .047);put(bs,'IOR',1.333)
         put(bs,'Transmission Weight',.63)
         put(bs,'Normal',bump(140,0,.74,.069,h,normal))
     else:
         big=noise(-1300,350,pos,.49 if not veg else 3.,6,.63,.42)
-        grain=noise(-1300,-40,pos,6 if not wood else 12,5,.62,.19)
+        grain_position=pos
+        if finish and wood:
+            fibres=node('ShaderNodeVectorMath',-1700,-420)
+            fibres.operation='MULTIPLY'
+            put(fibres,0,pos);put(fibres,1,(2.1,2.1,.18))
+            grain_position=fibres.outputs[0]
+        grain=noise(-1300,-40,grain_position,6 if not wood else 12,5,.62,.19)
         fine=noise(-1300,-430,pos,86.,3,.68,.13)
         stain=remap(-910,470,big,.32,.69,.49,1.15)
         pock=remap(-920,15,grain,.32,.67,.62,1.22)
@@ -197,11 +210,12 @@ def material(kind,source):
             paint=mix(-110,790,.55,paint,texture.outputs[0],'MULTIPLY')
         separate=node('ShaderNodeSeparateXYZ',-910,-720)
         put(separate,0,pos)
-        wet=remap(-325,-610,op(-610,-645,'ADD',separate.outputs[2],grain),.65,1.65,1.,0.)
-        if not veg and settings.get('water',True):
+        level=(settings.get('water') or {}).get('level',0.) if finish else 0.
+        wet=remap(-325,-610,op(-610,-645,'ADD',separate.outputs[2],grain),level+.65,level+1.65,1.,0.)
+        if not veg and settings.get('water',True) and (not finish or kind in ('Land','Rock','Masonry','Limestone')):
             paint=mix(245,515,wet,paint,(.26,.42,.25,1),'MULTIPLY')
         if 'id' in settings:
-            paint=mix(405,1100,.26,paint,base)
+            paint=mix(405,1100,.12 if finish else .26,paint,base)
         if kind in ('Rock','Ridge','Limestone'):
             # Narrow seams and iron staining vary with altitude and geological scale.
             vein=node('ShaderNodeTexVoronoi',-1110,-1040)
@@ -225,7 +239,96 @@ def material(kind,source):
             green=node('ShaderNodeSeparateColor',-160,-1990)
             put(green,0,packed)
             rough=op(335,40,'MULTIPLY',rough,remap(55,-1990,green.outputs[1],.4,1.,.67,1.))
-        if kind in ('Crystal','Glacier','Azure','Shell'):
+        if finish:
+            # Drive roughness and reflectance from the same material profile as the GLB.
+            profile=source['extras']
+            put(bs,'Specular IOR Level',profile['specular'])
+            centre,spread=pbr['roughnessFactor'],profile['variation']
+            texture_field=op(-280,-2020,'ADD',op(-540,-2130,'MULTIPLY',grain,.66),
+                             op(-540,-2310,'MULTIPLY',big,.34))
+            rough=remap(55,-2160,texture_field,.316,.68,centre-spread,centre+spread)
+            if 'metallicRoughnessTexture' in pbr:
+                rough=op(220,-2160,'MULTIPLY',rough,remap(45,-2360,green.outputs[1],.4,1.,.9,1.03))
+            if kind in ('Land','Rock','Masonry','Limestone') and settings.get('water'):
+                rough=op(415,-1850,'SUBTRACT',rough,op(100,-1900,'MULTIPLY',wet,.21))
+            put(bs,'Roughness',rough)
+            put(bs,'Metallic',pbr['metallicFactor'])
+            if kind in ('Crystal','Glacier','Azure','Shell'):
+                # Frost and inclusions interrupt reflections, enamel stays opaque.
+                frost=remap(-910,-2500,grain,.38,.64,.65,1.05)
+                pigment=mix(308,1370,.62,base,paint)
+                put(bs,'Base Color',mix(601,1360,.57,pigment,frost,'MULTIPLY'))
+                put(bs,'IOR',{'Crystal':1.49,'Glacier':1.33,'Azure':1.48,'Shell':1.4}[kind])
+                put(bs,'Transmission Weight',{'Crystal':.37,'Glacier':.16,'Azure':0.,'Shell':0.}[kind])
+                put(bs,'Normal',bump(570,-665,.38,.006 if kind=='Shell' else .003,grain))
+            elif kind in ('Glow','Foam','Cloud'):
+                if kind=='Cloud':
+                    billow=noise(-820,-2510,pos,.23,5,.61,.35)
+                    depth=remap(-425,-2490,billow,.29,.71,.65,1.02)
+                    put(bs,'Base Color',mix(650,1320,1.,base,depth,'MULTIPLY'))
+                    put(bs,'Normal',bump(432,-1160,.18,.41,billow))
+                    # A soft diffuse floor represents light scattered through the cloud.
+                    through=node('ShaderNodeBsdfTranslucent',810,-790)
+                    put(through,0,mix(461,-880,.65,base,(.57,.72,.94,1)))
+                    scatter=node('ShaderNodeMixShader',1190,-280)
+                    put(scatter,0,.21);put(scatter,1,bs.outputs[0]);put(scatter,2,through.outputs[0])
+                    if name in ('A04','A07'):
+                        # Thin cloud lobes transmit a portion of the light to adjacent lobes.
+                        # Do not add emission or change alpha for primary or mirror rays.
+                        ray=node('ShaderNodeLightPath',-320,-2870)
+                        pass_light=op(10,-2820,'MAXIMUM',ray.outputs['Is Shadow Ray'],ray.outputs['Is Diffuse Ray'])
+                        tint=mix(180,-2550,.14,depth,(.56,.79,1.,1))
+                        veil=node('ShaderNodeBsdfTransparent',550,-2520)
+                        put(veil,0,tint)
+                        scatter_mix=node('ShaderNodeMixShader',1320,-620)
+                        put(scatter_mix,0,op(810,-2320,'MULTIPLY',pass_light,.89 if name=='A04' else .68))
+                        put(scatter_mix,1,scatter.outputs[0]);put(scatter_mix,2,veil.outputs[0])
+                        put(out,'Surface',scatter_mix.outputs[0])
+                    else:
+                        put(out,'Surface',scatter.outputs[0])
+                else:
+                    put(bs,'Emission Color',base)
+                    put(bs,'Emission Strength',1.42 if kind=='Glow' else .105)
+            elif veg:
+                trans=node('ShaderNodeBsdfTranslucent',880,-580)
+                if name=='A09' and kind in ('Leaves','Grass'):
+                    # A thin leaf transmits a less saturated green than its upper cuticle.
+                    chlorophyll=mix(480,-2740,.12 if kind=='Leaves' else .08,paint,(.18,.38,.23,1))
+                    put(trans,0,chlorophyll)
+                    put(bs,'Base Color',mix(695,1410,.37,paint,chlorophyll))
+                else:
+                    put(trans,0,paint)
+                blend=node('ShaderNodeMixShader',1190,-210)
+                put(blend,0,.16 if kind=='Fin' else .38 if name=='A09' else .25)
+                put(blend,1,bs.outputs[0]);put(blend,2,trans.outputs[0]);put(out,'Surface',blend.outputs[0])
+                if name=='A09' and kind in ('Leaves','Grass'):
+                    ray=node('ShaderNodeLightPath',-240,-3090)
+                    partial=node('ShaderNodeBsdfTransparent',490,-3170)
+                    put(partial,0,(.55,.82,.63,1.))
+                    leaf=node('ShaderNodeMixShader',1350,-860)
+                    put(leaf,0,op(760,-3150,'MULTIPLY',ray.outputs['Is Shadow Ray'],.54))
+                    put(leaf,1,blend.outputs[0]);put(leaf,2,partial.outputs[0])
+                    put(out,'Surface',leaf.outputs[0])
+                put(bs,'Normal',bump(343,-1220,.33,.004,fine))
+            elif kind=='Glass':
+                put(bs,'Base Color',(.053,.094,.13,1))
+                put(bs,'IOR',1.5)
+                put(bs,'Transmission Weight',.24)
+            else:
+                if kind=='Cloth':
+                    put(bs,'Sheen Weight',.13)
+                    put(bs,'Sheen Roughness',.82)
+                if kind=='Copper':
+                    oxide=remap(-710,-2640,big,.51,.695,0.,.65)
+                    put(bs,'Base Color',mix(610,1540,oxide,paint,(.073,.129,.097,1)))
+                    put(bs,'Metallic',remap(405,-2660,oxide,0.,.65,.93,.22))
+                relief=op(-315,-150,'ADD',fine,op(-615,-70,'MULTIPLY',grain,3.1))
+                if kind in ('Rock','Ridge','Limestone'):
+                    relief=op(-25,-230,'ADD',lines,relief)
+                strength={'Land':.023,'Rock':.031,'Ridge':.22,'Limestone':.012,'Bark':.019,
+                          'Timber':.009,'Plaster':.008,'Masonry':.014,'Cloth':.002,'Copper':.003}
+                put(bs,'Normal',bump(420,-510,.68,strength.get(kind,.003),relief,normal))
+        elif kind in ('Crystal','Glacier','Azure','Shell'):
             put(bs,'Base Color',mix(725,1170,.31,base,paint))
             put(bs,'Roughness',remap(632,-120,grain,.31,.71,.081,.29))
             put(bs,'IOR',1.48)
@@ -362,7 +465,7 @@ put(atmos,7,(*settings.get('air',[1.01,1.27,1.61]),1))
 bloom=node('CompositorNodeGlare',-120,80)
 put(bloom,'Type','Fog Glow')
 put(bloom,'Quality','High')
-put(bloom,'Threshold',1.7)
+put(bloom,'Threshold',2.65 if finish else 1.7)
 put(bloom,'Strength',settings.get('bloom',.12))
 put(bloom,'Image',atmos.outputs[2])
 put(node('NodeGroupOutput',180,80),0,bloom.outputs[0])

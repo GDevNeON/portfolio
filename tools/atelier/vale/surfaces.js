@@ -1,0 +1,117 @@
+import {ShaderChunk,DoubleSide} from 'three'
+
+// Dampen frequencies smaller than a pixel to keep close detail stable when orbiting.
+// Each noise field lives in world metres. Its origin never follows the camera.
+const field=`
+  varying vec3 worldPigment;
+  float poreHash(vec3 p){
+    p=fract(p*vec3(.1031,.11369,.13787));
+    p+=dot(p,p.yzx+19.19);
+    return fract((p.x+p.y)*p.z);
+  }
+  float pore(vec3 p){
+    vec3 i=floor(p),q=fract(p);
+    q=q*q*(3.-2.*q);
+    vec3 d=vec3(1.,0.,1.);
+    return mix(mix(mix(poreHash(i),poreHash(i+d.xyy),q.x),mix(poreHash(i+d.yxy),poreHash(i+d.xxy),q.x),q.y),
+      mix(mix(poreHash(i+d.yyx),poreHash(i+d.xyx),q.x),mix(poreHash(i+d.yxx),poreHash(i+d.xxx),q.x),q.y),q.z)-.5;
+  }
+  float grainAt(vec3 p){
+    return pore(p)*(1.-smoothstep(.42,1.7,length(fwidth(p))));
+  }
+`
+
+// Point lights in the GLB carry the radius used by Blender. Keep their falloff
+// finite on the nearby wall and on the crystal tips. These lights cast no shadows.
+export function areaFalloff(shader,lights){
+  if(!lights?.length)return
+  const begin=ShaderChunk.lights_fragment_begin
+  const hook='getPointLightInfo( pointLight, geometryPosition, directLight );'
+  if(!begin.includes(hook))throw Error('Unexpected Three point-light shader')
+  const injected=begin.replace(hook,hook+`
+    directLight.color *= lampAttenuation(pointLight.position-geometryPosition,lampRadii[ i ]);`)
+  shader.uniforms.lampRadii={value:lights.map(l=>l[7])}
+  shader.fragmentShader=`
+    uniform float lampRadii[${lights.length}];
+    float lampAttenuation(vec3 ray,float radius){
+      float d=dot(ray,ray);
+      return d/max(.01,d+radius*radius);
+    }
+  `+shader.fragmentShader.replace('#include <lights_fragment_begin>',injected)
+}
+
+export function surfaceFinish(mat,kind,info){
+  const {variation,specular}=mat.userData
+  if(!Number.isFinite(variation+specular))throw Error('Missing surface profile for '+kind)
+  if(kind==='Land')mat.shadowSide=DoubleSide
+  const stone=['Rock','Land','Masonry','Limestone','Plaster','Ridge'].includes(kind)
+  const wood=kind==='Timber'||kind==='Bark'
+  const foliage=['Petal','Leaves','Grass','Fin'].includes(kind)
+  const ice=kind==='Glacier'||kind==='Crystal'
+  const wet=stone&&info.water&&kind!=='Plaster'
+  const level=(info.water?.level??0).toFixed(3)
+  const cloud=kind==='Cloud'
+  const glow=kind==='Glow' ? 1.39 : kind==='Foam' ? .095 : 0
+  const scale=cloud ? .18 : foliage ? 3.9 : kind==='Cloth' ? 7.3 : wood ? 1.15 : .57
+  const relief=stone ? .39 : wood ? .34 : ice ? .065 : cloud ? .17 : foliage ? .09 : .16
+  if(mat.normalMap)mat.normalScale.multiplyScalar(.57)
+  if(glow)mat.emissive.setRGB(glow,glow,glow)
+  mat.customProgramCacheKey=()=>kind+'-mineral'
+  mat.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 worldPigment;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>',`#include <begin_vertex>
+        vec4 pointPigment=vec4(position,1.);
+        #ifdef USE_INSTANCING
+          pointPigment=instanceMatrix*pointPigment;
+        #endif
+        worldPigment=(modelMatrix*pointPigment).xyz;
+      `)
+    shader.fragmentShader=field+shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      vec3 pigmentP=worldPigment*${scale.toFixed(3)};
+      ${wood?'pigmentP*=vec3(2.12,.21,2.12);':''}
+      float broad=grainAt(pigmentP);
+      float grain=grainAt(pigmentP*5.43+vec3(11.,7.,19.));
+      float fleck=grainAt(pigmentP*25.6);
+      float roughPattern=clamp(2.15*broad+1.13*grain+.48*fleck,-1.,1.);
+      float wetBand=${wet?'1.-smoothstep(.16,1.25,worldPigment.y-('+level+')+.66*grain)':'0.'};
+      float surfaceHeight=.68*broad+.47*grain+.27*fleck;
+      ${stone?`
+        float beds=sin(worldPigment.y*4.7+worldPigment.x*.6+worldPigment.z*.43+broad*3.7);
+        float wall=1.-abs(inverseTransformDirection(normalize(vNormal),viewMatrix).y);
+        float banding=wall*beds*(1.-smoothstep(.13,.76,fwidth(worldPigment.y)));
+        surfaceHeight+=.115*banding;
+        diffuseColor.rgb*=vec3(.93,.92,.9)+.09*banding;
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.44,.56,.48),wetBand);
+      `:''}
+      diffuseColor.rgb*=clamp(${ice?'.88':cloud?'.81':foliage?'.78':'.77'}+
+          surfaceHeight*${stone||wood?'.61':ice||foliage?'.29':'.41'},.36,1.12);
+      ${info.id==='A09'&&foliage?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.38,.23),.061);':''}
+      ${kind==='Copper'?`
+        float patina=.65*smoothstep(.06,.42,broad+.19*grain);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.073,.129,.097),patina);
+      `:''}
+    `).replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      #ifdef USE_ROUGHNESSMAP
+        roughnessFactor=mix(roughness,roughnessFactor,.23);
+      #endif
+      roughnessFactor=clamp(roughnessFactor+roughPattern*${variation.toFixed(4)}-.2*wetBand,.13,1.);
+    `).replace('#include <metalnessmap_fragment>',`
+      #include <metalnessmap_fragment>
+      ${kind==='Copper'?'metalnessFactor*=1.-patina;':''}
+    `).replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      vec3 tangX=dFdx(-vViewPosition),tangY=dFdy(-vViewPosition);
+      vec3 slopeX=cross(tangY,normal),slopeY=cross(normal,tangX);
+      float orient=dot(tangX,slopeX);
+      vec2 rise=vec2(dFdx(surfaceHeight)*length(tangX),dFdy(surfaceHeight)*length(tangY));
+      vec3 slope=sign(orient)*(slopeX*rise.x+slopeY*rise.y)/max(1.e-10,abs(orient));
+      normal=normalize(normal-clamp(slope,vec3(-.75),vec3(.75))*${relief.toFixed(4)});
+    `).replace('#include <lights_physical_fragment>',`
+      #include <lights_physical_fragment>
+      material.specularColor*=${(2*specular).toFixed(4)};
+      material.specularColorBlended=mix(material.specularColor,diffuseColor.rgb,metalnessFactor);
+    `).replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=diffuseColor.rgb;')
+  }
+}
