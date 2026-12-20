@@ -138,12 +138,13 @@ export function streamScene(rows,meshes,pool,motion,limits){
       }).finally(()=>{loading.delete(row);pump()})
     }
   }
-  function choose(camera,reset,range){
+  function choose(camera,reset,range,focus){
     scheduled=false
     camera.updateMatrixWorld()
     pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(pv)
     const ranked=[],eye=camera.position
+    let focusPage=null,focusRank=Infinity
     let changed=false
     culled=0
     for(const {obj,centre,distance} of decorations){
@@ -172,18 +173,35 @@ export function streamScene(rows,meshes,pool,motion,limits){
         // Large off-axis bounds are lower priority than the sector underfoot.
         ranked.push([d-(retain?6:0),row])
       }else{
-        let best=Infinity,hits=0
+        let best=Infinity,hits=0,under=Infinity,close=0
         const samples=row.samples
         for(let i=0;i<samples.length;i+=4){
           probe.fromArray(samples,i).applyMatrix4(camera.matrixWorldInverse)
           const ratio=-probe.z/samples[i+3]
-          if(ratio<=0||ratio>(retain?.87:.74))continue
+          if(ratio<=0||ratio>(focus?.915:retain?.87:.74))continue
           probe.applyMatrix4(camera.projectionMatrix)
           if(Math.abs(probe.x)>1.04||Math.abs(probe.y)>1.08||Math.abs(probe.z)>1)continue
+          // Count nearby probes rather than trusting a lone leaf. Reserve
+          // at most one of the existing layers, never an extra allocation.
+          if(focus){
+            const x=(probe.x-focus.x)*camera.aspect,y=probe.y-focus.y
+            const d=x*x+y*y
+            if(d<.0529){
+              under=Math.min(under,d+.018*ratio)
+              close++
+            }
+          }
+          if(ratio>(retain?.87:.74))continue
           best=Math.min(best,ratio+.26*Math.hypot(probe.x,probe.y));hits++
         }
+        if(close>=3&&under<focusRank){focusRank=under;focusPage=row}
         if(hits>=2)ranked.push([best*24-(retain?3:0),row])
       }
+    }
+    if(focusPage){
+      const rankedPage=ranked.find(([,item])=>item===focusPage)
+      if(rankedPage)rankedPage[0]=-8
+      else ranked.push([-8,focusPage])
     }
     const selected=[]
     let cells=0,pages=0,extra=0
@@ -200,7 +218,7 @@ export function streamScene(rows,meshes,pool,motion,limits){
     pump()
   }
   return {
-    update(camera,range,request,reset=false){
+    update(camera,range,request,reset=false,focus=null){
       redraw=request
       clearTimeout(timer)
       scheduled=true
@@ -208,7 +226,7 @@ export function streamScene(rows,meshes,pool,motion,limits){
       wanted=new Set()
       queue=[]
       // Avoid dispatching downloads for districts crossed during a gesture.
-      timer=setTimeout(()=>choose(camera,reset,range),135)
+      timer=setTimeout(()=>choose(camera,reset,range,focus),135)
     },
     get stats(){
       const resident=[...active.keys()]

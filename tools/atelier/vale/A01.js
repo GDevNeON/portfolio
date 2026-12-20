@@ -1,6 +1,6 @@
 import {ridges,headland} from './ridges.js'
 import {billow} from './clouds.js'
-import {oak} from './oak.js'
+import {oak,crown,upperFork} from './oak.js'
 import {buttress} from './faults.js'
 import {lantern,basilica,archivolt,gate} from './vault.js'
 import {shelves,spillway} from './shelves.js'
@@ -213,6 +213,22 @@ function palace(){
   }
   for(let i=0;i<3;i++)block('Masonry','#627381',[65.52,30.84-i*.136,13.96],[7.42-.27*i,.126,.82])
   for(let i=0;i<50;i++)block('Timber','#39414e',[62.18+.137*i,30.48,14.14],[.067,.31,.13])
+  // Splayed timber frames and dentils beneath the high slate gable.
+  for(const side of [-1,1]){
+    const end=[65.52+3.69*side,30.91,14.59]
+    rod('Masonry','#94abaf',end,[65.52,34.74,14.59],.105,.92,5)
+    rod('Timber','#4b5362',[65.52+2.87*side,31.04,14.41],[65.52,34.01,14.41],.094,1,5)
+    for(let j=0;j<8;j++){
+      const xx=65.52+side*(.34+j*.41),yy=34.18-.41*j
+      block('Limestone','#8c9caa',[xx,yy,14.3],[.169,.35,.54],[0,0,-side*.69])
+    }
+  }
+  for(let j=0;j<4;j++){
+    const xx=63.67+1.22*j
+    for(let i=0;i<7;i++)block('Timber','#32485d',[xx,28.41+.161*i,13.89],[.91,.093,.16],[.44,0,0])
+    block('Masonry','#93a9ac',[xx,26.53,13.91],[1.07,.151,.39])
+    rod('Limestone','#9eb0b1',[xx,26.49,13.97],[xx,29.91,13.97],.042,.88,5)
+  }
   // Sloping east wing at the edge of the court.
   block('Plaster','#e4e7ec',[66.22,18.66,5.06],[5.1,11.5,10.81],[],true)
   for(let i=0;i<18;i++)for(const k of [-1,1]){
@@ -287,10 +303,11 @@ function grove(){
     const y=bed(x,z)
     if(y>8&&z<15)bush(i%7?'#889818':'#c05514',[x,y+.56,z],r(.47,1.17),i,true)
   }
+  const attach=crown()
   for(let j=0;j<62;j++){
     const a=j*2.399,h=r(1.08,2.68)
     const p=[67+4.9*cos(a),40.6+2.6*sin(a)+r(-.72,.72),4+r(-4,5)]
-    rod('Bark','#412b22',[69,30,14],p,.114,.44)
+    attach(a,p,j)
     bush(j%3?'#37501e':'#61752b',p,h,j,true)
   }
   tree(51.36,16.65,2.46,7.07,'#929f24',-.11)
@@ -540,8 +557,8 @@ export function compose(){
   // the roof, thinner stems support the leaf clusters.
   for(let i=0;i<5;i++){
     const front=i===0
-    const at=t=>[68-t*(front?22:11+i*1.35),33.1+(front?14.1:6.38)*sin(2.19*t)+.65*sin(i*3+t*9),
-      16-t*(front?-2:26+i*1.53)]
+    const at=t=>[68-t*(front?22:11+i*1.35),33.1+(front?14.1:6.38)*sin(2.19*t)+.65*sin(i*3+t*9)+.56*sin(i*1.93+t*6.77)*t,
+      16-t*(front?-2:26+i*1.53)+1.23*t*cos(4.7*t+i)]
     for(let j=1;j<=12;j++){
       const p=at((j-1)/12),q=at(j/12)
       const radius=t=>(front?.38:.275)*(1-t*.067)
@@ -599,9 +616,11 @@ export function compose(){
     }
   }
   // Soft broken canopy over the right of the courtyard.
+  upperFork()
   for(let i=0;i<13;i++){
     const x=51.9+.72*i,y=42.41+.79*cos(4.21*i),z=-2.7+.35*i
-    rod('Bark','#3f2926',[63.02,43.05,11.61],[x,y,z],.123,.36,6)
+    const q=i<5?[54.44,42.23,-1.46]:i<9?[56.2,41.57,.73]:[59.21,42.05,.87]
+    rod('Bark','#3f2926',q,[x,y,z],.082,.24,6)
     bush(i%3?'#38530d':'#7d8722',[x,y,z],1.37+.38*sin(i),i,true)
   }
   // Sunlit leaf clusters behind the arch and the two clusters on the west jamb.
@@ -620,10 +639,10 @@ export function compose(){
     billow([-134+39*u,y,-61+4.3*cos(j)],[10.66+3.66*sin(j),2.52+1.17*cos(j),7.12],j,'#e4def1',4)
   }
   return {title:'Thung lũng hoàng kim',views:[{n:0,eye:[0,31,80],target:[0,26.6,20]}],
-    cloudDensity:.035,enamel:{reflection:.62,roughnessFloor:.326},
+    canopyHeight:45.5,cloudDensity:.035,enamel:{reflection:.62,roughnessFloor:.326},
     sail:[-21.68,32.62,54],grid,lots,foliage:{tuftCount},water:{level:0,near:125,far:880,tint:[.001,.278,.384]},fov,aspect:1920/476,
     sun:sun.toArray(),near:.18,far:1600,mist:[72,1020],haze:.32,air:[.65,.61,1.27],
-    horizon:[10.32,3.28,6.86],zenith:[.32,.105,2.1],cloud:[12.6,7.83,10.55],skylight:.481,skyHeight:.139,skySign:1,cloudStrength:.319,
+    horizon:[8.99,3.23,6.74],zenith:[.164,.122,1.93],cloud:[12.6,7.83,10.55],skylight:.481,skyHeight:.125,skySign:1,cloudStrength:.271,
     // Point-light index, mist radius in metres, peak scattered radiance.
     halo:[[9,42,3.26,1.04,1.4],[10,40,3.69,1.23,1.96],[23,81,.28,.23,.68],
       [26,4.55,.69,.38,.33],[17,4.1,.48,.27,.39],[13,4.31,.75,.46,.42],[37,3.26,.84,.61,.51],[38,2.09,.98,.71,.63],

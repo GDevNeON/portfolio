@@ -109,6 +109,10 @@ export function landscape(){
     c.lerp(hues[1],ease((slope-1.55-.22*patch)*.73))
     c.lerp(hues[2],ease((slope-1.08)*2)*.37*ease(.49+.82*cut))
     const trail=ease((.79-abs(x-road(z))+.28*cut)/.53)*ease((z+110)/7)*ease((37-z)/5)
+    // Exposed summer turf. Preserve the winding chalk track and rock walls.
+    const field=ease((x+25)/13)*ease((35-x)/12)*ease((z+111)/28)*ease((36-z)/22)*ease((y-7)/3)*(1-ease((slope-.28)*2))
+    c.lerp(color('#e8d603'),field*(.59-.22*cut))
+    c.multiplyScalar(1+.28*field)
     c.lerp(color('#fff1c1'),trail)
     c.lerp(color('#405273'),ease((-x-32+cut*9)/13)*.94)
     c.lerp(color('#38475e'),.74*ease((-x-23+cut*5)/15)*ease((z+190)/37))

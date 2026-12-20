@@ -70,13 +70,34 @@ function hamlet(){
   }
   // A tapered stack of broken ledges keeps the stone foundations exposed.
   const bx=40.296,bz=-20
-  for(let i=0;i<12;i++){
-    const a=i*2.4,h=4.1+2.43*cos(a*3)+.6*cos(i)
-    ledge(bx+1.61*cos(a),bz+1.35*sin(a),h,1.12,.93,i,'#aa8053')
-    stoneAt('#beb426',[bx+1.54*cos(a),h-.11,bz+1.35*sin(a)],[.84,.37,.86],[],3,i%5)
+  // Tidal stack. The furrows continue below water and split toward
+  // the windward side. A narrow yellow lichen cap supports the plinth.
+  const stack=loft(15,19,(t,a,pole,k)=>{
+    const y=[-1.63,-1.32,.12,.47,2.67,3.11,4.03,5.69,5.94,6.17,7.83,8.46,8.99,9.17,9.23,9.26][k]
+    const r=[0,2.01,1.93,1.71,1.43,1.51,1.36,1.12,1.19,1.06,.86,.81,.773,.696,.56,0][k]
+    const f=fb(2*cos(a)+.46*t,sin(a)*3+.46*t)
+    const stratum=sin(5*a+.52*t)+.84*cos(9*a-.31*t)+.58*cos(8*a+t)
+    const width=r*(1+.095*stratum+.072*f)
+    const col=k>12?'#bfac38':k>9&&f>-.035?'#978126':k>7?'#946a45':'#624953'
+    const slope=pole?0:r*(f*.24+.16*cos(2*a+1))
+    return [width*cos(a)+.39*(t-1),y+slope,width*.854*sin(a),tone(col,.81+.18*stratum+.24*f)]
+  })
+  cast(stack,'Rock','#f5edf6',[bx,0,bz])
+  for(let i=0;i<10;i++){
+    const a=i*2.399,h=4.28+1.85*cos(5*a)+1.12*sin(2*a),d=1.66-.095*h
+    ledge(bx+d*cos(a),bz+d*sin(a),h,.603+.119*cos(i),.582,i,'#946756')
+    stoneAt('#c09f3b',[bx+d*cos(a),h-.13,bz+d*sin(a)],[.457,.217,.39],[.24,a,.14],3,i%5)
   }
-  for(let i=0;i<3;i++)stoneAt(i===2?'#c2a93a':'#94683b',[bx,2.4+3.04*i,bz],
-    [[2.16,1.53,1.04][i],i===2?1.12:2.53,[1.51,1.24,.82][i]],[.04,i,.046],5,i)
+  // Four slit lights with recessed blue glass, lintels and jambs.
+  for(let j=0;j<4;j++){
+    const a=j*.5*PI+.2
+    const jamb=(side,h,r)=>[bx+r*sin(a)+side*cos(a),h,bz+r*cos(a)-side*sin(a)]
+    slab('Glass','#1b2d59',jamb(0,10.921,.247),[.088,.386,.027],[0,a,0])
+    for(const side of [-1,1]){
+      strut('Limestone','#f7e6ca',jamb(.053*side,10.703,.252),jamb(.053*side,11.13,.239),.013,.99,5)
+      slab('Limestone','#dec5a6',jamb(0,10.917+.215*side,.251),[.137,.024,.077],[0,a,0])
+    }
+  }
   for(let j=0;j<4;j++)column('Limestone','#cbb796',[bx,9.28+.086*j,bz],.58-.064*j,.101,.9,10)
   column('Limestone','#fff6ee',[bx,10.69,bz],.281,2.36,.71,12)
   for(const [h,r,c] of [[11.29,.286,'#4464c5'],[11.78,.375,'#fff8de'],[11.93,.504,'#37559f'],[12.51,.47,'#e7e1d7']])
@@ -88,6 +109,13 @@ function hamlet(){
   }
   column('Azure','#3256ba',[bx,12.94,bz],.46,.85,.025,10)
   column('Copper','#c29947',[bx,13.53,bz],.037,.54,.3,6)
+  for(let j=0;j<10;j++){
+    const a=tau*j/10
+    const radial=(r,h)=>[bx+r*sin(a),h,bz+r*cos(a)]
+    strut('Azure','#6884d4',radial(.464,12.53),radial(.02,13.36),.015,.44,4)
+    strut('Timber','#51436a',radial(.456,12.),radial(.449,12.208),.012,.96,5)
+    strut('Limestone','#ffd9a7',radial(.449,12.208),[bx+.449*sin(a+tau/10),12.208,bz+.449*cos(a+tau/10)],.014,.98,5)
+  }
 }
 function cliffGardens(){
   for(const [x,z,s] of [[18,-19,1.32],[26,-63,1.67],[23,-9,2.2],[5,-8,.93],[-28,-12,1.36]]){
@@ -157,14 +185,14 @@ export function spillway(){
   const T=Math.sqrt(2*(crest-level+.18)/g)
   for(let j=0;j<18;j++){
     const side=j<7?-1:1,u=side<0?j/6:(j-7)/10
-    const speed=1.98+.25*cos(2.41*j)+.21*sin(7*u),x=side<0?-20.05+.92*u:-18.89+1.88*u
-    const z=-23.78+.168*sin(u*4.3+j*.14),vx=.276-.7*u+.17*cos(j*.9)
+    const speed=2.08+.168*cos(2.41*j)+.13*sin(7*u),x=side<0?-19.99+.86*u:-18.89+1.83*u
+    const z=-23.78+.168*sin(u*4.3+j*.14),vx=.18-.53*u+.092*cos(j*.9)
     const path=t=>[x+vx*t+.096*sin(8*t+j)*t,crest+.044*sin(9*j)-.5*g*t*t,z+speed*t+.068*sin(15*t+j)]
     const thread=loft(19,6,(q,a,pole)=>{
       const time=(1-q)*T
       const [px,py,pz]=path(time)
-      const d=pole?0:Math.pow(speed/Math.hypot(speed,g*time),.425)
-      const w=(.19+.046*cos(13*q+j)+.054*sin(j*4.24)**2)*d
+      const d=pole?0:Math.pow(speed/Math.hypot(speed,g*time),.378)
+      const w=(.215+.032*cos(13*q+j)+.046*sin(j*4.24)**2)*d
       const shade=.8+.18*cos(2*a+q*13+j)+.16*sin(q*26+3*j)
       return [px+w*cos(a),py+.044*d*sin(a),pz+w*sin(a)*1.52,tone('#cdffff',shade)]
     })

@@ -23,11 +23,46 @@ const field=`
 
 // Point lights in the GLB carry the radius used by Blender. Keep their falloff
 // finite on the nearby wall and on the crystal tips. These lights cast no shadows.
-export function areaFalloff(shader,lights,diffuseOnly=false){
+export function areaFalloff(shader,lights,diffuseOnly=false,compact=false){
   if(!lights?.length)return
   const begin=ShaderChunk.lights_fragment_begin
   const hook='getPointLightInfo( pointLight, geometryPosition, directLight );'
   if(!begin.includes(hook))throw Error('Unexpected Three point-light shader')
+  // The streamed valley has no point-light shadow samplers. Its 39 lamps
+  // share one dynamic loop so the WebGL compiler need not instantiate an
+  // entire copy of the specular BRDF for every light on every material.
+  // The directional shadow and all other light types retain Three's code.
+  if(compact){
+    const first=begin.indexOf('PointLight pointLight;')
+    const last=begin.indexOf('#pragma unroll_loop_end',first)
+    if(first<0||last<first)throw Error('Unexpected Three light loop')
+    shader.uniforms.valeLamps={value:lights.length}
+    shader.uniforms.radiusSquared={value:lights.map(l=>l[7]*l[7])}
+    const body=diffuseOnly?`
+      vec3 delta=pointLights[i].position-geometryPosition;
+      float d2=max(.0001,dot(delta,delta));
+      float facing=max(0.,dot(geometryNormal,delta))*inversesqrt(d2);
+      fillLight+=pointLights[i].color*(facing/(d2+radiusSquared[i]));`:`
+      PointLight lamp=pointLights[i];
+      getPointLightInfo(lamp,geometryPosition,directLight);
+      vec3 delta=lamp.position-geometryPosition;
+      float d2=dot(delta,delta);
+      directLight.color*=d2/max(.01,d2+radiusSquared[i]);
+      RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);`
+    const fill=begin.slice(0,first)+`
+      #if NUM_POINT_LIGHT_SHADOWS > 0
+        #error Streamed valley requires unshadowed local lights
+      #endif
+      vec3 fillLight=vec3(0.);
+      for(int i=0;i<valeLamps;i++){
+        ${body}
+      }
+      ${diffuseOnly?'reflectedLight.directDiffuse+=fillLight*BRDF_Lambert(material.diffuseColor);':''}
+    `+begin.slice(last+'#pragma unroll_loop_end'.length)
+    shader.fragmentShader=`uniform int valeLamps;\nuniform float radiusSquared[${lights.length}];\n`+
+      shader.fragmentShader.replace('#include <lights_fragment_begin>',fill)
+    return
+  }
   // The valley has many local lights. On matte surfaces accumulate
   // Lambert irradiance once, retaining the full BRDF for the sun and
   // polished metals. This path only covers unshadowed point lights.
@@ -198,7 +233,7 @@ export function surfaceFinish(mat,kind,info,paint){
         // loses confidence as the view diverges from the reference ray.
         float agreement=dot(fromStudy,normalize(cameraPosition-worldPigment));
         float oblique=mix(.23,1.,smoothstep(.36,.96,agreement));
-        float visibility=mix(.14,1.,footprint)*broadInk*oblique;
+        float visibility=mix(.14,1.,footprint)*broadInk*oblique*${kind==='Cloth'?'.79':kind==='Azure'?'1.09':'1.'};
         diffuseColor.rgb*=exp2(pigmentAt(worldPigment)*visibility);
       `:painted?'diffuseColor.rgb*=pigmentAt(worldPigment);':''}
       vec3 pigmentP=worldPigment*${scale.toFixed(3)};
@@ -225,6 +260,20 @@ export function surfaceFinish(mat,kind,info,paint){
         float blade=step(1.8,veinUV.x);
         float scaleUV=length(fwidth(veinUV));
         float resolve=blade*(1.-smoothstep(.035,.18,scaleUV));
+        // Keep the original crease and tip. For well-resolved blades only,
+        // cut the two angular shoulders into a continuous curved margin.
+        // Its width and midrib follow the original five-vertex UV chart.
+        float distanceToEye=length(cameraPosition-worldPigment);
+        float nearBlade=resolve*(1.-smoothstep(4.,16.,distanceToEye));
+        float shoulder=clamp(t/.51,0.,1.)*clamp((1.-t)/.49,0.,1.);
+        float margin=shoulder*(.984-.304*shoulder*shoulder);
+        float tooth=.011*sin(76.*t+.54)*smoothstep(.15,.64,shoulder)*
+            (1.-smoothstep(.009,.047,scaleUV));
+        float profile=mix(shoulder+.02,margin+tooth,nearBlade);
+        if(nearBlade>.01&&x>profile)discard;
+        float rim=nearBlade*(1.-smoothstep(.009,.052+scaleUV,profile-x));
+        diffuseColor.rgb*=1.+.22*rim+.21*nearBlade*t;
+        diffuseColor.rgb+=vec3(.012,.026,.003)*nearBlade*clamp(.78+grain,0.,1.);
         float midrib=(1.-smoothstep(.005,.043+scaleUV,x))*(1.-.67*t);
         float arch=t-.23*x+.057*x*x;
         float lateral=(1.-smoothstep(.016,.078+scaleUV,abs(fract(arch*7.2)-.5)))*
@@ -232,7 +281,7 @@ export function surfaceFinish(mat,kind,info,paint){
         float vein=resolve*(midrib+.45*lateral);
         surfaceHeight+=vein*.25;
         diffuseColor.rgb*=1.+.16*vein+.072*resolve*(1.-t);
-        diffuseColor.rgb+=vec3(.056,.072,.014)*vein;
+        diffuseColor.rgb+=vec3(.067,.088,.017)*vein;
       `:''}
       ${paint?.pages&&kind==='Bark'?`
         // Along-grain channels curve around the elbows of the big oak.
@@ -287,6 +336,30 @@ export function surfaceFinish(mat,kind,info,paint){
       `:''}
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
+      // Apply the diffuse bounce after vertex colour. Otherwise the bark
+      // darkens the projected sunlight a second time.
+      ${info.canopyHeight&&['Azure','Limestone','Plaster','Bark','Masonry'].includes(kind)?`
+        // Sun projection in world space matches the canopy plane in Cycles.
+        vec3 sunshine=normalize(vec3(${info.sun.map(n=>n.toFixed(5)).join(',')}));
+        vec3 canopyP=worldPigment+sunshine*((${info.canopyHeight.toFixed(3)}-worldPigment.y)/sunshine.y);
+        float oakZone=smoothstep(43.,48.,worldPigment.x)*smoothstep(21.,29.,worldPigment.y)*
+                      smoothstep(-17.,-6.,worldPigment.z);
+        // Near tangent surfaces stretch each hole into a long band. Weight
+        // the incoming light by incidence and break it at tile boundaries.
+        vec3 litNormal=inverseTransformDirection(normalize(vNormal),viewMatrix);
+        float incidence=max(0.,dot(litNormal,sunshine));
+        float facet=grainAt(5.85*worldPigment+vec3(4.,6.,-3.));
+        float cap=grainAt(3.48*canopyP)+.54*grainAt(7.9*canopyP)+.64*facet;
+        float dapple=smoothstep(.204,.373,cap)*smoothstep(-.19,.13,grainAt(.68*canopyP));
+        dapple*=mix(.09,1.,smoothstep(.054,.62,incidence));
+        diffuseColor.rgb+=oakZone*dapple*vec3(${kind==='Bark'?'.398,.198,.027':'.231,.193,.192'});
+      `:''}
+      ${paint?.pages&&kind==='Land'?`
+        float meadow=smoothstep(6.,10.,worldPigment.y)*(1.-smoothstep(19.,34.,worldPigment.y))*
+            (1.-smoothstep(24.,44.,abs(worldPigment.x)))*smoothstep(-111.,-66.,worldPigment.z);
+        float ochre=smoothstep(.21,.49,diffuseColor.g-diffuseColor.b);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,1.24,.73)*(.96+.41*grain),meadow*ochre);
+      `:''}
       #ifdef USE_ROUGHNESSMAP
         roughnessFactor=mix(roughness,roughnessFactor,.23);
       #endif

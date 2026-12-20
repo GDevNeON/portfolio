@@ -3,25 +3,49 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {createHash} from 'node:crypto'
-import {rgb,resample} from './pigment.mjs'
+import {rgb} from './pigment.mjs'
 import assert from 'node:assert/strict'
 
-const [archive,oldPath,newPath,out]=process.argv.slice(2)
+const [archive,oldPath,newPath,out,mode]=process.argv.slice(2)
+if(mode!==undefined)assert.equal(mode,'--web')
 const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex')
-const W=3840,H=952
+const web=mode==='--web',W=web?1440:3840,H=web?357:952
+const tw=W/6,th=H/2,rowsMax=Math.ceil(th)
+const scale=W/1920,radius=web?2:4,steps=web?[1,2,5]:[1,4,12]
 const tiles=JSON.parse(readFileSync(join(archive,'tiles.json'))).tiles
 assert.equal(tiles.length,12)
-const ref=Buffer.alloc(W*H*3)
+// Keep each captured pixel untouched. Integrate its footprint on the painted
+// study so that shrinking the source does not create new single-pixel edges.
+// At 1440 x 357 the boundary runs through the centre of a row of pixels.
+const ref=new Float32Array(W*H*3)
 for(const [i,{id,Enhanced:e}] of tiles.entries()){
   const tile=rgb(join(archive,'Enhanced',id+'.png'),e.width,e.height,e.sha256)
-  resample(W,ref,i%6*640,Math.floor(i/6)*476,640,476,tile,e.width,e.height)
+  const left=i%6*tw,top=Math.floor(i/6)*th
+  const sx=e.width/tw,sy=e.height/th,area=sx*sy
+  for(let y=Math.floor(top);y<top+th;y++){
+    const t=Math.max(0,(y-top)*sy),b=Math.min(e.height,(y+1-top)*sy)
+    for(let x=0;x<tw;x++){
+      const l=x*sx,r=Math.min(e.width,(x+1)*sx)
+      const base=3*(y*W+left+x)
+      for(let j=Math.floor(t);j<b;j++){
+        const weight=(Math.min(j+1,b)-Math.max(j,t))/area
+        for(let k=Math.floor(l);k<r;k++){
+          const f=weight*(Math.min(k+1,r)-Math.max(k,l)),src=3*(j*e.width+k)
+          ref[base]+=tile[src]*f
+          ref[base+1]+=tile[src+1]*f
+          ref[base+2]+=tile[src+2]*f
+        }
+      }
+    }
+  }
 }
 function load(path){
   const meta=readFileSync(path)
   assert.equal(meta.readUInt32BE(20),H)
   return rgb(path,W,H)
 }
-const sources=[ref,load(oldPath),load(newPath)].map(data=>{
+const images=[ref,load(oldPath),load(newPath)]
+const sources=images.map(data=>{
   const l=new Float32Array(W*H)
   for(let i=0;i<l.length;i++)l[i]=.2126*data[i*3]+.7152*data[i*3+1]+.0722*data[i*3+2]
   return l
@@ -39,10 +63,11 @@ function measure([name,l,t,r,b]){
   // Equal weight per region. Distinguish local contrast from correspondence:
   // the reference and the candidate must change at the same pixel, with
   // the same polarity, for normalised gradient correlation to rise.
-  const scales=[1,4,12].map(step=>{
+  const [x0,y0,x1,y1]=[l,t,r,b].map(n=>Math.round(n*scale))
+  const scales=steps.map(step=>{
     const ss=[0,0,0],cross=[0,0,0]
     let n=0
-    for(let y=2*t;y<2*b-step;y++)for(let x=2*l;x<2*r-step;x++){
+    for(let y=y0;y<y1-step;y++)for(let x=x0;x<x1-step;x++){
       const i=y*W+x
       for(const stride of [step,W*step]){
         const ref=sources[0][i+stride]-sources[0][i]
@@ -60,7 +85,7 @@ function measure([name,l,t,r,b]){
   return {name,rect:[l,t,r,b],scales}
 }
 const rows=patches.map(measure)
-const means=[1,4,12].map((step,j)=>({
+const means=steps.map((step,j)=>({
   step,match:[0,1].map(k=>round(rows.reduce((a,row)=>a+row.scales[j].match[k],0)/rows.length)),
   contrastError:[1,2].map(k=>round(rows.reduce((a,row)=>{
     const rms=row.scales[j].rms
@@ -70,12 +95,12 @@ const means=[1,4,12].map((step,j)=>({
 
 // Oriented contour matching on the *whole* twelve tiles. Each reference edge
 // can be used once. A candidate gets no credit for noisy extra detail.
-function edges(lum,left,top){
+function edges(lum,left,top,height){
   const lines=[]
-  const response=new Float32Array(640*476)
-  const normal=new Float32Array(640*476)
-  const k=(x,y)=>640*y+x
-  for(let y=1;y<475;y++)for(let x=1;x<639;x++){
+  const response=new Float32Array(tw*height)
+  const normal=new Float32Array(tw*height)
+  const k=(x,y)=>tw*y+x
+  for(let y=1;y<height-1;y++)for(let x=1;x<tw-1;x++){
     const i=(top+y)*W+left+x
     const u=(lum[i+1-W]+2*lum[i+1]+lum[i+1+W]-lum[i-1-W]-2*lum[i-1]-lum[i-1+W])/4
     const v=(lum[i+1+W]+2*lum[i+W]+lum[i-1+W]-lum[i+1-W]-2*lum[i-W]-lum[i-1-W])/4
@@ -83,7 +108,7 @@ function edges(lum,left,top){
     response[h]=Math.hypot(u,v)
     normal[h]=Math.atan2(v,u)
   }
-  for(let y=2;y<474;y++)for(let x=2;x<638;x++){
+  for(let y=2;y<height-2;y++)for(let x=2;x<tw-2;x++){
     const i=k(x,y),mag=response[i]
     if(mag<22)continue
     const a=normal[i],dx=Math.round(Math.cos(a)),dy=Math.round(Math.sin(a))
@@ -92,22 +117,22 @@ function edges(lum,left,top){
   return lines.sort((a,b)=>b.mag-a.mag)
 }
 function contour(reference,candidate){
-  const map=new Int32Array(640*476)
+  const map=new Int32Array(tw*rowsMax)
   for(let i=0;i<reference.length;i++){
     const {x,y}=reference[i]
-    map[x+y*640]=i+1
+    map[x+y*tw]=i+1
   }
   let matches=0
   for(const {x,y,a} of candidate){
     let best=Infinity,index=-1
-    for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+    for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
       const d2=dx*dx+dy*dy
-      if(d2>16||x+dx<0||x+dx>=640||y+dy<0||y+dy>=476)continue
-      const i=x+dx+(y+dy)*640
+      if(d2>radius*radius||x+dx<0||x+dx>=tw||y+dy<0||y+dy>=rowsMax)continue
+      const i=x+dx+(y+dy)*tw
       if(!map[i])continue
       const cos=Math.cos(reference[map[i]-1].a-a)
       if(cos<Math.cos(Math.PI/6))continue
-      const error=d2+12*(1-cos)
+      const error=d2+.75*radius*radius*(1-cos)
       if(error<best){best=error;index=i}
     }
     if(index!==-1){map[index]=0;matches++}
@@ -117,11 +142,20 @@ function contour(reference,candidate){
     f1:round(2*matches/Math.max(1,truth+test))}
 }
 const outlines=tiles.map(({id},i)=>{
-  const [reference,baseline,candidate]=sources.map(l=>edges(l,i%6*640,Math.floor(i/6)*476))
-  return {id,baseline:contour(reference,baseline),candidate:contour(reference,candidate)}
+  const left=i%6*tw,top=i<6?0:rowsMax,height=i<6?rowsMax:H-rowsMax
+  const [reference,baseline,candidate]=sources.map(l=>edges(l,left,top,height))
+  const mae=images.slice(1).map(p=>{
+    let total=0
+    for(let y=top;y<top+height;y++){
+      const start=3*(y*W+left)
+      for(let k=start;k<start+3*tw;k++)total+=Math.abs(ref[k]-p[k])
+    }
+    return round(total/(tw*height*3))
+  })
+  return {id,mae,baseline:contour(reference,baseline),candidate:contour(reference,candidate)}
 })
 const report={outlines,ref:tiles.map(t=>t.Enhanced.sha256),baseline:sha(oldPath),candidate:sha(newPath),
-  unit:'1920 x 476 rectangles; 3840 x 952 sRGB luminance samples',
+  unit:`1920 x 476 rectangles, ${W} x ${H} sRGB samples, area-averaged reference`,radius,
   rmsOrder:['reference','baseline','candidate'],matchOrder:['baseline','candidate'],means,rows}
 writeFileSync(out,JSON.stringify(report,null,2)+'\n')
 console.log(means)

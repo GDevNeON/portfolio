@@ -15,13 +15,16 @@ const sha=async path=>createHash('sha256').update(await readFile(path)).digest('
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({headless:true,executablePath:browserPath(),args:['--disable-background-networking','--no-first-run','--enable-unsafe-swiftshader']})
 const rect=[125,8,439,46]
-function measure(file){
+// The original test rectangle may also contain the boom or a seam.
+// This second sample is wholly inside the cloth at the new stopping point.
+const cloth=[132,26,301,79]
+function measure(file,region){
   const pixels=rgb(file,1440,357)
   function luma(x,y){
     const i=3*(y*1440+x)
     return .2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2]
   }
-  const [left,top,right,bottom]=rect
+  const [left,top,right,bottom]=region
   let sum=0,squared=0,n=0,jumps=0
   const d2=[]
   for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
@@ -80,13 +83,13 @@ async function shot(control){
   await canvas.screenshot({path:file,timeout:120000})
   assert.deepEqual(errors,[])
   await page.close()
-  return {name,fileHash:await sha(file),stats:measure(file),...result}
+  return {name,fileHash:await sha(file),stats:measure(file,rect),cloth:measure(file,cloth),...result}
 }
 try{
   const linear=await shot(true),filtered=await shot(false)
   for(const k of ['hash','eye','aim','resident','triangles'])assert.deepEqual(linear[k],filtered[k],k)
-  const report={rect,viewer:await sha(join(folder,'viewer.js')),linear,filtered,
+  const report={rect,cloth,viewer:await sha(join(folder,'viewer.js')),linear,filtered,
     method:'Same geometry, pigment, camera and pages. Horizontal jumps >= 5 sRGB luma. Absolute 4-neighbour Laplacian on patch interior. Local variation and local contrast, not similarity.'}
   await writeFile(join(out,'fibre.json'),JSON.stringify(report,null,2)+'\n')
-  console.log(linear.stats,filtered.stats)
+  console.log(linear.stats,filtered.stats,linear.cloth,filtered.cloth)
 }finally{await browser.close()}

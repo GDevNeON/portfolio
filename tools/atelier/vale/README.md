@@ -25,22 +25,23 @@ node "$code/vale/proof.mjs" studio-work/review studio-work/browser
 
 Tham số cuối của cycles.py luôn là 0 cho A01–A09. Chỉ có camera gốc. build.mjs nhận thêm các thư mục đã kiểm tra để đóng gói nhiều cảnh cùng lúc. Thứ tự chọn theo mã. Các PNG nằm cùng thư mục với tệp Blender của từng cảnh. Trước khi đóng gói, chạy compare.ps1 với các ảnh PNG đặt chung một thư mục. Chép bảng so 2× vào từng thư mục nguồn dưới tên Detail.png.
 
-## A01 v51 · Kiểm tra hình khối và bề mặt
+## A01 v53 · Kiểm tra hình khối và bề mặt
 
-Mọi lệnh sau chạy ở thư mục chứa `portfolio` và `portfolio-planning`. Giữ một bản v45 làm đối chứng. Cảnh này dùng `vault.js` cho tháp, `oak.js` cho các nhánh lớn, `ridges.js` cho đá dọc chân trời, `faults.js` cho vách và bọt ở chân thác. Thay vật thể, đèn, chất liệu hoặc camera đều cần dựng lại lượt đối chứng trước khi tính màu theo ảnh gen. Hệ số dùng cho v51 là 1.57. Dùng 18 mẫu ở cả hai lượt 1920 × 476. Mật độ mây và độ phản xạ ngói cùng băng được lưu trong dữ liệu GLB. WebGL lọc B-spline 4 × 4 khi phóng lớn, thử độ sâu trước khi trộn từng mẫu, giảm màu từ ảnh tham chiếu khi nhìn nghiêng.
+Mọi lệnh sau chạy ở thư mục chứa `portfolio` và `portfolio-planning`. Giữ một bản v45 làm đối chứng. Cảnh này dùng `vault.js` cho tháp, `oak.js` cho các nhánh lớn, `ridges.js` cho đá dọc chân trời, `faults.js` cho vách và bọt ở chân thác. Thay vật thể, đèn, chất liệu hoặc camera đều cần dựng lại lượt đối chứng trước khi tính màu theo ảnh gen. Hệ số dùng cho v53 là 1.57. Dùng 18 mẫu ở cả hai lượt 1920 × 476. Mật độ mây và độ phản xạ ngói cùng băng được lưu trong dữ liệu GLB. WebGL lọc B-spline 4 × 4 khi phóng lớn, thử độ sâu trước khi trộn từng mẫu, giảm màu từ ảnh tham chiếu khi nhìn nghiêng. Nắng loang trên mái và gỗ theo hướng mặt trời tại mặt phẳng cao 45,5 m. Cycles và WebGL tạo hai mẫu nhiễu khác nhau. WebGL gom các đèn cục bộ không tạo bóng của A01 vào một vòng lặp để giảm mã shader biên dịch.
 
 ```powershell
 node "$code/vale/relief.mjs" "$paint/A01.glb" "$out/shape"
 node "$code/vale/survey.mjs" $out "$out/poses"
 node "$code/vale/fibre.mjs" $out "$out/filter"
 node "$code/vale/strokes.mjs" $grid $old3840 $new3840 "$out/strokes.json"
+node "$code/vale/strokes.mjs" $grid $oldWeb "$out/test/web.png" "$out/web-strokes.json" --web
 ```
 
-- Sau khi dựng gói theo các bước bên dưới, chạy lại ba lệnh với đường dẫn tương ứng. Hai ảnh thử phải là PNG RGB 3840 × 952, cùng góc máy. Đặt Cycles 24 mẫu, 100% độ phân giải trên tệp đã đóng gói. Không lưu đè tệp gốc.
+- Sau khi dựng gói theo các bước bên dưới, chạy lại các lệnh với đường dẫn tương ứng. Hai ảnh Cycles phải là PNG RGB 3840 × 952, cùng góc máy. Đặt Cycles 24 mẫu, 100% độ phân giải trên tệp đã đóng gói. Không lưu đè tệp gốc.
 - `relief.mjs` đo mặt đầu tiên trên các tam giác GLB, bỏ mây. Màu lam chỉ nước sông. Mức xám tính từ độ dốc chiều sâu. 46 lát cắt đọc tay ở hệ 1920 × 476 so phần giao và hợp theo vật liệu trong cửa sổ độ sâu. Chỉ kết luận về các lát đã chọn. `find-probe.mjs` nhận GLB và các cặp x,y để truy tìm các vật cản.
 - `survey.mjs` đặt máy tại tám vị trí tĩnh, kèm các ảnh khối và kiểm số vùng giữ lại. Các vị trí tĩnh bỏ qua chuyển động để so cùng tọa độ. Thử di chuyển thật bằng `stream-test.mjs`, `sweep.mjs` và `causeway.mjs`.
 - `fibre.mjs` chạy cùng thao tác phóng buồm trên hai trang ngoại tuyến. Trang đối chứng tắt riêng nhánh B-spline khi biên dịch shader. Bắt buộc trùng vị trí, hướng máy, lưới, số tam giác và các vùng đã tải trước khi so độ nhảy sáng và độ tương phản.
-- `strokes.mjs` so 16 vùng ở ba khoảng cách điểm ảnh. Hàm tương quan tính cả hướng tăng và giảm sáng. Đo thêm từng ô bằng cạnh Sobel trên độ sáng sRGB, ngưỡng 22, lọc cực đại, ghép một lần trong bán kính 4 px ở ảnh 3840, lệch hướng tối đa 30°. Điểm F1 phạt cả nét thiếu lẫn nét thừa. Bóng đổ cũng có thể tạo cạnh. Không dùng chỉ số thay cho xem khối.
+- `strokes.mjs` so 16 vùng ở ba khoảng cách điểm ảnh. Hàm tương quan tính cả hướng tăng và giảm sáng. Đo thêm từng ô bằng cạnh Sobel trên độ sáng sRGB, ngưỡng 22, lọc cực đại, ghép một lần trong bán kính 4 px ở ảnh 3840, lệch hướng tối đa 30°. Điểm F1 phạt cả nét thiếu lẫn nét thừa. Cờ `--web` dùng ảnh RGB 1440 × 357 cùng góc chụp với `stream-test.mjs`, bán kính 2 px, bước 1, 2 và 5 px. Hai chế độ lấy trung bình diện tích khi thu nhỏ ảnh gen. Bóng đổ cũng có thể tạo cạnh. Không dùng chỉ số thay cho xem khối.
 
 ## A01 · Tải vùng nhìn thấy
 
@@ -75,8 +76,8 @@ node "$code/vale/stream-recovery.mjs" $out "$out/test/recovery.json"
 
 - `districts.mjs` giữ biên địa hình bằng LockBorder. LOD1 dùng lại các đỉnh gốc với pháp tuyến, màu và UV. Khóa chung một số lưới nhỏ ở độ chi tiết gốc. Dùng ô 32 m cho phần chính, ô lớn hơn cho nền xa và cụm lặp lại.
 - `stream.js` kiểm vùng nhìn và khoảng cách tới hộp bao. Ngưỡng tải 35 m, giữ tới 46 m. Khi lùi máy ra toàn cảnh, ngưỡng theo bán kính quỹ đạo là 140 m và 160 m. Giới hạn 6 vùng, 1,1 triệu tam giác bổ sung và 2 tệp tải đồng thời. Bỏ kết quả cũ khi máy chuyển hướng. Khôi phục lưới nền trước khi giải phóng lưới nét cao. Mô hình va chạm nền luôn hoạt động, bổ sung lưới gần khi tải xong.
-- `pages.mjs` chiếu lại 12 ảnh đã lưu lên lưới ở 7680 × 1904. WebGL giữ màu nền trong 1024², thêm tối đa 3 lớp 1280 × 952. Mỗi mẫu phải qua kiểm tra độ sâu trước khi nội suy. Vùng nét cao dùng các điểm kiểm tra trong không gian 3D để chọn theo hướng nhìn và độ phóng đại. Chuyển sang vùng nét cao khi độ sâu hiện tại dưới 74% độ sâu gốc, giữ tới 87%. Lớp không dùng được xóa để tái sử dụng bộ nhớ.
-- `stream-test.mjs` kiểm ảnh zoom, giới hạn tải, chuyển máy nhanh, hoàn trả lưới nền. `stream-recovery.mjs` mô phỏng HTTP bằng tệp trên máy, cố tình làm thiếu một vùng và sai dữ liệu vùng khác để kiểm tra dự phòng. Kiểm toàn bộ tệp bằng `verify.mjs` ở bước đóng gói.
+- `pages.mjs` chiếu lại 12 ảnh đã lưu lên lưới ở 7680 × 1904. WebGL giữ màu nền trong 1024², thêm tối đa 3 lớp 1280 × 952. Mỗi mẫu phải qua kiểm tra độ sâu trước khi nội suy. Vùng nét cao dùng các điểm kiểm tra trong không gian 3D để chọn theo hướng nhìn và độ phóng đại. Chuyển sang vùng nét cao khi độ sâu hiện tại dưới 74% độ sâu gốc, giữ tới 87%. Khi cuộn vào, ưu tiên tối đa một ô dưới con trỏ tới 91,5% nếu có ba mẫu trong vùng nhắm. Vẫn dùng tối đa ba lớp. Đổi góc bằng kéo chuột, lùi xa hoặc đặt lại sẽ bỏ ưu tiên. Lớp không dùng được xóa để tái sử dụng bộ nhớ.
+- `stream-test.mjs` kiểm đúng vùng vân dưới con trỏ khi phóng thác, tháp và buồm, giới hạn tải, chuyển máy nhanh, hoàn trả lưới nền. `stream-recovery.mjs` mô phỏng HTTP bằng tệp trên máy, cố tình làm thiếu một vùng và sai dữ liệu vùng khác để kiểm tra dự phòng. Kiểm toàn bộ tệp bằng `verify.mjs` ở bước đóng gói.
 
 ## Bản duyệt riêng A01 trước khi chia vùng
 

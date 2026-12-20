@@ -260,13 +260,19 @@ export function pigment(objects,control,archive,gain,scale=1){
       const local=affinity[i],tone=broad*(1-local)*confidence[i]+bias*local
       const kind=categories[material[i]-1]
       const mineral=kind==='Land'||kind==='Glacier'||kind==='Rock'
-      const detail=mineral?3.23:kind==='Bark'?3.44:kind==='Cloth'?2.14:2.78
+      // Resolve the broken bright rims of ice without transplanting a
+      // second set of embroidered shadows onto the real sail.
+      const detail=kind==='Glacier'?3.78:mineral?3.39:kind==='Bark'?3.64:kind==='Cloth'?1.92:2.98
       const chroma=kind==='Azure'?.46:kind==='Glacier'?.63:kind==='Rock'?.76:.92
       const target=targetLuma[i]
       const keyL=clip(Math.log2((target+34)/(baseLuma[i]+34)),-1.02,1.02)
       const fineL=clip(Math.log2((yRef[3*i]+22)/(target+22)),-.77,.77)
       const fine=local*(stroke*chroma+fineL*(1-chroma))
-      const value=tone*chroma+keyL*(1-chroma)*local
+      let value=tone*chroma+keyL*(1-chroma)*local
+      // In the open meadow a blue fill from the sky desaturates ochre.
+      // Remove that cast only on sunlit grass matched to a yellow swatch.
+      if(kind==='Land'&&c===2&&ref[3*i+1]-ref[3*i+2]>62&&ref[3*i]>154)value-=.104*local
+      if(kind==='Cloth'&&ref[3*i]-ref[3*i+1]>28)value-=c===1?.057:.016
       // Suppress displaced marks on backs of slate and white archivolts
       // where observed ink does not follow the underlying surface.
       const sharp=kind==='Azure'||kind==='Limestone'||kind==='Plaster'

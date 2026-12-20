@@ -90,6 +90,7 @@ try{
     assert.equal(shots[0].resident.filter(x=>x.startsWith('paint')).length,0)
     assert.ok(shots[0].fetched<shots[0].total/3)
     assert.ok(shots.some(s=>s.triangles>0))
+    assert.ok(shots.find(s=>s.name==='falls').resident.includes('paint-8'))
     assert.ok(shots.find(s=>s.name==='sail').resident.includes('paint-6'))
     assert.ok(shots.find(s=>s.name==='tower').resident.includes('paint-5'))
     assert.ok(shots.some(s=>s.resident.some(id=>id.startsWith('paint'))))

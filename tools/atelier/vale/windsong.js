@@ -226,6 +226,9 @@ function foliage(){
     const u=i/28
     const h=r(.13,.49)*(1.49-1.19*u)
     const pos=[-7.7+u*8.47,29.22-3.09*u+.38*cos(8*u)+r(-.44,.44),65+r(-.7,.7)]
+    // The nearest leaf crosses the gap before the water instead of
+    // blotting out the impact of the west spillway.
+    if(i===16){pos[0]-=.496;pos[1]-=.211}
     cast(geometry,'Leaves',i===5?'#fffff7':i%3?'#ffae39':'#ffb319',pos,[h,h,h],[.32,r(0,tau),r(.65,2.34)])
   }
 }

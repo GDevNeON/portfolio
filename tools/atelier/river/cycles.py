@@ -544,6 +544,28 @@ def material(kind,source):
                 relief=op(-25,-230,'ADD',lines,relief)
             strength={'Land':.014,'Rock':.018,'Ridge':.21,'Limestone':.006,'Bark':.009,'Masonry':.006}
             put(bs,'Normal',bump(420,-510,.72,strength.get(kind,.0023),relief,normal))
+    if valley and settings.get('canopyHeight') and kind in ('Azure','Limestone','Plaster','Bark','Masonry'):
+        # Stippled diffuse bounce under the oak. Project through the canopy
+        # along the sun direction. Positions in Blender use Z as up.
+        height=settings['canopyHeight']
+        uv=node('ShaderNodeSeparateXYZ',-1720,-4250)
+        put(uv,0,pos)
+        x,y,z=uv.outputs
+        zone=op(-1120,-4460,'MULTIPLY',remap(-1470,-4390,x,43.,48.,0.,1.),
+                remap(-1470,-4630,z,21.,29.,0.,1.))
+        zone=op(-910,-4390,'MULTIPLY',zone,remap(-1470,-4870,y,6.,17.,1.,0.))
+        plane=node('ShaderNodeCombineXYZ',-765,-3890)
+        dz=op(-1500,-3820,'SUBTRACT',height,z)
+        for i,value in enumerate([x,y]):
+            delta=op(-1250,-3730-170*i,'MULTIPLY',dz,sun[i]/sun.z)
+            put(plane,i,op(-1020,-3730-170*i,'ADD',value,delta))
+        canopy=plane.outputs[0]
+        gaps=remap(-15,-4000,noise(-460,-3990,canopy,3.36,3,.54,.18),.581,.631,0.,1.)
+        lit=remap(-15,-4370,noise(-460,-4340,canopy,.68,3,.51,.13),.439,.56,0.,1.)
+        weight=op(430,-3860,'MULTIPLY',zone,op(209,-4000,'MULTIPLY',gaps,lit))
+        warmth=(.35,.191,.028,1.) if kind=='Bark' else (.31,.236,.179,1.)
+        colour=bs.inputs['Base Color'].links[0].from_socket
+        put(bs,'Base Color',mix(983,1050,weight,colour,warmth,'ADD'))
     if settings.get('pigment') and kind not in ('Cloud','River','Glow','Foam','Copper'):
         brush_layers(bs)
     if settings.get('halo'):

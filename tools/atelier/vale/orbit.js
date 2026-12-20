@@ -21,6 +21,19 @@ renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.AgXToneMapping
 renderer.toneMappingExposure=2**((info.exposure??-.23)+(info.webEV??0))
+// Capture the wheel target before OrbitControls updates the camera. A
+// foreground obstruction can shorten the travel, leaving the requested
+// surface at medium distance, while its neighbours already qualify.
+let focus=null
+if(stream){
+  canvas.addEventListener('wheel',event=>{
+    const bounds=canvas.getBoundingClientRect()
+    focus=event.deltaY<0&&bounds.width&&bounds.height
+      ?new T.Vector2(2*(event.clientX-bounds.left)/bounds.width-1,1-2*(event.clientY-bounds.top)/bounds.height)
+      :null
+  },{capture:true,passive:true})
+  canvas.addEventListener('pointerdown',()=>{focus=null},{capture:true,passive:true})
+}
 const controls=new OrbitControls(camera,canvas)
 controls.enableDamping=false
 controls.zoomToCursor=true
@@ -60,11 +73,12 @@ if(vapor&&stream){
     .replace('if(gas.x<.001)continue;',`if(gas.x<.001)continue;
       vec3 q=pos*vec3(.0053,.0077,.0053);
       float erosion=textureLod(turbulence,q,0.).r*.71+textureLod(turbulence,q.zyx*2.57,0.).r*.29;
-      float edge=gas.x+1.27*erosion-.786;
-      gas.x*=smoothstep(.02,.5,edge);
-      gas.y=clamp(gas.y+1.43*(erosion-.54),0.,1.);`)
+      float wisps=textureLod(turbulence,q.zxy*5.93,0.).r;
+      float edge=gas.x+1.48*erosion+.28*wisps-1.03;
+      gas.x*=smoothstep(.04,.61,edge);
+      gas.y=smoothstep(.32,.99,gas.y+1.73*(erosion-.61)+.61*(wisps-.46));`)
     .replace('vec3(1.12,.89,1.63)+gas.y*vec3(8.3,5.8,6.1)',
-      'vec3(.77,.38,1.06)+gas.y*vec3(7.9,4.34,5.03)')
+      'vec3(.323,.163,.51)+gas.y*vec3(8.63,4.7,4.96)')
 }
 for(const o of lobes)o.visible=false
 const key=new T.DirectionalLight(0xffe8d0,info.energy??7.15)
@@ -106,7 +120,7 @@ for(const mat of new Set([...objects.map(([,m])=>m),clay])){
     // Painted stone, ice and enamel retain the key-light specular.
     // Local fill on their rough surfaces only needs diffuse irradiance.
     const matte=mat.roughness>=.68||info.pigment&&['Glacier','Azure'].includes(mat.name)
-    areaFalloff(shader,sources,valley&&matte&&mat.metalness===0)
+    areaFalloff(shader,sources,valley&&matte&&mat.metalness===0,!!stream&&valley)
     shader.uniforms.mistStrength={value:haze}
     shader.fragmentShader='uniform float mistStrength;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`
       #ifdef USE_FOG
@@ -251,7 +265,8 @@ function redrawChunk(geometryChanged){
   schedule()
 }
 function refresh(reset=false){
-  stream?.update(camera,controls.getDistance(),redrawChunk,reset)
+  if(reset)focus=null
+  stream?.update(camera,controls.getDistance(),redrawChunk,reset,focus)
   schedule()
 }
 function reset(){
