@@ -44,6 +44,10 @@ sc.cycles.diffuse_bounces=2
 sc.cycles.glossy_bounces=3
 sc.cycles.transmission_bounces=4
 sc.cycles.volume_bounces=0
+if finish and name=='A04':
+    sc.cycles.volume_bounces=2
+    sc.cycles.volume_max_steps=48
+    sc.cycles.transparent_max_bounces=32
 sc.cycles.sample_clamp_indirect=4.0
 sc.cycles.use_adaptive_sampling=True
 sc.cycles.adaptive_threshold=.031 if finish else .039
@@ -126,13 +130,30 @@ if 'zenith' in settings:
         # Lift shaded stone and vegetation without raising direct sky luminance.
         path=node('ShaderNodeLightPath',-400,-820)
         fill={'A01':1.52,'A03':1.94,'A04':1.8,'A07':1.16,'A09':1.68}[name]
-        put(bg,1,remap(-100,-760,path.outputs['Is Diffuse Ray'],0.,1.,settings['skylight'],settings['skylight']*fill))
+        indirect=path.outputs['Is Diffuse Ray']
+        if name=='A04':
+            indirect=op(-200,-1040,'MAXIMUM',indirect,path.outputs['Is Volume Scatter Ray'])
+        put(bg,1,remap(-100,-760,indirect,0.,1.,settings['skylight'],settings['skylight']*fill))
+        if name=='A04':
+            put(bg,0,mix(-160,-1240,path.outputs['Is Volume Scatter Ray'],domelight,(1.14,1.52,2.1,1)))
 for i,source in enumerate(settings.get('lights',[])):
     bulb=bpy.data.lights.new('Practical '+str(i),'POINT')
     bulb.energy=source[3];bulb.color=source[4:7];bulb.shadow_soft_size=source[7]
     anchor=bpy.data.objects.new(bulb.name,bulb)
     anchor.location=xyz(source[:3])
     sc.collection.objects.link(anchor)
+if finish and name=='A09':
+    # Broad, low-intensity bounce from the open side of the bay.
+    for side in (-1,1):
+        panel=bpy.data.lights.new('Bay bounce','AREA')
+        panel.energy=1680
+        panel.color=(.78,.89,1.)
+        panel.shape='DISK'
+        panel.size=10.
+        obj=bpy.data.objects.new(panel.name,panel)
+        obj.location=xyz((side*5.8,5.6,12.5))
+        obj.rotation_euler=(xyz((side*10,3.,6.))-obj.location).to_track_quat('-Z','Y').to_euler()
+        sc.collection.objects.link(obj)
 light=bpy.data.lights.new('Morning key','SUN')
 light.energy=settings.get('energy',7.15)
 light.angle=.078 if finish else .028
@@ -161,9 +182,22 @@ def material(kind,source):
     t=m.node_tree
     t.nodes.clear()
     out=node('ShaderNodeOutputMaterial',1250,100)
+    pos=node('ShaderNodeNewGeometry',-1610,-40).outputs['Position']
+    if finish and name=='A04' and kind=='Cloud':
+        # Each closed lobe bounds a participating medium. Separate objects prevent
+        # an exit from one overlapping lobe from ending the entire cloud.
+        # Homogeneous per lobe. Optical depth still varies with the chord
+        # through each individual mesh and local overlap, without noise marching.
+        scatter=node('ShaderNodeVolumeScatter',65,100)
+        put(scatter,'Density',.124)
+        put(scatter,'Color',(.99,.994,1.,1.))
+        put(scatter,'Anisotropy',.18)
+        put(out,'Volume',scatter.outputs[0])
+        out.location=(440,95)
+        materials[token]=m
+        return m
     bs=node('ShaderNodeBsdfPrincipled',935,100)
     put(out,'Surface',bs.outputs[0])
-    pos=node('ShaderNodeNewGeometry',-1610,-40).outputs['Position']
     ink=node('ShaderNodeVertexColor',-1260,760)
     ink.layer_name='Pigment'
     base=ink.outputs[0]
@@ -272,7 +306,7 @@ def material(kind,source):
                     put(through,0,mix(461,-880,.65,base,(.57,.72,.94,1)))
                     scatter=node('ShaderNodeMixShader',1190,-280)
                     put(scatter,0,.21);put(scatter,1,bs.outputs[0]);put(scatter,2,through.outputs[0])
-                    if name in ('A04','A07'):
+                    if name=='A07':
                         # Thin cloud lobes transmit a portion of the light to adjacent lobes.
                         # Do not add emission or change alpha for primary or mirror rays.
                         ray=node('ShaderNodeLightPath',-320,-2870)
@@ -281,7 +315,7 @@ def material(kind,source):
                         veil=node('ShaderNodeBsdfTransparent',550,-2520)
                         put(veil,0,tint)
                         scatter_mix=node('ShaderNodeMixShader',1320,-620)
-                        put(scatter_mix,0,op(810,-2320,'MULTIPLY',pass_light,.89 if name=='A04' else .68))
+                        put(scatter_mix,0,op(810,-2320,'MULTIPLY',pass_light,.68))
                         put(scatter_mix,1,scatter.outputs[0]);put(scatter_mix,2,veil.outputs[0])
                         put(out,'Surface',scatter_mix.outputs[0])
                     else:
@@ -392,7 +426,7 @@ def readmesh(obj):
     else:
         offsets=np.zeros((1,3),np.float32);rotate=np.eye(3,dtype=np.float32)[None]
         sizes=np.ones((1,3),np.float32);tint=sizes
-    batch=max(1,175000//len(positions))
+    batch=1 if finish and name=='A04' and kind=='Cloud' else max(1,175000//len(positions))
     for i in range(0,len(offsets),batch):
         sl=slice(i,i+batch)
         mats=rotate[sl].transpose((0,2,1))

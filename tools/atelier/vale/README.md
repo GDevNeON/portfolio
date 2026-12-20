@@ -13,7 +13,7 @@ $id = 'A04'
 $work = "studio-work/rebuild/$id"
 $width = ((Get-Content portfolio/src/foundation/config/source-manifest.json -Raw | ConvertFrom-Json).sources | Where-Object sourceId -eq $id).width
 node "$code/river/pack.mjs" $work $id
-& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$code/river/cycles.py" -- $work $width 22 0
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$code/river/cycles.py" -- $work $width 24 0
 & $blender -b --factory-startup --disable-autoexec "$work/$id.blend" --python-exit-code 1 -P "$code/river/check.py"
 node "$code/river/sweep.mjs" $work $id
 Copy-Item -LiteralPath "$work/$id.png" -Destination "studio-work/rebuild/$id.png"
@@ -27,9 +27,9 @@ Tham số cuối của cycles.py luôn là 0 cho A01–A09. Chỉ có camera g�
 
 ## Vật liệu và ánh sáng
 
-Bản duyệt dùng 26 mẫu cho A01, A02, A03 và 22 mẫu cho các cảnh còn lại. `lighting.mjs` đặt nguồn sáng, sương, quầng sáng và phơi sáng riêng cho mỗi cảnh. Thông số nằm trong GLB. Độ nhám ở giữa dải và tỉ lệ kim loại dùng trường PBR tiêu chuẩn. Biên độ biến thiên và độ phản xạ điện môi nằm trong extras của vật liệu. Trình đọc GLB khác có thể bỏ qua các thông số mở rộng, đèn và hậu kỳ.
+Bản duyệt dùng 26 mẫu cho A01, A02, A03, 24 mẫu cho A04, A09 và 22 mẫu cho bốn cảnh còn lại. `lighting.mjs` đặt nguồn sáng, sương, quầng sáng và phơi sáng riêng cho mỗi cảnh. Thông số nằm trong GLB. Độ nhám ở giữa dải và tỉ lệ kim loại dùng trường PBR tiêu chuẩn. Biên độ biến thiên và độ phản xạ điện môi nằm trong extras của vật liệu. Trình đọc GLB khác có thể bỏ qua các thông số mở rộng, đèn và hậu kỳ.
 
-`cycles.py` tạo nút vật liệu khi đọc GLB. `surfaces.js` tạo vân theo tọa độ thế giới cho WebGL, lọc bớt chi tiết nhỏ hơn điểm ảnh khi camera lùi xa. Mây A04 và A07 dùng lưới khối, cho một phần ánh sáng đi qua trong Cycles. Hình học, màu gốc, ảnh nhúng và vị trí máy dùng chung cho cả hai bản xem.
+`cycles.py` tạo nút vật liệu khi đọc GLB. `surfaces.js` tạo vân theo tọa độ thế giới cho WebGL, lọc bớt chi tiết nhỏ hơn điểm ảnh khi camera lùi xa. Ở A04, Cycles dùng từng khối mây kín làm biên tán xạ. Hệ số tán xạ trong từng khối cố định để tránh tính lại nhiễu cho từng bước dọc tia. WebGL dùng `cumulus.js` tạo trường mật độ 3D theo vị trí, góc xoay và kích thước các khối. Tia nhìn dừng tại độ sâu vật thể. Tia phản xạ từ biển dùng cùng trường mật độ. Chế độ Khối trả lại lưới gốc. Bờ mây và bóng giữa hai bộ dựng có thể khác nhau. Mây A07 giữ vật liệu bề mặt cho một phần ánh sáng đi qua. Ở A09, hai đèn diện tích mô phỏng ánh sáng dội lên cây ven vịnh. WebGL xấp xỉ bằng hai nguồn sáng có bán kính hữu hạn. Hình học, màu gốc, ảnh nhúng và vị trí máy dùng chung cho cả hai bản xem.
 
 ## Kiểm tra
 

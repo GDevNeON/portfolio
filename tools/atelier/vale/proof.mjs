@@ -54,6 +54,12 @@ try{
         assert.equal(row.lighting.bloom,model.bloom)
         assert.equal(row.lighting.sunlight,model.energy)
         assert.equal(row.lighting.lamps,model.lights?.length??0)
+        if(id==='A04'){
+          const grid=row.lighting.cloudGrid
+          assert.ok(grid.occupied>0&&grid.occupied<grid.dims.reduce((a,b)=>a*b))
+          assert.ok(grid.lobes>0&&grid.pitch>0)
+        }
+        if(id==='A09')assert.equal(row.lighting.bayLights,2)
       }
       assert.equal(row.hash,hash)
       assert.equal(row.triangles,triangles)

@@ -8,6 +8,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {scene} from '../realism/site.js'
 import {areaFalloff} from './surfaces.js'
+import {cloudGrid,cloudTrace,CloudPass} from './cumulus.js'
 
 const {info,motion,waterGeometry,normals}=globalThis.riverStudy
 const {near,far,aspect,fov,id}=info
@@ -29,6 +30,10 @@ const clay=new T.MeshStandardMaterial({color:0xc2b9ad,roughness:.89,side:T.Doubl
 const size={A01:142,A02:30,A03:44,A04:20,A05:43,A06:34,A07:148,A08:81,A09:86}[id]
 const tint=c=>new T.Color().fromArray(c)
 const sun=new T.Vector3(...info.sun)
+const lobes=id==='A04'?objects.filter(([,mat])=>mat.name==='Cloud').map(([o])=>o):[]
+const grid=id==='A04'?cloudGrid(lobes,sun):null
+const vapor=grid?new CloudPass(grid,camera):null
+for(const o of lobes)o.visible=false
 const key=new T.DirectionalLight(0xffe8d0,info.energy??7.15)
 key.castShadow=true
 key.target.position.fromArray(info.views[0].target)
@@ -43,7 +48,11 @@ key.shadow.autoUpdate=false
 key.shadow.needsUpdate=true
 const bounce={A01:1.31,A03:1.6,A04:1.48,A07:1.1,A09:1.28}[id]??1
 scene.add(key,key.target,new T.HemisphereLight(0xdceaff,0x958675,(info.skylight??.67)*3.34*bounce))
-for(const [x,y,z,power,r,g,b] of info.lights??[]){
+// Approximate the two broad fill lights in the bay with short-range
+// emitters. Keep the distant tower and sky at their authored exposure.
+const bounceLights=id==='A09'?[-1,1].map(s=>[s*5.8,5.6,12.5,860,.78,.89,1.,5.]):[]
+const sources=[...info.lights??[],...bounceLights]
+for(const [x,y,z,power,r,g,b] of sources){
   const light=new T.PointLight(new T.Color(r,g,b),power/(4*Math.PI))
   light.position.set(x,y,z)
   scene.add(light)
@@ -61,7 +70,7 @@ for(const mat of new Set([...objects.map(([,m])=>m),clay])){
   mat.customProgramCacheKey=()=>shaderId+'-radial'
   mat.onBeforeCompile=(shader,renderer)=>{
     prepare(shader,renderer)
-    areaFalloff(shader,info.lights)
+    areaFalloff(shader,sources)
     shader.uniforms.mistStrength={value:haze}
     shader.fragmentShader='uniform float mistStrength;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`
       #ifdef USE_FOG
@@ -74,13 +83,14 @@ for(const mat of new Set([...objects.map(([,m])=>m),clay])){
 }
 const sky=new T.Mesh(new T.SphereGeometry(1,48,28),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
-  uniforms:{topColor:{value:tint(info.zenith??[.16,.43,.82])},rim:{value:tint(info.horizon??[1.66,2,2.43])},
+  uniforms:{...grid?.uniforms,drawMirrorCloud:{value:!!grid},topColor:{value:tint(info.zenith??[.16,.43,.82])},rim:{value:tint(info.horizon??[1.66,2,2.43])},
     h:{value:info.skyHeight??.39},sun:{value:sun},clouds:{value:info.cloudStrength??.7},
     lightPower:{value:info.skylight??.67},vapour:{value:tint(info.cloud??[2.9,2.81,3.12])},
     mistColor:{value:air},distant:{value:haze}},
   vertexShader:`varying vec3 ray;
     void main(){ray=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}`,
-  fragmentShader:`varying vec3 ray;
+  fragmentShader:(grid?cloudTrace:'')+`varying vec3 ray;
+    uniform bool drawMirrorCloud;
     uniform vec3 topColor,rim,sun;
     uniform float h,clouds,lightPower,distant;
     uniform vec3 vapour,mistColor;
@@ -109,6 +119,12 @@ const sky=new T.Mesh(new T.SphereGeometry(1,48,28),new T.ShaderMaterial({
       }
       sky=mix(sky,vapour,smoothstep(.49,.84,cloud)*clouds)*lightPower;
       sky=mix(sky,mistColor,distant);
+      ${grid?`
+        if(drawMirrorCloud&&cameraPosition.y<${info.water.level.toFixed(3)}){
+          vec4 mist=scatterCloud(cameraPosition,dir,2800.,1.32);
+          sky=sky*(1.-mist.a)+mist.rgb;
+        }
+      `:''}
       float glare=max(0.,dot(dir,sun));
       gl_FragColor=vec4(sky+vec3(1.,.83,.62)*(pow(glare,55.)*.16+pow(glare,3260.)*1.2),1.);
     }`
@@ -136,10 +152,12 @@ ao.updateGtaoMaterial({radius:near*6,thickness:near*4.2,distanceExponent:1.6,sca
 const drawAO=ao.render.bind(ao)
 ao.render=(renderer,write,read,...rest)=>{
   if(ao.depthTexture!==read.depthTexture)ao.setGBuffer(read.depthTexture,null)
+  if(vapor)vapor.material.uniforms.opaqueDepth.value=read.depthTexture
   drawAO(renderer,write,read,...rest)
 }
 composer.addPass(new RenderPass(scene,camera))
 composer.addPass(ao)
+if(vapor)composer.addPass(vapor)
 const glow=new UnrealBloomPass(new T.Vector2(16,16),info.bloom??.06,.34,2.65)
 composer.addPass(glow)
 composer.addPass(new OutputPass())
@@ -172,6 +190,11 @@ $('#clay').onclick=()=>{
   const active=$('#clay').getAttribute('aria-pressed')!=='true'
   $('#clay').setAttribute('aria-pressed',String(active))
   for(const [o,material] of objects)o.material=active?clay:material
+  if(vapor){
+    vapor.enabled=!active
+    sky.material.uniforms.drawMirrorCloud.value=!active
+    for(const o of lobes)o.visible=active
+  }
   schedule()
 }
 function fit(){
@@ -188,7 +211,8 @@ function fit(){
 }
 globalThis.riverStudy.camera=camera
 globalThis.riverStudy.lighting={finish:info.finish,exposure:renderer.toneMappingExposure,
-  sunlight:key.intensity,bloom:glow.strength,lamps:info.lights?.length??0}
+  sunlight:key.intensity,bloom:glow.strength,lamps:info.lights?.length??0,
+  cloudGrid:grid?.stats,bayLights:bounceLights.length||undefined}
 new ResizeObserver(fit).observe(frame)
 fit()
 reset()

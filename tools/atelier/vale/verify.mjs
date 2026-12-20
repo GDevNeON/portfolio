@@ -51,6 +51,15 @@ for(const scene of index){
   if(data.finish==='mineral-1'){
     const a=blender.lighting,b=browser.lighting
     assert.equal(a.finish,data.finish);assert.equal(b.finish,data.finish)
+    if(id==='A04'){
+      assert.ok(blender.cloudVolume.bounces>=2)
+      assert.equal(blender.cloudVolume.objects,b.cloudGrid.lobes)
+      assert.ok(b.cloudGrid.occupied>0&&b.cloudGrid.dims.every(n=>n>1))
+    }
+    if(id==='A09'){
+      assert.equal(b.bayLights,2)
+      assert.equal(blender.bayBounce.length,b.bayLights)
+    }
     assert.equal(a.look,'AgX - Base Contrast')
     assert.deepEqual(a.surfaces,Object.keys(audit.materials).sort())
     assert.ok(Math.abs(a.exposure-data.exposure)<1e-5)

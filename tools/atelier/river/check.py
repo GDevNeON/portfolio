@@ -100,6 +100,16 @@ if doc['extras'].get('finish')=='mineral-1':
     surfaces=set()
     for mat in set(m.active_material for m in meshes):
         key=mat.name.split('.')[0]
+        if name=='A04' and key=='Cloud':
+            out=next(n for n in mat.node_tree.nodes if n.type=='OUTPUT_MATERIAL')
+            assert not out.inputs['Surface'].is_linked
+            scatter=out.inputs['Volume'].links[0].from_node
+            assert scatter.type=='VOLUME_SCATTER' and abs(scatter.inputs['Density'].default_value-.124)<1e-5
+            assert sc.cycles.volume_bounces>=2
+            report['cloudVolume']=dict(objects=sum(m.active_material==mat for m in meshes),
+                                       bounces=sc.cycles.volume_bounces,density=scatter.inputs['Density'].default_value)
+            surfaces.add(key)
+            continue
         bs=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         assert bs.inputs['Coat Weight'].default_value==0.
         if key!='River':
@@ -108,6 +118,10 @@ if doc['extras'].get('finish')=='mineral-1':
         if key=='Cloud':
             assert not bs.inputs['Emission Color'].is_linked
         surfaces.add(key)
+    if name=='A09':
+        bounce=[l for l in bpy.data.lights if l.type=='AREA' and l.name.startswith('Bay bounce')]
+        assert len(bounce)==2 and all(l.energy>0. and l.size>=8. for l in bounce)
+        report['bayBounce']=[l.energy for l in bounce]
     assert surfaces==set(spec)
     report['lighting']=dict(finish=info['finish'],look=sc.view_settings.look,exposure=sc.view_settings.exposure,
                             sunlight=sun.energy,bloom=glow.inputs['Strength'].default_value,surfaces=sorted(surfaces))
