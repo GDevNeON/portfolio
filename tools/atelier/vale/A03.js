@@ -5,34 +5,83 @@ import {pilgrim} from './figures.js'
 
 // The natural cleft runs from the lookout back through a meadow. A narrow
 // stone lip curves over it, leading the eye from the flowers to the lookout.
-const tip=z=>1.54-.26*z+.54*sin(z*.84)+.24*fb(z*.9,.5)
+const tip=z=>1.43-.091*z+.61*sin(z*.88)+.24*fb(z*.9,.5)
 const level=(x,z)=>-.094*z+.137*fb(x*.76,z*.84)+.077*noise(3*x,3*z)
-const limit=(x,z)=>z+3.51-.22*(x-1)**2+1.14*fb(x*.31,z*.34)
+const rim=x=>-3.51+.132*(x-1)**2+.47*fb(x*.31,1.71)+.053*noise(x*4,3)
+const limit=(x,z)=>z-rim(x)
 function shelf(x,z){
-  const edge=limit(x,z)
-  const cut=abs(x-tip(z))-.19-.52*ease((z-2)*.24)
-  const crack=1-ease((cut+.05)*2.82)
+  if(limit(x,z)<0)return -49
+  const cut=abs(x-tip(z))-.27-.68*ease((z-2)*.24)
+  const crack=1-ease((cut+.07)*1.68)
   const split=ease((z-1.1)*1.21)
   const step=ease((tip(z)-x)*2.5)
-  return level(x,z)-split*(crack*3.76+(1-step)*.94)-34*(1-ease((edge+1.27)*.69))
+  return level(x,z)-split*(crack*3.76+(1-step)*.94)
 }
 function land(){
-  ground('Land',-23,-17,23,32,610,497,(x,z)=>{
+  // The plateau ends at the actual rim. Shared perimeter vertices run
+  // down the sides in vertical courses instead of elongating a row of turf.
+  const positions=[],tints=[],uv=[],indices=[],nx=328,nz=364
+  const id=(i,j)=>j*(nx+1)+i
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+    const x=-14+30*i/nx,boundary=rim(x)
+    const z=boundary+(44-boundary)*j/nz
     const y=shelf(x,z)
     const c=color('#d88822').lerp(color('#ecc344'),clamp(.66+.43*fb(.76*x,.52*z)))
     c.lerp(color('#4c2c4c'),1-ease((y+z*.094+2)*.66))
-    return [y,c]
-  })
+    positions.push(x,y,z)
+    tints.push(...c)
+    uv.push(x/3,z/3)
+    if(i&&j){
+      const a=id(i-1,j-1),b=id(i-1,j)
+      indices.push(a,b,b+1,a,b+1,a+1)
+    }
+  }
+  const perimeter=[]
+  for(let i=0;i<nx;i++)perimeter.push(id(i,0))
+  for(let j=0;j<nz;j++)perimeter.push(id(nx,j))
+  for(let i=nx;i>0;i--)perimeter.push(id(i,nz))
+  for(let j=nz;j>0;j--)perimeter.push(id(0,j))
+  const n=perimeter.length
+  const original=perimeter.map(i=>v(...positions.slice(3*i,3*i+3)))
+  let previous=perimeter
+  const lengths=[]
+  let arc=0
+  for(let i=0;i<n;i++){
+    if(i)arc+=original[i].distanceTo(original[i-1])
+    lengths.push(arc)
+  }
+  for(let j=1;j<=246;j++){
+    const t=j/246,layer=[]
+    for(let i=0;i<n;i++){
+      const p=original[i],x=p.x,z=p.z,y=p.y*(1-t)-56*t
+      const f=lengths[i],grain=fb(.89*f,.24*y),strata=noise(.09*f,.77*y)
+      const out=ease(t*11)*(.33*grain+.35*strata+.047*noise(f*3,y*2)+.81*t)
+      const dir=v(x-1,0,z-14).normalize()
+      const c=color('#392f49').lerp(color('#896578'),clamp(.61+.23*grain+.14*strata-.37*t))
+      layer.push(positions.length/3)
+      positions.push(x+dir.x*out,y,z+dir.z*out)
+      tints.push(...c)
+      uv.push((x+.73*(p.y-y))/3,(z-.64*(p.y-y))/3)
+    }
+    for(let i=0;i<n;i++){
+      const next=(i+1)%n
+      indices.push(previous[i],previous[next],layer[next],previous[i],layer[next],layer[i])
+    }
+    previous=layer
+  }
+  const g=faces(positions,tints,indices)
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  add(g,mat('Land'))
   for(let i=0;i<147;i++){
-    const x=r(-11,11),z=-3.66+.22*(x-1)**2+r(-.7,.71)
-    const y=shelf(x,z)
+    const x=r(-11,11),z=rim(x)+r(-.41,.17)
+    const y=shelf(x,rim(x))
     stoneAt('#61374a',[x,y-2.28,z],[r(.29,.71),r(1.45,2.11),r(.48,.91)],[.08,.2,.12],5,i%8)
   }
   // Broken strata wrap the inside of the cleft.
   for(let j=0;j<111;j++){
     const z=1.87+j*.135
     for(const k of [-1,1]){
-      const x=tip(z)+k*(.24+.44*ease((z-2)*.24))
+      const x=tip(z)+k*(.337+.61*ease((z-2)*.24))
       const y=level(x,z)-(k>0?.94:0)
       for(let m=0;m<8;m++){
         const p=x+k*r(-.13,.09)+.093*sin(m*1.2)
@@ -83,12 +132,21 @@ export function compose(){
   for(const [x,z,h] of [[-4.4,3.72,3.11],[5.66,5.48,2.52],[-6.19,7.8,2.1]]){
     tree(x,shelf(x,z),z,h,'#086b6f',-.18,true)
   }
-  snag([-4.12,shelf(-4.12,11),11],[-1.57,shelf(-1.57,10.68)+.34,10.68],.227)
+  for(let i=0;i<380;i++){
+    const x=r(-6.2,6.8),z=r(-2,12.7),y=shelf(x,z)
+    if(y<-3.2||Math.hypot(x,z)<.62)continue
+    const s=r(.055,.214)
+    stoneAt(tone('#af6657',r(.52,1.24)),[x,y-.07,z],[s,s*.73,s*1.21],[.23,r(-.85,.85),.27],3,i%5)
+  }
+  snag([-5.74,shelf(-5.74,10),10],[-2.46,shelf(-2.46,10.51)+.53,10.51],.314)
+  snag([-3.04,shelf(-3.04,10.37)+.31,10.37],[-2.92,shelf(-3.04,10.37)+1.19,10.41],.136)
   leaves()
   pilgrim(0,shelf(0,0),0,1.86,'#b13821',-1.56,true)
+  flock(5.7,2.76,-22,22,4.13,.57,'#ffffff')
+  flock(-5.3,1.73,-31,13,2.14,.59,'#b9f6ff')
   return {title:'Gió trên vực',aspect:1000/1333,fov:58,views:[{n:0,eye:[0,11,25],target:[0,1.22,0]}],
     sun:v(.18,.42,-.83).normalize().toArray(),near:.12,far:680,grid:{shelves:9},lots:[],foliage:{tufts},
-    water:null,mist:[34,188],haze:.77,skySign:1,air:[.53,1.72,2.17],cloud:[3.1,4.4,4.72],
-    horizon:[5.26,7.21,8.7],zenith:[.064,.56,.71],skylight:.42,energy:10.87,exposure:-.23,bloom:.25,
-    lights:[[.77,4,-6,1370,1,.72,.41,3.4],[1,3,-39,4900,.41,.84,1,6.34],[3,1,-82,22057,.71,.94,1,5.62]]}
+    water:null,mist:[33,164],haze:.83,skySign:1,air:[.63,1.92,2.61],cloud:[3.1,4.4,4.72],
+    horizon:[8.26,11.21,13.7],zenith:[.064,.56,.71],skylight:.42,energy:12.63,exposure:-.08,bloom:.36,
+    lights:[[-1.71,3.84,-1.91,4920,1,.81,.64,1.31],[1,3,-39,13958,.41,.84,1,6.34],[3,1,-82,22057,.71,.94,1,5.62]]}
 }

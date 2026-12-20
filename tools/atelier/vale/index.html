@@ -20,8 +20,10 @@ button:hover,a:hover,select:hover{background:#32312e}
 [aria-pressed=true]{background:#edc98b;color:#241d13}
 :focus-visible{outline:2px solid #fecf83;outline-offset:2px}
 span{color:#c3bdb1;margin:0 16px}
-@media(max-width:1000px){span{display:none}}
-@media(max-width:680px){footer{gap:6px;padding:10px}select{width:100%;min-width:0}button,a{flex:auto;justify-content:center;padding:6px}}
+@media(max-width:1230px){span{display:none}}
+@media(max-width:780px){footer{gap:6px;padding:10px}select{width:100%;min-width:0}button,a{flex:auto;justify-content:center;padding:6px}}
+@media(max-width:434px){footer{font-size:16px}button,a{padding:5px 4px;min-height:44px}}
+@media(max-width:354px){button,a{flex-basis:42%}}
 </style>
 </head>
 <body>
@@ -31,6 +33,7 @@ span{color:#c3bdb1;margin:0 16px}
 <span>Kéo để xoay · Cuộn để thu phóng · Kéo chuột phải để dịch</span>
 <button id="clay" aria-pressed="false" title="Xem hình khối với vật liệu trung tính">Khối</button>
 <button id="reset">Góc gốc</button>
+<a id="detail" target="_blank" rel="noopener" title="Ảnh gốc bên trái, bản dựng bên phải">So 2× ↗</a>
 <a id="cycles" target="_blank" rel="noopener">Ảnh Cycles ↗</a>
 </footer>
 <script>
@@ -40,6 +43,7 @@ const id=[...select.options].find(o=>o.value===request)?.value??select.options[0
 select.value=id
 document.title=select.selectedOptions[0].textContent
 select.onchange=()=>location.search='?scene='+select.value
+document.getElementById('detail').href='./'+id+'/Detail.png'
 document.getElementById('cycles').href='./'+id+'/'+id+'.png'
 function script(src,next){
   const s=document.createElement('script')

@@ -1,13 +1,14 @@
 import {v,PI,tau,sin,cos,abs,r,fb,tone,color,block,rod,column,torus,lathe,wire,oval,stoneAt,shape,loft,cast} from './form.js'
 import {bush,tree,meadow} from './growth.js'
-import {east,west,landscape,bed,banks} from './basin.js'
-const sun=v(.63,.51,-.64).normalize(),fov=2*Math.atan(238/945)*180/PI
-import {blade,minaret,span,fraction,town} from './stonework.js'
+import {east,west,landscape,bed,banks,road} from './basin.js'
+import {minaret,span,fraction,town} from './stonework.js'
+import {court,cloister,spire,terraces} from './citadel.js'
+const sun=v(-.58,.66,-.41).normalize(),fov=2*Math.atan(238/945)*180/PI
 
 function peaks(){
   // Six independent outcrops, rooted in rock. Vertical fans are weathered
   // along their growth directions; the outer blades sweep over the valley.
-  for(const [x,z,size,count] of [[-68,-303,.93,92],[-36,-248,.32,28],[-120,-222,.39,24],[-126,-62,.45,19],[166,-284,.55,14],[-253,-334,.52,17]]){
+  for(const [x,z,size,count] of [[-68,-303,.93,92],[-36,-248,.32,28],[-120,-222,.39,24],[-119,-59,.31,17],[166,-284,.71,14],[-253,-334,.52,17]]){
     for(let j=0;j<count;j++){
       const a=j*2.399,u=Math.sqrt((j+.5)/count)
       const tx=x+cos(a)*u*41*size,tz=z+sin(a)*u*31*size
@@ -15,16 +16,16 @@ function peaks(){
       const w=size*r(4.12,13.56)
       const lean=x>0?.33+cos(a)*.32:cos(a)*(.12+u)*r(.67,1.23)-.077
       const c=color('#263567').lerp(color('#77b2ea'),r(.14,.93))
-      blade([tx,4,tz],[w,h,w*r(.45,1.1)],lean,PI+r(-.47,.47),j%8,c)
+      spire([tx,1,tz],[w,h,w*r(.45,1.1)],lean,PI+r(-.47,.47),j%8,c)
     }
   }
   for(let j=0;j<21;j++){
     const a=j/21,w=r(2.4,6.2)
-    blade([-39-a*25,r(-2,4),-12-a*19],[w,r(16,40)+a*19,w*1.18],.84+r(-.26,.24),r(-.31,.26),j%6,'#677894')
+    spire([-42-a*27,r(-2,4),-12-a*19],[w,r(11,23)+a*37,w*1.18],.94+r(-.26,.24),r(-.31,.26),j%6,'#677894')
   }
   for(let j=0;j<95;j++){
-    const a=j*2.399,d=r(338,595)
-    stoneAt('#998ba1',[d*cos(a),3,d*sin(a)],[r(14,69),r(13,42),r(15,44)],[.19,a,r(-.41,.39)],6,j%12)
+    const a=j*2.399,d=r(497,752)
+    stoneAt('#998ba1',[d*cos(a),3,d*sin(a)],[r(14,69),r(9,24),r(15,44)],[.19,a,r(-.41,.39)],6,j%12)
   }
 }
 
@@ -58,7 +59,7 @@ function palace(){
   }
   for(const d of [1.92,2.08,2.63,4.82])torus('Copper',gold,[x,18.114,front],d,.031,[PI/2,0,0],96)
   for(const side of [-1,1]){
-    minaret(x+side*3.21,y-.5,z+1.16,side<0?2.56:1.51,side<0?14.41:8.47,true)
+    minaret(x+side*4.44,y-.5,z+.69,side<0?2.33:1.6,side<0?15.62:9.22,true)
     for(let i=0;i<4;i++){
       const u=x+side*(4.2+i*1.41),w=z-6.7-i*2.48
       minaret(u,5.6,w,1.37,17.2+i*.74)
@@ -66,7 +67,14 @@ function palace(){
       for(const k of [-1,0,1])block('Glass','#423d65',[u+k*.81,18.27,w+2.18],[.35,1.44,.11])
     }
   }
-  block('Plaster',white,[x,20.92,z-4.12],[9.31,6.31,8.04],[],true)
+  for(const k of [-1,1])block('Plaster',white,[x+3.44*k,20.92,z-4.12],[2.43,6.31,8.04],[],true)
+  block('Plaster',white,[x,23.82,z-4.12],[4.52,.51,8.04])
+  block('Timber','#4f3531',[x,20.8,z-7.79],[4.41,5.62,.15])
+  for(let i=0;i<16;i++){
+    const dx=(i-7.5)*.269
+    block('Timber',tone('#743e24',.93+.13*sin(i)),[x+dx,20.77,z-7.63],[.256,5.46,.145])
+  }
+  for(let i=0;i<3;i++)block('Copper',gold,[x,18.9+i*1.84,z-7.541],[4.38,.081,.057])
   lathe('Azure',lapis,[x,24.01,z-4.12],[[.013,0],[5.88,.01],[5.57,.32],[4.76,1.08],[3.58,2.22],[1.76,2.93],[.05,3.28]],72)
   for(let i=0;i<44;i++){
     const a=tau*i/44
@@ -92,13 +100,17 @@ function palace(){
     oval('Shell','#b6905d',[px,y+1.021,pz],[.12,.157,.127])
     for(const k of [-1,1])rod('Bark','#462e21',[px+k*.084,y,pz],[px+k*.074,y+.29,pz],.058)
   }
+  cloister()
+}
+function grove(){
+  const x=56.8,z=7
   for(const k of [-1,1])for(let j=0;j<20;j++){
     const u=x+k*r(5.4,13),w=z+r(-6,9),base=bed(u,w)
     if(base>8)bush(j%3?'#7b971d':'#cda52e',[u,base+.42,w],r(.51,2.3),j,true)
   }
-  tree(58.6,17.41,12.4,9.7,'#aaca16',-.19,true)
-  tree(46.72,16.95,8.41,6.53,'#e18b2c',-.26,true)
-  tree(63.2,16.39,16.54,24.92,'#435d1e',-.49,true)
+  tree(63.8,17.41,12.4,8.1,'#aaca16',-.19,true)
+  tree(46.72,16.95,8.41,5.64,'#e18b2c',-.26,true)
+  tree(66.4,16.84,16.54,25.66,'#435d1e',-.404,true)
   tree(51.9,17.18,2.46,6.7,'#929f24',-.58)
 }
 
@@ -106,7 +118,7 @@ function rivers(){
   // Arches straddle a single channel. Footings sink into the submerged bed.
   for(let j=-1;j<=1;j++){
     const x=62+17*j
-    span(x,5,-98,14.6,8.62,6.4,'#927563','#ccad83')
+    span(x,5,-98,14.6,10.63,6.4,'#927563','#ccad83')
     for(const k of [-1,1]){
       const u=x+8.5*k
       column('Limestone','#968372',[u,.86,-98],2.01,10.34,.64,16)
@@ -116,6 +128,13 @@ function rivers(){
   for(const k of [-1,1])for(let j=0;j<9;j++){
     const x=62+k*(25.5+j*2.2),z=-98
     stoneAt('#8e725d',[x,4.6-j*.21,z],[3.64,10-j*.36,5.1],[.05,0,.018],7,j)
+  }
+  for(const side of [-1,1]){
+    for(let j=0;j<28;j++){
+      const x=62+side*(25.14+j*.45),d=17.44-.236*j
+      for(let k=0;k<7;k++)block('Limestone',tone('#c4a783',.81+.14*sin(k*j)),[x,d-.152,-98+(k-3)*.96],[.452,.341,.958])
+      block('Masonry','#715a54',[x,d*.5-2.24,-98],[.466,d+3.92,6.31])
+    }
   }
   span(-16,3.29,-14.8,10.44,5.36,3.86,'#976852','#c8a06b')
   for(const k of [-1,1]){
@@ -156,9 +175,10 @@ function cataract(x,z,height,dir){
 export function compose(){
   const grid=landscape()
   peaks()
-  const lots=town(-49,18.4,-211,58)
+  const lots=town(-44,11,-211,58)
   rivers()
-  palace()
+  court(palace)
+  grove()
   for(const [z,k,side] of [[-9,west,-1],[-43,west,-1],[-72,east,1]]){
     const cx=k(z)
     let u=0
@@ -168,18 +188,27 @@ export function compose(){
   }
   const field=(x,z)=>{
     const y=bed(x,z)
-    if(y<5||y>16||Math.hypot(x-54,z-7)<10||abs(x-16-5*sin(z*.088))<.91)return NaN
+    if(y<5||y>16||Math.hypot(x-54,z-7)<10||abs(x-road(z))<.91)return NaN
     return y
   }
-  const tuftCount=meadow(field,23500,()=>[r(-34,66),r(-78,28),r(.18,.49)],['#be9825','#fbed49'])
+  const tuftCount=meadow(field,31100,()=>[r(-34,66),r(-78,28),r(.18,.49)],['#be9825','#fbed49'])
   for(let j=0;j<113;j++){
     const x=r(-67,111),z=r(-181,49),y=field(x,z)
     if(!Number.isFinite(y)||fb(x*.071,z*.04)<.27)continue
     tree(x,y-.19,z,r(1.39,4.86),j%4?'#93982a':'#d78a25')
   }
+  terraces()
+  // Extend an outcrop to the lip of the front fall.
+  for(let j=0;j<9;j++){
+    const x=-30+j*.81
+    stoneAt('#715954',[x,3.63,-9],[1.52,5.52,2.31],[0,.038,.016],6,j)
+  }
+  cataract(-22.55,-9,8.91,PI*.5)
   return {title:'Thung lũng hoàng kim',views:[{n:0,eye:[0,31,80],target:[0,26.6,20]}],
     grid,lots,foliage:{tuftCount},water:{near:125,far:880,tint:[.021,.65,.76]},fov,aspect:1920/476,
-    sun:sun.toArray(),near:.18,far:1600,mist:[81,870],haze:.46,air:[.51,.52,1.31],
-    horizon:[4.91,2.18,4.33],zenith:[.054,.12,.63],cloud:[8.2,6.15,7.52],skylight:.46,skyHeight:.14,skySign:1,cloudStrength:.82,
-    bloom:.31,energy:8.61,exposure:-.41}
+    sun:sun.toArray(),near:.18,far:1600,mist:[124,868],haze:.49,air:[1.07,.81,1.61],
+    horizon:[7.6,3.9,6.72],zenith:[.17,.11,.83],cloud:[12.6,8.43,11.83],skylight:.48,skyHeight:.19,skySign:1,cloudStrength:.91,
+    lights:[[44,25,11,14630,1,.82,.46,4.4],[53,20.33,11,962,.33,.59,1,1.7],
+      [-43,27,-205,73181,.69,.7,1,10],[6,28,-17,47218,1,.86,.44,11],[-115,71,-217,153740,.32,.69,1,15]],
+    bloom:.41,energy:10.81,exposure:-.16}
 }

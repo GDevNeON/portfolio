@@ -10,9 +10,9 @@ function sail(k,id,l,h,z,s,arc){
   // independent fingers. Scalloping at the trailing edge follows the ribs.
   const pt=(t,u)=>{
     const reach=2.1+t*l,camber=sin(PI*t)
-    const rib=.153*abs(sin(t*PI*8))
+    const rib=.106*abs(sin(t*PI*8))+.062*abs(sin(t*PI*17))
     const width=(.48+.76*camber)*(2.13+4.19*t)*s
-    const fall=t*arc+1.06*camber*camber
+    const fall=t*arc+.72*camber*camber-.71*sin(PI*t*1.49)
     const sweep=id<2?1:-1
     return [k*reach,h+fall+sweep*(u*width*(1-rib)-.31*u*u+.037*sin(t*84)*u),z+s*1.24-1.13*u*camber+t*(id-1)*1.18]
   }
@@ -24,6 +24,20 @@ function sail(k,id,l,h,z,s,arc){
     return [...p,c]
   })
   cast(body,'Fin',silver,[0,0,0])
+  const root=pt(0,0),joint=pt(.12,0)
+  const socket=id<2?[.29*k,13.77,-17.42]:[.51*k,13.46,-20.64]
+  const elbow=[k*1.68,h+.17,(socket[2]+root[2])*.5]
+  sweep([socket,elbow,root,joint],(t,a)=>{
+    const d=s*(.256+.52*(1-t)**1.21+.044*cos(7*a))
+    return [d,d*.95]
+  },(t,a)=>color(indigo).lerp(color(silver),.25+t*.51+.12*sin(a*9)),'Shell')
+  for(let i=0;i<5;i++){
+    const start=pt(i*.075+.013,0),end=pt(i*.075+.082,.14)
+    const p=[start[0],start[1],start[2]+.07]
+    const q=[end[0],end[1],end[2]+.13]
+    sweep([p,[(p[0]+q[0])*.5,(p[1]+q[1])*.5,p[2]+.149],q],
+      t=>[.199*s*(1-t)+.033,.172*s*(1-t)+.068],()=>color(silver),'Shell',[0,0,1],16,10)
+  }
   const controls=Array.from({length:19},(_,i)=>pt(i/18,0))
   wire('Shell',dusk,controls,.217*s,10)
   wire('Shell',silver,controls.map(([x,y,z])=>[x,y+.174*s,z+.168*s]),.088*s,8)
@@ -40,14 +54,25 @@ function sail(k,id,l,h,z,s,arc){
     }
   }
 }
+let plate
+function scalePlate(){
+  plate??=loft(12,14,(t,a,pole)=>{
+    const d=pole?0:sin(t*PI)**.73*(1.4-.89*t)
+    return [d*cos(a),t*2-1,d*sin(a)+.44*t*t,tone('#edf5ff',.82+.25*t+.16*cos(5*a))]
+  })
+  return plate
+}
 function dragon(){
   const body=[[0,24,-21],[.2,15.1,-18],[.1,12.6,-16.34],[.33,10.86,-14.61],[.06,8.6,-12.9],[-.24,7.96,-12.1]]
   sweep(body,(t,a)=>{
     const s=.17+1.32*Math.pow(sin(t*PI),.57)+.091*cos(16*a)
     return [s,s*.86]
   },(t,a)=>color(dusk).lerp(color(silver),.6+.21*cos(8*a)+.14*sin(76*t)),'Shell',[1,0,0],136,46)
+  sweep([[0,12.3,-16],[0,14.14,-18.51],[-.43,15.12,-22],[0,13,-24.9]],
+    (t,a)=>[1.87*sin(PI*t)**.59+.061*cos(10*a),2.21*sin(PI*t)**.64+.057],
+    (t,a)=>color(indigo).lerp(color(dusk),.61+.25*cos(8*a+4*t)),'Shell',[1,0,0])
   const curve=new T.CatmullRomCurve3(body.map(p=>v(...p)))
-  for(let j=1;j<20;j++){
+  for(let j=1;j<24;j++){
     const t=j/25,base=curve.getPoint(t),f=curve.getTangent(t)
     const u=v(1,0,0).cross(f).normalize(),w=f.clone().cross(u)
     const s=.19+1.32*Math.pow(sin(PI*t),.57)
@@ -55,8 +80,14 @@ function dragon(){
       const a=m*tau/17+.16*(j%2)
       const d=u.clone().multiplyScalar(cos(a)).addScaledVector(w,sin(a))
       const p=base.clone().addScaledVector(d,s*.91)
-      const tip=p.clone().addScaledVector(f,-.83).addScaledVector(d,.37)
-      rod('Shell',tone(m%3?dusk:silver,r(.7,1.2)),p.clone().addScaledVector(d,-.084),tip,s*.183,.041,5)
+      const tip=p.clone().addScaledVector(f,-.81).addScaledVector(d,.16)
+      const crest=p.clone().addScaledVector(f,-.38).addScaledVector(d,.199)
+      const pearly=tone(m%4?dusk:silver,r(.88,1.21))
+      const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(
+        f.clone().cross(d).normalize(),f.clone().negate(),d.clone().negate()))
+      const tile=scalePlate()
+      cast(tile,'Shell',pearly,crest.toArray(),[.246*s,.691,.21],q)
+      if(m%3===0)rod('Copper','#b49767',crest,tip,.044,.27,7)
     }
   }
   for(const k of [-1,1]){
@@ -79,7 +110,21 @@ function dragon(){
   }
   sweep([[.16,9.83,-13.42],[0,8.81,-12.15],[-.19,7.84,-11.18]],(t,a)=>[1.01*(1-t)+.13+.048*cos(a*6),.74*(1-t)+.13],
     (t,a)=>color(silver).lerp(color('#fffbe6'),.43+.38*cos(a*6)),'Shell',[1,0,0],52,18)
-  torus('Glow','#ffc243',[.45,9.18,-10.77],.856,.046,[.07,.04,.09],96)
+  for(const k of [-1,1]){
+    sweep([[.61*k,9.31,-12.05],[k*.51,8.55,-11.63],[k*.22,7.99,-11.12],[-.19,7.18,-10.9]],
+      (t,a)=>[(.44+.047*cos(5*a))*(1-t)+.017,.34*(1-t)+.027],
+      (t,a)=>color(dusk).lerp(color('#f8f5e7'),.53+.37*cos(3*a)),'Shell',[1,0,0],47,16)
+    for(let j=0;j<4;j++){
+      const y=8.22+j*.193
+      sweep([[k*.47,y,-11.65],[k*.98,y+.198,-11.64],[k*(1.3+.104*j),y+.641,-11.92]],
+        t=>[.182*(1-t)+.016,.228*(1-t)+.018],t=>color(dusk).lerp(color(pale),t),'Shell',[0,1,0],26,12)
+    }
+    oval('Glow','#99d9ff',[k*.53,8.59,-11.374],[.134,.046,.071],[0,0,k*.44])
+  }
+  sweep([[.39,12.45,-15.3],[.24,10.11,-11.99],[0,8.67,-11.03],[-.18,7.27,-10.89]],
+    (t,a)=>[.26*sin(PI*t)+.062,.22*sin(PI*t)+.038*cos(6*a)],
+    (t,a)=>color(silver).lerp(color(pale),.5+.42*sin(6*a)),'Shell',[1,0,0],62,12)
+  torus('Glow','#ffc243',[.45,8.78,-10.36],.856,.046,[.07,.04,.09],96)
   const path=[[-.43,15.12,-22],[-3.89,12.64,-21],[-4.07,8.44,-18],[-2.61,5.08,-17],[1,3.23,-16],[5.63,2.64,-16.81],[8.32,3.04,-18.73]]
   sweep(path,(t,a)=>[(1.13+.061*sin(12*a))*(1-t)**1.91+.047,.89*(1-t)**1.74+.061],t=>color(indigo).lerp(color(silver),t),'Shell',[0,0,1],154,34)
   for(let j=0;j<4;j++)wing([[5.76,2.79,-17],[7.84,2.54+j*.23,-18],[10.11,2.11+j*.76,-19.8]],.54,silver,pale,[0,1,0],.26)
@@ -102,7 +147,31 @@ function archer(x,y,z){
     return [s*cos(a),.695+.67*t+.061*(1-t)*sin(4*a),s*.71*sin(a),tone(pale,.92+.079*cos(a*9))]
   })
   cast(g,'Cloth','#ffffff',[x,y,z])
-  oval('Cloth',indigo,p(0,1.04,.01),[.185,.113,.14])
+  for(const [level,d,s,c] of [[.989,.211,.069,indigo],[1.06,.179,.032,gold],[1.09,.177,.018,indigo]]){
+    const sash=loft(8,48,(t,a,pole)=>{
+      const w=pole?0:d*(.99+.036*cos(t*PI))
+      return [w*cos(a),level+s*(t-.5)+.008*cos(3*a),w*.78*sin(a),color(c)]
+    })
+    cast(sash,'Cloth','#ffffff',[x,y,z])
+  }
+  for(const height of [.02,.057]){
+    const trim=Array.from({length:73},(_,i)=>{
+      const a=tau*i/72,t=.05+height,d=.172+.32*(1-t)**3+.032*cos(9*a)*(1-t)
+      return p(d*cos(a),.695+.67*t+.061*(1-t)*sin(4*a),d*.72*sin(a))
+    })
+    wire('Cloth',height<.03?indigo:gold,trim,.008,5)
+  }
+  for(const k of [-1,1]){
+    const waist=p(0,1.045,.147),strap=p(k*.151,1.29,.073)
+    rod('Cloth',indigo,waist,strap,.017,.73)
+    oval('Copper',gold,strap,[.024,.027,.024])
+    for(let j=0;j<6;j++){
+      const t=j*.11
+      const a=p(k*.16+k*t*.114,1.258-t*.31,.044)
+      oval('Cloth',j===4?indigo:silver,a,[.081,.048,.085],[0,0,.45*k])
+    }
+    rod('Cloth',indigo,p(k*.182,.075,k*.083),p(k*.16,.242,k*.035),.062,.87)
+  }
   oval('Shell',skin,p(0,1.489,-.022),[.124,.152,.123])
   oval('Cloth',gold,p(0,1.544,.013),[.164,.17,.142])
   for(let i=0;i<46;i++){
@@ -111,6 +180,11 @@ function archer(x,y,z){
   }
   wire('Timber','#77502b',[p(.61,1.68,-.081),p(.49,1.41,.062),p(.36,.92,-.006),p(.46,.47,.021),p(.73,.23,-.1)],.024,8)
   rod('Copper',gold,p(.61,1.68,-.081),p(.73,.23,-.1),.003)
+  for(let j=0;j<9;j++){
+    const t=j/9
+    const u=.38+.213*t
+    wing([p(u,1+t*.52,.012),p(u+.089,1.097+t*.52,.021),p(u+.159,1.274+t*.5,.03)],.044,dusk,silver,[1,0,0])
+  }
   wire('Cloth',indigo,[p(0,.8,.21),p(.46,.67,.16),p(.92,.81,.046),p(1.31,.74,.14)],.026)
 }
 export function compose(){
@@ -135,7 +209,18 @@ export function compose(){
   dragon()
   bank(0,7,-89,39,23,98,4.1)
   for(let i=0;i<6;i++)cumulus(r(-63,63),r(8,29),-89,r(6,12))
+  for(let i=0;i<78;i++){
+    const a=r(0,tau),x=r(-5,6),z=r(-3.5,2),y=h(x,z)
+    if(abs(x)<.47)continue
+    const u=x+.14*cos(a),v=z+.14*sin(a),height=r(.18,.51)
+    rod('Grass','#67703d',[x,y,z],[u,y+height,v],.004,.67,5)
+    for(let j=0;j<6;j++){
+      const b=j*tau/6
+      oval('Petal','#fff4b3',[u+.029*cos(b),y+height,v+.029*sin(b)],[.026,.009,.016],[.4,-b,0],8)
+    }
+    oval('Glow','#ffda61',[u,y+height+.01,v],[.017,.012,.017],[],7)
+  }
   return {title:'Người bảo hộ',aspect:1200/675,fov:42.43,views:[{n:0,eye:[0,.96,10.51],target:[0,3.56,0]}],
     grid:{},lots:[],foliage:{tufts},near:.068,far:440,sun:v(.92,.62,.34).normalize().toArray(),exposure:-.16,energy:8.79,
-    mist:[19,158],haze:.49,air:[.73,1.12,1.72],horizon:[1.82,2.23,2.89],zenith:[.064,.21,.66],skyHeight:.41,skySign:1,skylight:.52}
+    mist:[19,158],haze:.49,air:[.73,1.12,1.72],horizon:[1.82,2.23,2.89],zenith:[.064,.21,.66],skyHeight:.41,skySign:1,skylight:.52,bloom:.21,lights:[[.44,2.7,-1.33,131,1,.87,.62,1.15]]}
 }

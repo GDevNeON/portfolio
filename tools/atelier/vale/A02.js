@@ -63,7 +63,7 @@ export function compose(){
     const z=r(-27,17),x=side*r(3.42,9.86),s=r(.34,1.91)
     stoneAt(tone('#efd4a2',r(.54,1.18)),[x,floor(x,z)+s*.18,z],[s,s*r(.43,1.8),s*.96],[.31,r(0,tau),side*r(.16,.73)],6,j%9)
   }
-  for(const [x,z,w,h,d] of [[-7,-34,4.38,49,-.195],[-12,-31,4.72,36,-.19],[7.74,-53,4.6,37,.07],[12,-47,5.6,45,.023],[-9,-44,4.8,34,.07]]){
+  for(const [x,z,w,h,d] of [[-7.47,-34,4.38,46,-.181],[-12,-31,4.72,36,-.19],[10.9,-53,4.6,37,.07],[16.5,-47,5.6,45,.023],[-9,-44,4.8,34,.07]]){
     prism([x,-.9,z],[w,h,w*.95],[0,0,d],x>8?'#c4f9f4':'#4cb0be',2)
     for(let j=0;j<34;j++){
       const a=tau*j/34,t=r(.77,1.42),size=w*r(.12,.38)
@@ -77,12 +77,36 @@ export function compose(){
     cluster(x,floor(x,z),z,r(2.55,12.13),j%2?'#b9f1ec':'#e0ede2',15)
   }
   for(let j=0;j<22;j++)stoneAt('#564c4a',[r(-23,21),4,r(-74,-62)],[7,r(16,37),10],[.27,r(0,PI),.17],8,j%7)
+  // Interlocking roof ledges leave a broken slot over the salt spires.
+  for(const side of [-1,1])for(let i=0;i<95;i++){
+    const z=r(-11,5),y=r(11.2,26.2),h=r(1.1,3.46)
+    const taper=.158*max(0,y-13.3)
+    const x=side*(10.78-taper+fb(y*.34,z*.29)+.087*z)
+    const rock=side<0?'#c4551e':'#71432a'
+    stoneAt(tone(rock,r(.41,1.09)),[x,y,z],[h*1.04,h,h*1.18],[.17,.16,.51*side],6,i%9)
+    if(i%4===0){
+      for(let n=0;n<6;n++){
+        const u=x-side*(h*.62+r(.073,.39)),b=y-h*.55
+        prism([u,b,z+r(-.68,.68)],[.17,r(.48,1.74),.19],[.21,.1,PI+side*.16],'#ffdfad',n)
+      }
+    }
+  }
+  for(let j=0;j<84;j++){
+    const x=r(-4.42,.74),z=r(9.5,14.1),s=r(.21,.86)
+    stoneAt(tone('#695045',r(.47,1.16)),[x,floor(x,z)-.29*s,z],[s,r(.41,1.12)*s,1.26*s],[.39,.43,-.33],4,j%7)
+  }
+  for(let i=0;i<120;i++){
+    const x=r(-4.19,6),z=r(-18,-10)
+    if(abs(x-.53)<1.91)continue
+    const s=r(.07,.33)
+    prism([x,floor(x,z)-.11,z],[s,s*r(2.11,7.52),s],[.063,.17,r(-.44,.44)],'#baf7ff',i%5)
+  }
   pilgrim(1.39,floor(1.39,-3),-3,1.82,'#ac2111')
   return {title:'Hang tinh thể',aspect:.5,fov:68,views:[{n:0,eye:[0,3.26,18],target:[0,6.94,-1]}],
-    near:.085,far:260,sun:v(.26,.94,-.34).normalize().toArray(),skylight:.43,energy:12.9,exposure:.32,
+    near:.085,far:260,sun:v(.26,.94,-.34).normalize().toArray(),skylight:.31,energy:12.9,exposure:.47,
     mist:[16,121],air:[.61,1.14,1.29],haze:.19,bloom:.21,
     horizon:[2.1,3.21,3.52],zenith:[.77,1.64,2.39],
-    lights:[[0,13,-7,3120,1,.49,.13,3.4],[-1,6,-26,2600,.4,.93,1,2.12],[1,4,2,594,1,.59,.24,1.47],
-      [2,31,-24,10221,.39,.92,1,4.1],[-5,24,-2,3400,1,.54,.13,3.8]],
+    lights:[[0,13,-7,6820,1,.49,.13,3.4],[-1,6,-26,2600,.4,.93,1,2.12],[1,4,2,978,1,.59,.24,1.47],
+      [2,31,-24,22738,.39,.92,1,4.1],[-5,24,-2,7300,1,.54,.13,3.8]],
     grid:{galleryShells:2},lots:[],foliage:{}}
 }

@@ -1,5 +1,5 @@
 import {v,r,PI,tau,sin,cos,abs,noise,fb,ease,clamp,ground,stoneAt,color,tone,wire,oval,torus,rod,loft,cast} from './form.js'
-import {bank,cumulus} from './clouds.js'
+import {bank,cumulus,billow} from './clouds.js'
 import {fall,mesa,flock} from './escarpment.js'
 import {bush,tree,meadow} from './growth.js'
 import {blade} from './stonework.js'
@@ -17,8 +17,8 @@ function globe(x,y,z,s,large){
   })
   cast(glass,'Crystal','#ffffff',[x,y,z],[s,s,s])
   const helix=(t,phase,d)=>{
-    const a=t*3*PI+phase
-    const lat=(t-.5)*2.51+.116*sin(4*a+t*6)
+    const a=t*2.8*PI+phase+.46*sin(12*t+phase)
+    const lat=(t-.5)*2.51+.29*sin(1.57*a+t*6+phase)+.093*cos(3*a)
     return [x+s*d*cos(a)*cos(lat),y+s*d*sin(lat),z+s*d*sin(a)*cos(lat)]
   }
   for(let j=0;j<7;j++){
@@ -27,13 +27,25 @@ function globe(x,y,z,s,large){
     for(let k=0;k<12;k++)oval('Glow','#fed2ff',helix(r(.19,.88),j*2.399,1.022),[s*.016,s*.016,s*.016],[],8)
   }
   if(large){
+    for(let j=0;j<3;j++){
+      const phase=.49+j*1.79
+      const points=Array.from({length:65},(_,n)=>{
+        const t=n/64,a=phase+t*2.63
+        const lat=-.86+.37*j+t*.71+.19*sin(t*4.6+j)
+        const d=s*1.101
+        return [x+d*cos(a)*cos(lat),y+d*sin(lat),z+d*sin(a)*cos(lat)]
+      })
+      sweep(points,t=>[s*(.006+.082*sin(PI*t)**.74),s*.012,t*PI*.49],
+        t=>color('#5237bb').lerp(color('#c755ef'),t),'Azure',[0,1,0],96,14)
+      wire('Glow','#85f3ff',points,s*.0038,6)
+    }
     for(const k of [-1,1]){
       const path=[]
       for(let i=0;i<=16;i++){
         const angle=-1.19+2.53*i/16
-        path.push([x+k*s*1.89*cos(angle),y+s*1.42*sin(angle)-.41*s,z+.21*s*sin(angle*.61)])
+        path.push([x+k*s*1.82*cos(angle),y+s*1.64*sin(angle)-.396*s,z+.21*s*sin(angle*.61)])
       }
-      sweep(path,(t,a)=>[s*(1-t)*.161*(1+.07*cos(a*5)),s*(1-t)*.35],(t,a)=>tone('#ffbc34',.83+.22*cos(5*a)),'Copper',[1,0,0],91,13)
+      sweep(path,(t,a)=>[s*(1-t)*.239*(1+.07*cos(a*5)),s*(1-t)*.35],(t,a)=>tone('#ffbc34',.83+.22*cos(5*a)),'Copper',[1,0,0],91,13)
     }
   }
 }
@@ -54,8 +66,8 @@ export function compose(){
     if(z>4)c.lerp(color('#123675'),ease((z-4)/8)*.86)
     return [h,c]
   })
-  globe(-5,19.11,-77,11.33,true)
-  globe(4.2,2.63,6.21,1.16,false)
+  globe(-6,20.93,-77,10.82,true)
+  globe(4.2,3.04,6.21,.897,false)
   for(let j=0;j<6;j++)torus('Glow','#59d7ff',[4.2,.11+j*.022,6.21],1.1+j*.34,.014,[PI/2,0,0],76)
   for(let j=0;j<13;j++){
     const a=j*tau/13,u=4+cos(a)*5.31,w=6+sin(a)*5.71
@@ -84,7 +96,7 @@ export function compose(){
   mesa(-19,12,-36,8.16,22,9.42,'#719f36',7,'#3959a6')
   fall(-18.6,12.1,-28.26,5.1,14.3,1.22)
   flock(-9.56,3.46,-6,49,4.61,.62)
-  for(let i=0;i<620;i++){
+  for(let i=0;i<318;i++){
     const a=r(-21,21),z=r(-26,5),h=field(a,z)
     if(h<.13||abs(a-4)<4&&z>0)continue
     const s=r(.13,.53)
@@ -124,9 +136,44 @@ export function compose(){
   }
   bank(0,19,-135,96,19,116,15,'#b9eaff')
   for(const [x,y,z,s] of [[-28,6,-46,5],[23,7,-27,5.2],[-14,3,-52,4.39],[-14,28,-105,11],[29,32,-89,11]])cumulus(x,y,z,s)
+  for(let i=0;i<118;i++){
+    const x=r(-31,36),z=-.38*x-16-2.11*sin(x*.19)+r(-7.84,7.53)
+    if(abs(z+.38*x+16+2.11*sin(x*.19))<2.4||abs(x)<6.7)continue
+    const h=field(x,z)
+    if(h>.63)bush(i%4?'#067768':'#377b36',[x,h+.23,z],r(.51,1.82),i,true)
+  }
+  for(const [x,z] of [[-7.31,11.56],[7.81,9.77],[-9.76,12.72],[9.08,11.97]]){
+    for(let i=0;i<22;i++){
+      const u=x+r(-1.7,1.7),w=z+r(-1.46,1.46)
+      bush(i%6?'#0b6a72':'#3e5f9a',[u,field(u,w)+.17,w],r(.47,1.14),i,true)
+    }
+  }
+  // A trail of blooming ground cover follows the same undulating crest.
+  meadow(field,6200,()=>{
+    const x=r(-29,34),z=-.38*x-16-2.11*sin(x*.19)+r(-1.13,3.1)
+    return [x,z,r(.16,.46)]
+  },['#ff49bd','#fff141'],true)
+  for(let j=0;j<66;j++){
+    const x=r(7,23),z=r(-13,-4),u=r(.44,2.26)
+    billow([x,field(x,z)+.81,z],[u*1.31,u,u],j,'#dcf5ff',6)
+  }
+  for(let i=0;i<1261;i++){
+    const a=i*2.399,d=r(.92,3.13)
+    const s=r(.009,.031)
+    oval('Glow',i%2?'#57f3ff':'#fff5e9',[4.2+d*sin(a),r(.11,.41)+.51/d,6.21+d*cos(a)],[s,s,s],[],6)
+  }
+  for(let i=0;i<590;i++){
+    const u=r(0,1),s=r(.018,.046)
+    oval('Foam','#ddffff',[-19+u*9+r(-2,2),3+u*6+r(-2,2),-23+r(-1.7,1.7)],[s,s,s],[],6)
+  }
+  for(let j=0;j<28;j++){
+    const x=-6+sin(j*2.4)*r(6,12),z=-70+cos(j*2.4)*r(3,8)
+    const h=r(9,16)
+    blade([x,-4,z],[r(1.63,3.34),h,2.65],r(-.31,.31),j,j%5,'#3b92c2')
+  }
   return {title:'Quỹ đạo pha lê',aspect:1920/831,fov:37.9,views:[{n:0,eye:[0,8.11,32],target:[0,8.24,0]}],
     grid:{},lots:[],foliage:{tufts},near:.12,far:620,water:{near:72,far:332,tint:[.021,.36,.71]},
     sun:v(.54,.79,.3).normalize().toArray(),energy:8.46,skylight:.49,exposure:-.25,cloudStrength:.11,skyHeight:.34,skySign:1,
     mist:[24,243],haze:.57,air:[0.11,.71,1.84],horizon:[.32,1.68,3.01],zenith:[.013,.39,1.56],
-    lights:[[4.2,3.91,7,360,.07,.71,1,.913],[-4,18,-62,4133,.56,.17,1,5]],bloom:.29}
+    lights:[[4.2,3.91,7,421,.07,.71,1,.913],[-3,24,-60,14343,.69,.39,1,5],[-19,9,-19,3724,.51,.86,1,3.61]],bloom:.29}
 }

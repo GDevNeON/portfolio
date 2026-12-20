@@ -41,7 +41,7 @@ export function whale(){
     [1,14.43,-29.84],[6.5,13.43,-30.77],[10.47,12.45,-31.64],[15,13.29,-31.6],[20,11.45,-33]]
   const radial=t=>t<.21?Math.sqrt(t/.21)*(3.05+.13*cos(t*31)):
     (3.04+.17*sin(t*15))*(1-.94*Math.pow((t-.21)/.79,.93))
-  sweep(p,(t,a)=>{
+  const spine=sweep(p,(t,a)=>{
     const s=radial(t)*(1+.024*fb(t*47,cos(a)*17))
     const grooves=.046*clamp(-cos(a)*2)*sin(a*56+t*8)
     return [s+grooves,.93*s+grooves,.07*sin(t*12)]
@@ -51,6 +51,17 @@ export function whale(){
     c.lerp(color(fern),clamp((cos(a)+.53*w+.32*b-.61)*5))
     return c.multiplyScalar(.95+.097*b+.05*noise(t*289,a*23))
   },'Shell',[0,1,0],236,119)
+  // The pearl-like nodules and speckled garden follow the whale's spine.
+  for(let i=0;i<1480;i++){
+    const u=.061+.63*((i+.5)/1480),a=2.39996*i
+    const point=spine.getPoint(u),d=spine.getTangent(u)
+    const side=d.clone().cross(v(0,1,0)).normalize(),up=side.clone().cross(d)
+    const b=1.19*sin(a)*(.71+.22*cos(37*u))
+    point.addScaledVector(up,radial(u)*cos(b)*.982)
+    point.addScaledVector(side,-.93*radial(u)*sin(b))
+    const s=.053+.056*(1+sin(a*4.7))
+    oval('Leaves',i%9?'#aec648':'#fff4c3',point.toArray(),[s*1.43,s*.72,s],[.1,a,.22],8)
+  }
   // Curved mouth, throat pleats, sensory bumps and a small inset eye.
   for(const side of [-1,1]){
     wire('Bark','#665868',[[-17.98,18.34,-28],[-17.17,18.38,-28+side*1.22],[-15.07,17.98,-28.6+side*2.08],[-12.12,17.05,-29.44+side*2.48],[-10.71,16.1,-29.69+side*2.59]],.059)
@@ -81,25 +92,49 @@ export function whale(){
   wing([[-5,16.42,-30],[-2.5,18.04,-31],[2.4,20.39,-32],[6.73,20.18,-32]],.95,sky,fern,[0,1,0])
   wing([[-6.2,16.63,-29.8],[-3.1,19.41,-30.4],[.12,20.59,-30]],.61,sky,fern,[0,1,0])
   for(let i=0;i<2;i++)wing([[16,13.14,-32],[18.7,12.6,-32+i*1.91],[21.6,11.21+i,-34+i*3]],.7,sky,sky,[0,1,0])
-  torus('Glow','#48e8f1',[-11.88,20.34,-28.32],7.94,.032,[PI*.426,.016,-.08],124)
+  torus('Glow','#48e8f1',[-10.8,19.39,-31.98],6.71,.042,[PI*.454,.016,-.08],124)
   for(let i=0;i<160;i++){
-    const a=r(0,tau),d=r(7.81,8.12)
-    oval('Glow','#7fd1f2',[-11.88+d*cos(a),20.34+.23*d*sin(a)+r(-.12,.12),-28.32+.973*d*sin(a)],[.024,.025,.025],[],6)
+    const a=r(0,tau),d=r(6.63,6.88)
+    oval('Glow','#7fd1f2',[-10.8+d*cos(a),19.39+.146*d*sin(a)+r(-.106,.11)-.078*d*cos(a),-31.98+.986*d*sin(a)],[.024,.025,.025],[],6)
   }
 }
 
 export function manta(p,s,angle=0,person=false){
   const dir=(a,b,c)=>[p[0]+s*(a*cos(angle)+c*sin(angle)),p[1]+b*s,p[2]+s*(c*cos(angle)-a*sin(angle))]
-  sweep([dir(-1,.12,0),dir(-.3,.07,0),dir(.33,.02,0),dir(1.71,-.13,0),dir(2.56,.021,0)],
+  sweep([dir(-1,.12,0),dir(-.3,.07,0),dir(.33,.02,0),dir(1.71,-.21,.073),dir(2.56,-.16,.27),dir(3.05,.043,.58)],
     t=>[.17*(1-t)**2+.008,.36*(1-t)**3+.008].map(k=>s*k),
     (t,a)=>color('#131534').lerp(color('#516799'),.44+.41*cos(a)),'Shell')
   for(const k of [-1,1]){
-    wing([dir(-.57,.097,0),dir(-.39,.024,k*.46),dir(-.41,-.13,k*.93),dir(-.71,-.48,k*1.72)],.6*s,'#191945','#394977',[1,0,0],-.12)
+    wing([dir(-.57,.097,0),dir(-.39,.024,k*.46),dir(-.41,-.13,k*.93),dir(-.98,-.51,k*1.72)],.6*s,'#191945','#394977',[1,0,0],-.12)
     rod('Shell','#303567',dir(-.74,.15,k*.194),dir(-1.21,.251,k*.24),s*.066,.09)
   }
   if(person){
-    oval('Cloth','#de8730',dir(-.32,.30,0),[s*.055,s*.12,s*.063])
-    oval('Shell','#e1b573',dir(-.35,.438,0),[s*.05,s*.05,s*.05])
-    wire('Cloth','#f6ad27',[dir(-.32,.41,0),dir(.04,.316,.04),dir(.21,.45,.06),dir(.46,.44,.12)],s*.021)
+    const gold='#ef9d16',skin='#d29977',boot='#321f2c'
+    oval('Cloth',boot,dir(-.32,.189,0),[s*.155,s*.064,s*.143],[0,angle,.1],24)
+    sweep([dir(-.28,.232,0),dir(-.37,.317,0),dir(-.486,.372,0)],
+      t=>[s*(.067+.018*t),s*(.064+.029*t)],(t,a)=>tone(gold,.94+.14*cos(10*a+t)),'Cloth',[0,1,0],28,20)
+    oval('Shell',skin,dir(-.544,.393,0),[.053*s,.066*s,.061*s],[0,angle,-.27],24)
+    oval('Cloth','#202238',dir(-.537,.427,.002),[.063*s,.054*s,.063*s],[0,angle,-.27],24)
+    for(const k of [-1,1]){
+      const knee=dir(-.431,.136,.164*k),hand=dir(-.666,.219,.113*k)
+      rod('Cloth','#494270',dir(-.312,.265,.052*k),knee,.052*s,.69,14)
+      rod('Shell',skin,knee,dir(-.262,.063,.223*k),.032*s,.65,14)
+      rod('Cloth',boot,dir(-.301,.081,.207*k),dir(-.224,.036,.227*k),.028*s,.73,14)
+      rod('Cloth',gold,dir(-.462,.347,.061*k),dir(-.51,.274,.101*k),.048*s,.66,14)
+      rod('Shell',skin,dir(-.51,.274,.101*k),hand,.023*s,.56,12)
+      oval('Cloth',boot,hand,[s*.031,s*.017,s*.024])
+      wire('Timber','#53384c',[hand,dir(-.79,.147,k*.18),dir(-.87,.083,k*.28)],s*.006,6)
+      for(let i=0;i<13;i++){
+        const t=i/13
+        const p=dir(-.44+t*.51,.146-.053*t,.138*k)
+        oval('Shell',i%4?'#757fbc':'#e7d8bd',p,[.013*s,.014*s,.018*s])
+      }
+    }
+    for(let j=0;j<22;j++){
+      const u=.043*cos(j*2.39),w=.043*sin(j*2.39)
+      wire('Cloth',j%6?'#1d2442':'#594060',[dir(-.53,.429+u,w),dir(-.38,.469+u,.01+w),
+        dir(-.14,.436+u*.61,.02+w),dir(.092,.493+u*.3,.09+w*.51),dir(.281,.524+.028*sin(j),.15+w)],s*.006,5)
+    }
+    wire('Cloth','#ffd050',[dir(-.44,.371,.013),dir(-.19,.313,.02),dir(.05,.367,.01),dir(.21,.351,.09)],s*.012)
   }
 }

@@ -20,6 +20,7 @@ export function banks(x,z){
   const gate=Math.hypot((x-54)*.91,(z-5)*.83)-7.91
   return min(lip,gate+2.45)
 }
+export const road=z=>14.5+4.52*sin(z*.091)-.072*z+14.7*ease((-z-63)/37)
 export function bed(x,z){
   const a=banks(x,z)
   const relief=fb(.077*x,.064*z),grain=noise(.75*x,.82*z)
@@ -32,15 +33,27 @@ export function bed(x,z){
   y+=u*(1.23*fb(.097*x,.11*z)+.81*fb(.013*x,.042*z)+.15*noise(.71*x,.45*z))
   const fore=gauss((x-15)/12,(z-6)/19)
   y-=3.3*fore*slab
-  const capital=gauss((x+50)/40,(z+210)/27)
-  y+=capital*7.3*slab
-  const city=ease((24-Math.hypot(x+49,z+211))/5)
-  y=y*(1-city)+city*(18.58+.24*relief)
+  const path=ease((2.7-abs(x-road(z)))/1.66)*ease((a-1.3)/3)
+  y=y*(1-.59*path)+path*.59*(high-.91)
+  const city=ease((24-Math.hypot(x+44,z+211))/5)
+  y=y*(1-city)+city*(11.09+.24*relief)
   const gate=Math.hypot((x-56)*.94,(z-3)*.83)
   const ledge=ease((20-gate+1.53*relief)/5.1)
   y=y*(1-ledge)+ledge*(17.32+.66*relief+.12*grain)
   const plain=ease((gate-7.7)/4.6)
   y=17.81*(1-plain)+y*plain
+  // Follow the actual curved stair centreline. The floor under each
+  // tread must stay below its nosing right down to the landing.
+  const ca=cos(.66),sa=sin(.66)
+  const px=(x-56.8)*ca+(z-7)*sa-9.46
+  const pz=-(x-56.8)*sa+(z-7)*ca-10.67
+  const turn=Math.atan2(pz,-px)
+  const across=Math.abs(Math.hypot(px,pz)-9.46)
+  const stair=ease((3.34-across)/1.14)*ease((turn+.091)/.148)*ease((1.58-turn)/.28)
+  const under=17.39-4.51*max(0,turn)
+  y+=stair*(min(under,y)-y)
+  const landing=ease((4.61-Math.hypot(x-50.1,z-27.1))/1.86)
+  y+=(12.04-y)*landing
   // Keep the channel open to the sea. Long slopes vary with lithology.
   const distance=Math.hypot(x*.96,z*.64)
   const base=ease((distance-104)/164)*ease((a-4)/21)
@@ -82,6 +95,9 @@ export function landscape(){
     c.lerp(hues[5],ease((cut-.29)*1.5)*.65)
     c.lerp(hues[1],ease((slope-1.55-.22*patch)*.73))
     c.lerp(hues[2],ease((slope-1.08)*2)*.37*ease(.49+.82*cut))
+    const trail=ease((1.16-abs(x-road(z))+.31*cut)/.59)*ease((z+110)/7)*ease((37-z)/5)
+    c.lerp(color('#ffdfa1'),trail*.94)
+    c.lerp(color('#405273'),ease((-x-32+cut*9)/18)*.94)
     c.lerp(hues[0],1-ease((y-1.8)/5.9))
     c.lerp(hues[7],1-ease((y+1.3)/2.6))
     c.multiplyScalar(.86+.18*noise(x*1.1,z*1.27)+.086*cut)

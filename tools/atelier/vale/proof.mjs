@@ -31,11 +31,12 @@ try{
       const row=await page.evaluate(()=>{
         const {camera,info,hash,drawables}=globalThis.riverStudy
         const {eye,target}=info.views[0]
+        const file=key=>document.getElementById(key).getAttribute('href')
         const q=camera.position.clone()
         const axis=q.clone().fromArray(target).sub(q).normalize()
         const canvas=document.querySelector('canvas'),rect=canvas.getBoundingClientRect()
         return {id:canvas.dataset.ready,hash,drawables,triangles:info.triangles,aspect:camera.aspect,
-          frame:[rect.width,rect.height],cameras:info.views.length,
+          links:[file("detail"),file("cycles")],frame:[rect.width,rect.height],cameras:info.views.length,
           eyeDelta:q.distanceTo(q.clone().fromArray(eye)),axisDelta:camera.getWorldDirection(q).distanceTo(axis),
           fovDelta:Math.abs(camera.fov-info.fov),overflow:document.body.scrollWidth>innerWidth||document.body.scrollHeight>innerHeight,
           lost:canvas.getContext('webgl2').isContextLost()}
@@ -44,6 +45,7 @@ try{
       await writeFile(path.join(out,id+'.json'),JSON.stringify({...row,packages,errors},null,2)+'\n')
       assert.deepEqual(errors,[])
       assert.deepEqual(packages,[id])
+      assert.deepEqual(row.links,['./'+id+'/Detail.png','./'+id+'/'+id+'.png'])
       assert.equal(row.id,id)
       assert.equal(row.hash,hash)
       assert.equal(row.triangles,triangles)

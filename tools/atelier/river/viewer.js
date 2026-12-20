@@ -4,7 +4,7 @@ import {scene} from '../realism/site.js'
 import {navigation} from './motion.js'
 const notice=document.querySelector('#loading')
 
-function textured(material,kind){
+function textured(material,kind,info){
   const mat=material
   for(const texture of [mat.map,mat.normalMap,mat.metalnessMap])if(texture)texture.anisotropy=4
   if(kind==='Land')mat.shadowSide=T.DoubleSide
@@ -18,6 +18,7 @@ function textured(material,kind){
   }
   if(['Glass','Leaves','Pine','Grass','Bark'].includes(kind))return
   const stone=kind==='Rock'||kind==='Ridge'||kind==='Land'
+  const wet=info.id&&!info.water?false:true
   mat.customProgramCacheKey=()=>kind
   mat.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 sitePosition; varying vec3 siteNormal;\n'+shader.vertexShader.replace(
@@ -42,7 +43,7 @@ function textured(material,kind){
                     texture2D(map,uv.xy).r*weights.z;
         float dec=texture2D(map,vec2(P.x+.33*P.z,P.z+P.y*.72)*1.83).r;
         float wet=1.-smoothstep(.12,1.18,P.y+.68*(dec-.85));
-        diffuseColor.rgb*=mix(vec3(1.),vec3(.29,.44,.32),wet);
+        ${wet?'diffuseColor.rgb*=mix(vec3(1.),vec3(.29,.44,.32),wet);':''}
         diffuseColor.rgb*=clamp(1.+1.92*(grain-.88)+1.31*(dec-.88),.37,1.4);
         ${stone?`
           float rock=smoothstep(.22,.9,1.-weights.y);
@@ -110,7 +111,7 @@ async function load(){
     if(kind==='River'){water=o;return}
     o.castShadow=o.receiveShadow=true
     if(o.isInstancedMesh)o.computeBoundingSphere()
-    textured(o.material,kind)
+    textured(o.material,kind,info)
     meshes.push(o)
   })
   if((!water&&(!info.id||info.water))||submitted!==info.triangles)throw Error('Geometry did not round trip')

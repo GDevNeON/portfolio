@@ -4,6 +4,7 @@ import {Water} from 'three/addons/objects/Water.js'
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js'
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {scene} from '../realism/site.js'
 
@@ -46,19 +47,64 @@ for(const [x,y,z,power,r,g,b] of info.lights??[]){
 }
 const [start,depth]=info.mist??[42,281]
 const air=tint(info.air??[.94,1.34,1.85])
-scene.fog=new T.Fog(air,start,start+depth*Math.sqrt(.65/(info.haze??.64)))
+// Keep mist proportional to optical distance as in the Cycles compositor.
+// Standard Three fog uses axial depth and smoothstep, which leave the
+// sides of this very wide valley much clearer than the centre.
+scene.fog=new T.Fog(air,start,start+depth)
+const haze=info.haze??.64
+for(const mat of new Set([...objects.map(([,m])=>m),clay])){
+  const prepare=mat.onBeforeCompile.bind(mat)
+  const shaderId=mat.customProgramCacheKey()
+  mat.customProgramCacheKey=()=>shaderId+'-radial'
+  mat.onBeforeCompile=(shader,renderer)=>{
+    prepare(shader,renderer)
+    shader.uniforms.mistStrength={value:haze}
+    shader.fragmentShader='uniform float mistStrength;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`
+      #ifdef USE_FOG
+        float opticalLength=length(vViewPosition);
+        float density=clamp((opticalLength-fogNear)/(fogFar-fogNear),0.,1.)*mistStrength;
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,density);
+      #endif
+    `)
+  }
+}
 const sky=new T.Mesh(new T.SphereGeometry(1,48,28),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
   uniforms:{topColor:{value:tint(info.zenith??[.16,.43,.82])},rim:{value:tint(info.horizon??[1.66,2,2.43])},
-    h:{value:info.skyHeight??.39},sun:{value:sun}},
+    h:{value:info.skyHeight??.39},sun:{value:sun},clouds:{value:info.cloudStrength??.7},
+    lightPower:{value:info.skylight??.67},vapour:{value:tint(info.cloud??[2.9,2.81,3.12])},
+    mistColor:{value:air},distant:{value:haze}},
   vertexShader:`varying vec3 ray;
     void main(){ray=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}`,
   fragmentShader:`varying vec3 ray;
     uniform vec3 topColor,rim,sun;
-    uniform float h;
+    uniform float h,clouds,lightPower,distant;
+    uniform vec3 vapour,mistColor;
+    float hash3(vec3 q){
+      q=fract(q*vec3(.1031,.103,.0973));
+      q+=dot(q,q.yzx+33.33);
+      return fract((q.x+q.y)*q.z);
+    }
+    float valueNoise(vec3 p){
+      vec3 i=floor(p),u=fract(p);
+      u=u*u*(3.-2.*u);
+      vec3 d=vec3(1.,0.,1.);
+      return mix(mix(mix(hash3(i),hash3(i+d.xyy),u.x),mix(hash3(i+d.yxy),hash3(i+d.xxy),u.x),u.y),
+        mix(mix(hash3(i+d.yyx),hash3(i+d.xyx),u.x),mix(hash3(i+d.yxx),hash3(i+d.xxx),u.x),u.y),u.z);
+    }
     void main(){
       vec3 dir=normalize(ray);
       vec3 sky=mix(rim,topColor,smoothstep(-.015,h,dir.y));
+      vec3 p=dir*vec3(8.,17.,8.);
+      float cloud=0.;
+      float amplitude=.53;
+      for(int j=0;j<5;j++){
+        cloud+=valueNoise(p)*amplitude;
+        p=p.yzx*2.13+vec3(2.01,.08,3.07);
+        amplitude*=.51;
+      }
+      sky=mix(sky,vapour,smoothstep(.49,.84,cloud)*clouds)*lightPower;
+      sky=mix(sky,mistColor,distant);
       float glare=max(0.,dot(dir,sun));
       gl_FragColor=vec4(sky+vec3(1.,.83,.62)*(pow(glare,47.)*.48+pow(glare,3260.)*4.),1.);
     }`
@@ -88,6 +134,8 @@ ao.render=(renderer,write,read,...rest)=>{
 }
 composer.addPass(new RenderPass(scene,camera))
 composer.addPass(ao)
+const glow=new UnrealBloomPass(new T.Vector2(16,16),info.bloom??.12,.48,1.7)
+composer.addPass(glow)
 composer.addPass(new OutputPass())
 let pending=false,resetting=false
 function schedule(){
@@ -129,6 +177,7 @@ function fit(){
   if(canvas.width===width&&canvas.height===height)return
   renderer.setSize(width,height,false)
   composer.setSize(width,height)
+  glow.setSize(Math.max(32,width>>1),Math.max(32,height>>1))
   schedule()
 }
 globalThis.riverStudy.camera=camera

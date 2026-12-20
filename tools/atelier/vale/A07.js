@@ -16,7 +16,13 @@ function gondola(x,y,z,size,detail=false){
     const a=tau*i/sections
     if(detail){
       wire('Copper',i%5===0?cream:bronze,profile.slice(1,-1).map(([d,h])=>around(a,d*1.004,h)),size*.0034,5)
+      const rim=(alpha,h,d)=>around(alpha,d,h)
       const b=a+PI/sections
+      for(const k of [-1,1]){
+        rod('Copper',cream,rim(a,-.033,1.006),rim(b+k*PI/sections,-.098,.961),size*.006,.94,7)
+        rod('Timber',dark,rim(b,-.175,.883),rim(b+k*PI/sections,-.266,.701),size*.008,1,6)
+      }
+      oval('Glow','#ffc368',rim(b,-.054,.996),[size*.009,size*.009,size*.009],[],8)
       for(const k of [-1,1])rod('Copper',cream,around(b-.024*k,.92,-.115),around(b+.025*k,.996,-.018),size*.005,.95,5)
     }
     if(i%2===0){
@@ -50,9 +56,29 @@ function gondola(x,y,z,size,detail=false){
         block('Glow',cream,[u+cos(a)*d*.51-s*sin(a)*d*.23,b+.61+n*.81,w+sin(a)*d*.51+s*cos(a)*d*.23],[d*.043,.37,d*.121],[0,-a,0])
       }
     }
-    for(let j=0;j<14;j++){
-      const a=j*tau/14
-      const p=around(a,.42,-.76),q=around(a,.75,-.89)
+    for(let j=0;j<8;j++){
+      const a=j*tau/8
+      const p=around(a,.42,-.76),q=around(a,.73+.16*cos(3*a),-.91+.156*sin(5*a))
+      const start=around(a,.39,-.695)
+      for(const k of [-1,1]){
+        const rail=(t,h)=>[start[0]*(1-t)+q[0]*t+k*.034*size*sin(a),
+          start[1]*(1-t)+q[1]*t+h*size,start[2]*(1-t)+q[2]*t-k*.034*size*cos(a)]
+        for(let j=0;j<7;j++){
+          rod('Timber',wood,rail(j/7,-.046),rail((j+1)/7,0),.004*size,.91,6)
+          rod('Copper',cream,rail(j/7,0),rail(j/7,.051),.002*size,1,6)
+        }
+        for(const h of [-.046,0,.048])rod('Copper',bronze,rail(0,h),rail(1,h),size*.004,.97,8)
+      }
+      if(j%2===0){
+        const pt=(dx,dy,dz)=>[q[0]+size*dx,q[1]+dy*size,q[2]+size*dz]
+        column('Masonry',dark,pt(0,.306,0),.026*size,.24*size,1,12)
+        oval('Cloth',fabric,pt(0,.493,0),[.213*size,.095*size,.213*size],[],40)
+        torus('Copper',cream,pt(0,.493,0),.213*size,.009*size,[PI/2,0,0],42)
+        for(let i=0;i<16;i++){
+          const a=tau*i/16
+          rod('Timber',dark,pt(0,.26,0),pt(.16*cos(a),.45,.16*sin(a)),size*.004,.84,6)
+        }
+      }
       rod('Copper',bronze,p,q,.013*size,.93)
       column('Masonry',dark,q,.078*size,.28*size,1.21,12)
       for(let row=0;row<3;row++){
@@ -72,17 +98,17 @@ function gondola(x,y,z,size,detail=false){
 
 export function compose(){
   const lots=[]
-  for(const [x,y,z,s,hero] of [[-32,78,-97,32,1],[-57,63,-92,16,1],[-46,47,-96,18,1],
-    [-11,62,-91,8,1],[1,58,-94,6,1],[-67,53,-124,13],[84,48,-185,19],[-105,53,-174,9]]){
+  for(const [x,y,z,s,hero] of [[-32,78,-97,38.41,1],[-57,63,-92,16,1],[-46,47,-96,18,1],
+    [-11,62,-91,8,1],[1,58,-94,6,1],[-67,53,-124,13],[66,27,-185,19],[-105,53,-174,9]]){
     gondola(x,y,z,s,hero)
     lots.push({x,y,z,s})
   }
   for(let j=0;j<56;j++){
-    const x=r(-175,188),z=r(-389,-168),y=r(24,54),s=r(2.34,9.47)
+    const x=r(-175,188),z=r(-389,-168),y=r(4,39),s=r(2.34,9.47)
     gondola(x,y,z,s)
     lots.push({x,y,z,s})
   }
-  for(const [p,s,c] of [[[165,67,-503],64,'#3d8898'],[[222,57,-456],17,'#5d8299'],[[199,169,-411],18,'#38516b']]){
+  for(const [p,s,c] of [[[165,21,-503],64,'#3d8898'],[[222,19,-456],17,'#5d8299'],[[207,187,-411],18,'#38516b']]){
     oval('Shell',c,p,[s,s,s],[],72)
   }
   bank(0,1,-158,142,172,332,14)
@@ -99,13 +125,19 @@ export function compose(){
     const t=i/42
     billow([-69+57*t,76+11*sin(t*4),-84-13*t],[r(1,4.8),r(.88,4.5),r(2,6)],i,'#f4eefa')
   }
-  manta([23.9,45.11,34.6],4.18,-.52,true)
+  for(let j=0;j<32;j++){
+    const t=j/31
+    billow([-68+52*t,69+22*t,-59-6*cos(11*t)],[5.8+3*cos(11*t),1.51+.93*sin(9*t),3.41],j,'#c8dbfa')
+  }
+  cumulus(-48,88,-54,13.11,'#bfcfe6')
+  cumulus(-45,31,-42,11.13,'#e4edff')
+  manta([23.6,44.98,34.6],4.62,-.37,true)
   for(let i=0;i<11;i++){
     const x=r(26,117),y=r(38,88),z=r(-147,-64)
     manta([x,y,z],r(1.32,3.22),r(-.72,.94))
   }
   return {title:'Thành phố trên mây',aspect:1920/1063,fov:47.7,views:[{n:0,eye:[0,60,75],target:[0,51.68,-21]}],
     grid:{},foliage:{},lots,near:.25,far:1500,sun:v(.71,.81,.33).normalize().toArray(),energy:10.37,skylight:.48,exposure:-.31,
-    horizon:[.013,.74,1.63],zenith:[.001,.014,.074],cloudStrength:.09,skyHeight:.31,skySign:1,
-    mist:[51,591],air:[.074,.45,.86],haze:.38,bloom:.21}
+    horizon:[.003,.62,1.65],zenith:[.001,.014,.074],cloudStrength:.09,skyHeight:.27,skySign:1,
+    mist:[91,404],air:[.064,.53,.99],haze:.71,bloom:.25}
 }

@@ -1,4 +1,4 @@
-import {v,loft,cast,oval,rod,torus,wire,block,PI,sin,cos,tau,tone} from './form.js'
+import {v,loft,cast,oval,rod,torus,wire,block,PI,abs,sin,cos,tau,tone} from './form.js'
 
 // Back-facing hiker, with separate articulated limbs, armour and provisions.
 export function pilgrim(x,y,z,h=1.86,coat='#a72f20',cape=0,hood=false){
@@ -54,12 +54,20 @@ export function pilgrim(x,y,z,h=1.86,coat='#a72f20',cape=0,hood=false){
   line(rim,[.19,1.922,-.2],[.164,2.161,-.224],.039,.063,'Copper')
   piece('Glow','#4fe6f0',[.17,2.02,-.206],[.029,.058,.024])
   if(cape){
-    const g=loft(34,22,(t,a,pole)=>{
-      const u=cos(a),d=pole?0:(.16+.23*t)*Math.pow(sin(PI*t),.28)
-      return [t*cape+.04*sin(t*6),1.4+t*.46+u*d+.07*sin(7*t),.28+t*.31+.083*sin(11*t+u*1.4)+(pole?0:.017*sin(a)),tone('#fdf2ee',.98+.14*cos(4*t+a))]
+    const g=loft(52,36,(t,a,pole)=>{
+      const u=cos(a),d=pole?0:(.13+.34*t)*Math.pow(sin(PI*t),.17)
+      const lip=t**5*d*(.67*abs(u)+.21*sin(11*u))
+      return [(t+lip)*cape+.04*sin(t*6),1.4+t*.49+u*d+.079*sin(9*t),.26+t*.41+.107*sin(12*t+u*3.4)+(pole?0:.021*sin(a)),tone('#fdf2ee',.9+.16*cos(4*t+a))]
     })
     cast(g,'Cloth',coat,[x,y,z],[k,k,k])
-    wire('Copper',rim,[at(0,1.4,.29),at(cape*.43,1.61,.33),at(cape*.7,1.74,.57),at(cape,1.86,.58)],.008*k)
+    for(const u of [-1,1]){
+      const seam=Array.from({length:53},(_,i)=>{
+        const t=i/52,d=i===0||i===52?0:(.13+.34*t)*Math.pow(sin(PI*t),.17)
+        const lip=t**5*d*(.67+.21*sin(11*u))
+        return at((t+lip)*cape+.04*sin(t*6),1.4+t*.49+u*d+.079*sin(9*t),.26+t*.41+.107*sin(12*t+u*3.4))
+      })
+      wire('Copper',rim,seam,.012*k)
+    }
   }
   return v(x,y+h,z)
 }

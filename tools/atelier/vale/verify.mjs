@@ -1,0 +1,75 @@
+// Compare the renderer and browser receipts with every file delivered.
+// Usage: node verify.mjs <offline folder> <browser receipts> <report.json>
+import {readFile,writeFile,stat} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+import {createReadStream} from 'node:fs'
+import path from 'node:path'
+import assert from 'node:assert/strict'
+import {gunzipSync} from 'node:zlib'
+
+const [root,web,out]=process.argv.slice(2)
+const read=async file=>JSON.parse(await readFile(file,'utf8'))
+const sha=async file=>{
+  const h=createHash('sha256')
+  for await(const buf of createReadStream(file))h.update(buf)
+  return h.digest('hex')
+}
+const index=await read(path.join(root,'index.json'))
+const geometry=await read(path.join(root,'audit.json'))
+const html=await readFile(path.join(root,'index.html'),'utf8')
+const viewerHash=await sha(path.join(root,'viewer.js'))
+assert.deepEqual(index.map(o=>o.id),Array.from({length:9},(_,j)=>'A0'+(j+1)))
+assert.equal(geometry.rows.length,9)
+const report={viewerHash,triangles:0,sourceCameras:0,sweeps:0,stopped:0,violations:0,detailCrops:0,scenes:[]}
+for(const scene of index){
+  const {id,hash,title,triangles}=scene
+  assert.ok(html.includes('value="'+id+'">'+id+' · '+title+'</option>'))
+  const local=name=>path.join(root,id,name)
+  const browser=await read(path.join(web,id+'.json'))
+  const blender=await read(local('reopen.json'))
+  const data=await read(local('geometry.json'))
+  const sweep=await read(local('sweep.json'))
+  const audit=geometry.rows.find(o=>o.id===id)
+  const packed=await readFile(local('data.js'),'utf8')
+  assert.ok(packed.startsWith('globalThis.riverPackage='))
+  const baked=JSON.parse(packed.slice(packed.indexOf('=')+1,packed.lastIndexOf(';')))
+  assert.deepEqual(baked.views,[0])
+  const decoded=createHash('sha256').update(gunzipSync(Buffer.from(baked.gzip,'base64'))).digest('hex')
+  for(const signature of [browser.hash,blender.hash,data.hash,sweep.digest,audit.hash,baked.hash,decoded,
+    await sha(local(id+'.glb'))])assert.equal(signature,hash,id)
+  assert.equal(await sha(local(id+'.png')),scene.png)
+  assert.equal(await sha(local('Detail.png')),scene.detail)
+  const blendHash=await sha(local(id+'.blend'))
+  assert.ok((await stat(local(id+'.blend'))).size>1024)
+  assert.equal(blender.cameras,1)
+  assert.equal(blender.flat,0)
+  assert.ok(blender.maxPositionErrorMetres<.0001)
+  assert.equal(blender.packed,audit.embedded.length)
+  assert.equal(data.views.length,1)
+  assert.equal(data.id,id)
+  assert.equal(browser.id,id)
+  assert.ok(browser.cameras===1&&!browser.overflow&&!browser.lost)
+  assert.deepEqual(browser.packages,[id])
+  assert.deepEqual(browser.links,['./'+id+'/Detail.png','./'+id+'/'+id+'.png'])
+  assert.deepEqual(browser.errors,[])
+  assert.ok(browser.eyeDelta<1e-8&&browser.axisDelta<1e-8&&browser.fovDelta<1e-8)
+  assert.equal(browser.aspect,scene.width/scene.height)
+  assert.ok(Math.abs(browser.frame[0]-browser.aspect*browser.frame[1])<.1)
+  for(const count of [browser.triangles,blender.triangles,data.triangles,sweep.tris,audit.triangles])assert.equal(count,triangles,id)
+  assert.equal(sweep.failures,0)
+  assert.equal(sweep.paths.length,id==='A07'?11:10)
+  for(const test of sweep.paths){
+    assert.ok(test.length>.001)
+    assert.ok(test.min===null||test.min>=sweep.radius-1e-5)
+  }
+  report.triangles+=triangles
+  report.sweeps+=sweep.paths.length
+  report.stopped+=sweep.stopped
+  report.violations+=sweep.failures
+  report.sourceCameras+=blender.cameras
+  report.detailCrops+=3
+  const navigation={tested:sweep.paths.length,stopped:sweep.stopped,violations:sweep.failures,radius:sweep.radius}
+  report.scenes.push({scene,blendHash,blender,navigation,browser})
+}
+await writeFile(out,JSON.stringify(report,null,2)+'\n')
+console.log(report.triangles,'triangles',report.sweeps,'paths',report.stopped,'stops',report.violations,'violations')

@@ -1,5 +1,5 @@
 import {v,r,abs,max,fb,sin,cos,tone,color,stoneAt,ground,rod,ease,noise,tau} from './form.js'
-import {whale} from './fauna.js'
+import {whale,wing} from './fauna.js'
 import {meadow,tree,bush} from './growth.js'
 import {pilgrim} from './figures.js'
 import {snag,flock,mesa} from './escarpment.js'
@@ -48,6 +48,20 @@ export function compose(){
     for(let i=0;i<4;i++)rod('Timber','#5c4834',[x+.04*i,y+.48,z+.17],[x+.31+i*.086,y+1.96+i*.056,z+.24],.022)
   }
   whale()
+  for(let i=0;i<96;i++){
+    const side=i%2?1:-1,z=r(-7.5,10.11),x=r(3.81,10.23)*side
+    if(abs(x)<7.33&&z<1.38&&z>-1.31)continue
+    const y=bankLevel(x,z)
+    if(y<.12)continue
+    const size=r(.27,1.31)
+    for(let n=0;n<5;n++){
+      const a=i+n*2.399
+      const base=[x,y-.07,z]
+      const pt=(d,h)=>[x+size*d*cos(a),y+size*h,z+size*d*sin(a)]
+      const k=.67+.31*sin(i+n)
+      wing([base,pt(.16,.44*k),pt(.36,.57*k),pt(.72,.56*k)],size*.134,'#247628','#daf246',[-sin(a),0,cos(a)],.33,i%4)
+    }
+  }
   for(let i=0;i<69;i++){
     const x=r(-24,23),y=r(5.2,17.2),z=r(-49,-29)
     if(y>10&&abs(x)<11)continue
@@ -59,6 +73,7 @@ export function compose(){
   for(const [x,y,z,s] of [[-64,50,-81,23],[61,51,-84,19],[17,64,-112,19],[-2,17,-139,15]])cumulus(x,y,z,s)
   return {title:'Khách qua thung lũng',aspect:1199/518,fov:41.16,views:[{n:0,eye:[0,1.97,12.48],target:[0,3.98,0]}],
     near:.083,far:530,water:{near:37,far:313,tint:[.017,.52,.43]},grid:{},lots:[],foliage:{tufts},
-    sun:v(.61,.81,.19).normalize().toArray(),energy:9.23,skylight:.62,exposure:-.16,mist:[17,206],
-    air:[1.26,1.54,1.84],haze:.71,zenith:[.11,.4,.86],horizon:[2.1,2.5,2.75],skyHeight:.39,skySign:1,bloom:.18}
+    sun:v(.61,.81,.19).normalize().toArray(),energy:10.77,skylight:.57,exposure:-.04,mist:[17,206],
+    lights:[[-3,5,1,817,.91,1,.51,1.81],[6.46,4,-.81,2482,.86,1,.61,1.67]],
+    air:[1.26,1.54,1.84],haze:.63,zenith:[.11,.4,.86],horizon:[2.1,2.5,2.75],skyHeight:.39,skySign:1,bloom:.18}
 }
