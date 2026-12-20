@@ -8,7 +8,6 @@ import {join} from 'node:path'
 import assert from 'node:assert/strict'
 import {Matrix4} from 'three'
 
-const W=3840,H=952,N=W*H,side=2048
 const clip=(x,a,b)=>Math.min(b,Math.max(a,x))
 const sha=b=>createHash('sha256').update(b).digest('hex')
 
@@ -39,7 +38,7 @@ function rgb(file,w,h,hash){
   }
   return dest
 }
-function resample(dest,left,top,width,height,pixels,w,h){
+function resample(W,dest,left,top,width,height,pixels,w,h){
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
     const u=clip((x+.5)*w/width-.5,0,w-1.001),v=clip((y+.5)*h/height-.5,0,h-1.001)
     const dx=u%1,dy=v%1,k=3*(Math.floor(v)*w+Math.floor(u))
@@ -52,7 +51,7 @@ function resample(dest,left,top,width,height,pixels,w,h){
 }
 // Visibility is computed from the same indexed triangles and instance
 // transforms that go into the GLB. Interpolate reciprocal axial distance.
-function raster(objects){
+function raster(objects,{W,H,N,scale}){
   const inv=new Float32Array(N),strength=new Float32Array(N)
   const rate={Land:1,Rock:1,Limestone:.93,Masonry:1,Cloth:.86,Azure:.76,Plaster:.9,
     Leaves:.79,Grass:.94,Bark:.83,Glacier:.95,Timber:.62,Glass:.4,Shell:.5,Petal:.57}
@@ -96,8 +95,8 @@ function raster(objects){
         const py=t[1]*x+t[5]*y+t[9]*z+t[13]-31
         const pz=80-(t[2]*x+t[6]*y+t[10]*z+t[14])
         const depth=(pz-slope*py)*c
-        p[k]=W/2-.5+1890*px/depth
-        p[k+1]=H/2-.5-1890*(py+slope*pz)*c/depth
+        p[k]=W/2-.5+1890*scale*px/depth
+        p[k+1]=H/2-.5-1890*scale*(py+slope*pz)*c/depth
         p[k+2]=1/depth
       }
       if(idx)for(let k=0;k<idx.length;k+=3)triangle(p,idx[k]*3,idx[k+1]*3,idx[k+2]*3,weight)
@@ -107,26 +106,29 @@ function raster(objects){
   return {inv,strength,material,categories}
 }
 // Box means keep each generated tile independent at its cut boundaries.
-function means(src,channel,radius){
-  const out=new Float32Array(N),stride=641,table=new Int32Array(stride*477)
-  for(let y0=0;y0<H;y0+=476)for(let x0=0;x0<W;x0+=640){
-    for(let y=0;y<476;y++){
+function means(src,channel,radius,{W,H,N,tw,th}){
+  const out=new Float32Array(N),stride=tw+1,table=new Int32Array(stride*(th+1))
+  for(let y0=0;y0<H;y0+=th)for(let x0=0;x0<W;x0+=tw){
+    for(let y=0;y<th;y++){
       let sum=0
-      for(let x=0;x<640;x++){
+      for(let x=0;x<tw;x++){
         const i=(y+1)*stride+x+1
         sum+=src[3*((y0+y)*W+x0+x)+channel]
         table[i]=table[i-stride]+sum
       }
     }
-    for(let y=0;y<476;y++)for(let x=0;x<640;x++){
-      const l=Math.max(0,x-radius),r=Math.min(640,x+radius+1)
-      const a=Math.max(0,y-radius),b=Math.min(476,y+radius+1)
+    for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
+      const l=Math.max(0,x-radius),r=Math.min(tw,x+radius+1)
+      const a=Math.max(0,y-radius),b=Math.min(th,y+radius+1)
       out[(y0+y)*W+x0+x]=(table[b*stride+r]-table[b*stride+l]-table[a*stride+r]+table[a*stride+l])/((b-a)*(r-l))
     }
   }
   return out
 }
-export function pigment(objects,control,archive,gain){
+export function pigment(objects,control,archive,gain,scale=1){
+  assert.ok([1,2].includes(scale))
+  const W=3840*scale,H=952*scale,N=W*H,side=2048*scale,tw=640*scale,th=476*scale
+  const size={W,H,N,tw,th,scale}
   assert.ok(gain>0&&gain<=2)
   const tiles=JSON.parse(readFileSync(join(archive,'tiles.json'))).tiles
   assert.equal(tiles.length,12)
@@ -134,20 +136,20 @@ export function pigment(objects,control,archive,gain){
   for(const [i,{id,Enhanced:e}] of tiles.entries()){
     assert.equal(id,String(i+1).padStart(2,'0'))
     const src=rgb(join(archive,'Enhanced',id+'.png'),e.width,e.height,e.sha256)
-    resample(ref,i%6*640,Math.floor(i/6)*476,640,476,src,e.width,e.height)
+    resample(W,ref,i%6*tw,Math.floor(i/6)*th,tw,th,src,e.width,e.height)
   }
-  resample(base,0,0,W,H,rgb(control,W/2,H/2),W/2,H/2)
-  const {inv,strength,material,categories}=raster(objects)
+  resample(W,base,0,0,W,H,rgb(control,1920,476),1920,476)
+  const {inv,strength,material,categories}=raster(objects,size)
   const hits=Array(12).fill(0),offset=new Uint32Array(N)
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const i=y*W+x,dx=x%1920,dy=y+(x>=1920?1024:0)
-    const k=offset[i]=4*((dy+36)*side+dx+64)
+    const i=y*W+x,dx=x%(W/2),dy=y+(x>=W/2?side/2:0)
+    const k=offset[i]=4*((dy+36*scale)*side+dx+64*scale)
     if(!strength[i]||inv[i]<=0)continue
     // Logarithmic range code. Zero denotes an unpainted texel.
     atlas[k+3]=clip(Math.round(1+48*Math.log2(1/(16*inv[i]))),1,255)
-    hits[Math.floor(y/476)*6+Math.floor(x/640)]++
-    const edge=Math.min(x%640,639-x%640,y%476,475-y%476)
-    strength[i]*=clip((edge+1)/12,.07,1)
+    hits[Math.floor(y/th)*6+Math.floor(x/tw)]++
+    const edge=Math.min(x%tw,tw-1-x%tw,y%th,th-1-y%th)
+    strength[i]*=clip((edge+1)/(12*scale),.07,1)
   }
   // Depth handles inter-object occlusion. A reference can still put leaves
   // over masonry or a ribbon over a distant ridge. Reject foreign pigments
@@ -155,14 +157,19 @@ export function pigment(objects,control,archive,gain){
   const affinity=new Float32Array(N),confidence=new Float32Array(N)
   for(let i=0;i<N;i++){
     if(!strength[i])continue
-    const k=i*3,kind=categories[material[i]-1],x=i%W,y=Math.floor(i/W)
+    const k=i*3,kind=categories[material[i]-1],x=(i%W)/scale,y=Math.floor(i/W)/scale
     const r=ref[k],g=ref[k+1],b=ref[k+2]
     const red=r-g,blue=b-r,leaf=g-b,cyan=g-r
     const contrast=Math.max(r,g,b)-Math.min(r,g,b)
     const cast=Math.hypot(red-(base[k]-base[k+1]),leaf-(base[k+1]-base[k+2]))
     const value=Math.abs(.27*(r-base[k])+.56*(g-base[k+1])+.17*(b-base[k+2]))
     let allowed=1
-    if(kind==='Cloth'&&x<920&&red<18)allowed=.04
+    if(kind==='Cloth'&&x<920){
+      if(red<18)allowed=.04
+      // A spar in the study crosses the sail at a slightly different
+      // height. Keep its shadow and silhouette on the actual spar.
+      if(r<108&&y>490&&y<635){allowed=0;strength[i]*=.42}
+    }
     if(kind==='Rock'||kind==='Glacier'){
       if(x<884&&(red>17||leaf>39))allowed=0
       if(x<690&&y<362&&r<74)allowed=.03
@@ -183,14 +190,19 @@ export function pigment(objects,control,archive,gain){
     if(kind==='Azure'&&y<405&&x>2980&&leaf>2)allowed=Math.min(allowed,.12)
     if(kind==='Glass')allowed=Math.min(allowed,.26)
     if(kind==='Cloth'&&x>1100)allowed=.13
-    if(kind==='Bark'&&x>3180&&y<220)allowed=.31
+    if(kind==='Bark'&&x>3180&&y<220)allowed=.47
+    // Exclude the sails' vermilion streamers on the near cliff. Keep
+    // turquoise pool colour on water, not on the arches behind it.
+    if(kind==='Rock'&&x<820&&y<420&&red>38)strength[i]*=.24
+    if(x>2780&&y>410&&y<753&&kind==='Plaster'&&blue>40)strength[i]*=.36
+    if(kind==='Rock'&&x>2420&&x<2960&&y>389&&cyan>50)strength[i]*=.49
     if(kind==='Leaves'&&x<2000&&y>460)allowed=.19
     affinity[i]=allowed*clip((165-cast)/93,.18,1)*clip((187-value)/105,.16,1)
     confidence[i]=clip((155-value)/87,.13,1)*clip((142-cast)/92,.26,1)
   }
   for(let c=0;c<3;c++){
-    const paint=means(ref,c,6),render=means(base,c,6)
-    const wide=means(ref,c,32),area=means(base,c,32)
+    const paint=means(ref,c,6*scale,size),render=means(base,c,6*scale,size)
+    const wide=means(ref,c,32*scale,size),area=means(base,c,32*scale,size)
     for(let i=0;i<N;i++){
       if(!strength[i])continue
       const j=i*3+c
@@ -201,7 +213,7 @@ export function pigment(objects,control,archive,gain){
       const relief=clip(Math.log2((base[j]+30)/(render[i]+30)),-.55,.55)
       const broad=clip(Math.log2((wide[i]+40)/(area[i]+40)),-.78,.78)
       const local=affinity[i],tone=broad*(1-local)*confidence[i]+bias*local
-      const adjustment=strength[i]*gain*(3.02*tone+3.11*local*stroke-.76*local*relief)
+      const adjustment=strength[i]*gain*(3.16*tone+2.64*local*stroke-.66*local*relief)
       // 1/21 EV steps keep colour banding low and repeated deltas compressible.
       atlas[offset[i]+c]=clip(128+2*Math.round(21*adjustment),2,254)
     }

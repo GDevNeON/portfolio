@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {scene} from '../realism/site.js'
+import {inflate,pagePool,streamScene} from '../vale/stream.js'
 import {navigation} from './motion.js'
 import {surfaceFinish} from '../vale/surfaces.js'
 const notice=document.querySelector('#loading')
@@ -96,19 +97,18 @@ function spatialBatches(o,items){
   }
 }
 async function load(){
-  const {gzip,hash,views}=globalThis.riverPackage
+  const {gzip,hash,views,manifest,baseHash}=globalThis.riverPackage
   delete globalThis.riverPackage
-  const bin=Uint8Array.fromBase64?Uint8Array.fromBase64(gzip):Uint8Array.from(atob(gzip),c=>c.charCodeAt(0))
-  const buffer=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),b=>b.toString(16).padStart(2,'0')).join('')
-  if(hash!==sha)throw Error('Unexpected GLB checksum')
+  const buffer=await inflate(gzip,baseHash??hash)
   const model=await new GLTFLoader().parseAsync(buffer,'')
   const info=model.parser.json.extras
+  if(manifest&&(info.sourceHash!==hash||!info.pigment))throw Error('Unexpected streamed scene')
   const paint=info.pigment?await model.parser.getDependency('texture',info.pigment.texture):null
   if(paint){
-    if(info.id!=='A01'||paint.image.width!==2048||paint.image.height!==2048||paint.flipY)
+    if(info.id!=='A01'||paint.image.width!==(manifest?1024:2048)||paint.image.height!==paint.image.width||paint.flipY)
       throw Error('Invalid pigment data')
     paint.colorSpace=T.NoColorSpace
+    if(manifest)paint.pages=pagePool()
     paint.generateMipmaps=false
     paint.needsUpdate=true
   }
@@ -124,9 +124,9 @@ async function load(){
     textured(o.material,kind,info,paint)
     meshes.push(o)
   })
-  if((!water&&(!info.id||info.water))||submitted!==info.triangles)throw Error('Geometry did not round trip')
+  if((!water&&(!info.id||info.water))||submitted!==(info.baseTriangles??info.triangles))throw Error('Geometry did not round trip')
   const drawables=[]
-  const grouped=new URLSearchParams(location.search).get('batches')!=='large'
+  const grouped=!manifest&&new URLSearchParams(location.search).get('batches')!=='large'
   for(const obj of meshes){
     if(grouped)spatialBatches(obj,drawables)
     else drawables.push(obj)
@@ -140,8 +140,11 @@ async function load(){
   const waterGeometry=water?.geometry.rotateX(Math.PI/2)
   const normals=water?.material.normalMap
   if(normals)normals.wrapT=normals.wrapS=T.RepeatWrapping
-  globalThis.riverStudy={hash,paintSize:paint?.image.width,info:{...info,views:info.views.filter(view=>views.includes(view.n))},
-    waterGeometry,normals,motion:navigation(meshes,info.id?{floor:info.water?info.water.level??0:-Infinity,limit:390,radius:info.near*2}:undefined),grouped,drawables:drawables.length}
+  const limits=info.id?{floor:info.water?info.water.level??0:-Infinity,limit:390,radius:info.near*2}:undefined
+  const motion=navigation(meshes,limits)
+  const stream=manifest?streamScene(manifest,meshes,paint.pages,motion,limits):null
+  globalThis.riverStudy={hash,baseHash,stream,paintSize:paint?.image.width,info:{...info,views:info.views.filter(view=>views.includes(view.n))},
+    waterGeometry,normals,motion,grouped,drawables:drawables.length}
   notice.textContent='Đang chuẩn bị bóng và phản chiếu…'
   if(info.id)await import('../vale/orbit.js')
   else await import('../realism/world.js')

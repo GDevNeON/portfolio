@@ -12,7 +12,8 @@ const sha=data=>createHash('sha256').update(data).digest('hex')
 const records=[]
 const json=async file=>JSON.parse(await readFile(file,'utf8'))
 await mkdir(out,{recursive:true})
-for(const folder of process.argv.slice(3)){
+const stream=process.argv[3]==='--stream'
+for(const folder of process.argv.slice(stream?4:3)){
   const data=await json(path.join(folder,'geometry.json'))
   const proof=await json(path.join(folder,'reopen.json'))
   const sweep=await json(path.join(folder,'sweep.json'))
@@ -40,12 +41,17 @@ for(const folder of process.argv.slice(3)){
   assert.equal(aspect,width/height)
   const glb=await readFile(path.join(folder,id+'.glb'))
   assert.equal(sha(glb),hash)
-  const gzip=gzipSync(glb,{level:2}).toString('base64')
   await mkdir(dst,{recursive:true})
   for(const file of [id+'.glb',id+'.blend',id+'.png','geometry.json','reopen.json','sweep.json','Detail.png']){
     await copyFile(path.join(folder,file),path.join(dst,file))
   }
-  await writeFile(path.join(dst,'data.js'),'globalThis.riverPackage='+JSON.stringify({hash,gzip,views:[0]})+';\n')
+  if(stream&&id==='A01'){
+    const {districtPackage}=await import('./districts.mjs')
+    await districtPackage(glb,folder,dst)
+  }else{
+    const gzip=gzipSync(glb,{level:2}).toString('base64')
+    await writeFile(path.join(dst,'data.js'),'globalThis.riverPackage='+JSON.stringify({hash,gzip,views:[0]})+';\n')
+  }
   records.push({id,title,source:source.filename,width,height,hash,triangles,png:sha(png),detail:sha(detail),packed:proof.packed})
   console.log(id,triangles,hash)
 }

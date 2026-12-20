@@ -5,12 +5,13 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js'
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
+import {FXAAPass} from 'three/addons/postprocessing/FXAAPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {scene} from '../realism/site.js'
 import {areaFalloff} from './surfaces.js'
 import {cloudGrid,cloudTrace,CloudPass} from './cumulus.js'
 
-const {info,motion,waterGeometry,normals}=globalThis.riverStudy
+const {info,motion,waterGeometry,normals,stream}=globalThis.riverStudy
 const {near,far,aspect,fov,id}=info
 const $=s=>document.querySelector(s)
 if(id!==$('#scene').value)throw Error('Unexpected scene')
@@ -35,6 +36,31 @@ const valley=id==='A01'&&!!info.sail
 const lobes=valley||id==='A04'?objects.filter(([,mat])=>mat.name==='Cloud').map(([o])=>o):[]
 const grid=lobes.length?cloudGrid(lobes,sun,valley?2.24:.52):null
 const vapor=grid?new CloudPass(grid,camera,info):null
+if(vapor&&stream){
+  // Fine erosion is evaluated along the volume ray in world coordinates.
+  // The reflected sky retains the coarse density field.
+  const n=48,noise=new Uint8Array(n*n*n)
+  let seed=731
+  for(let i=0;i<noise.length;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0
+    noise[i]=seed>>>24
+  }
+  const field=new T.Data3DTexture(noise,n,n,n)
+  field.format=T.RedFormat
+  field.wrapS=field.wrapT=field.wrapR=T.RepeatWrapping
+  field.minFilter=field.magFilter=T.LinearFilter
+  field.needsUpdate=true
+  vapor.material.uniforms.turbulence={value:field}
+  vapor.material.fragmentShader='uniform highp sampler3D turbulence;\n'+vapor.material.fragmentShader
+    .replace('if(gas.x<.001)continue;',`if(gas.x<.001)continue;
+      vec3 q=pos*vec3(.0053,.0077,.0053);
+      float erosion=textureLod(turbulence,q,0.).r*.71+textureLod(turbulence,q.zyx*2.57,0.).r*.29;
+      float edge=gas.x+.96*erosion-.58;
+      gas.x*=smoothstep(.02,.5,edge);
+      gas.y=clamp(gas.y+1.05*(erosion-.51),0.,1.);`)
+    .replace('vec3(1.12,.89,1.63)+gas.y*vec3(8.3,5.8,6.1)',
+      'vec3(.77,.38,1.06)+gas.y*vec3(7.9,4.34,5.03)')
+}
 for(const o of lobes)o.visible=false
 const key=new T.DirectionalLight(0xffe8d0,info.energy??7.15)
 key.castShadow=true
@@ -123,6 +149,8 @@ const sky=new T.Mesh(new T.SphereGeometry(1,48,28),new T.ShaderMaterial({
         amplitude*=.51;
       }
       sky=mix(sky,vapour,smoothstep(.49,.84,cloud)*clouds)*lightPower;
+      ${stream?`float streak=valueNoise(dir*vec3(23.,260.,15.));
+      sky*=vec3(1.,.88,1.05)*(.94+.13*streak);`:''}
       sky=mix(sky,mistColor,distant);
       ${grid?`
         if(drawMirrorCloud&&cameraPosition.y<${(info.water.level??0).toFixed(3)}){
@@ -157,6 +185,7 @@ target.depthTexture=new T.DepthTexture(16,16,T.UnsignedIntType)
 const composer=new EffectComposer(renderer,target)
 const ao=new GTAOPass(scene,camera,16,16)
 ao.updateGtaoMaterial({radius:near*6,thickness:near*4.2,distanceExponent:1.6,scale:1.21,samples:16})
+if(stream)ao.updateGtaoMaterial({radius:.64,thickness:.44,scale:.78,samples:12})
 const drawAO=ao.render.bind(ao)
 ao.render=(renderer,write,read,...rest)=>{
   if(ao.depthTexture!==read.depthTexture)ao.setGBuffer(read.depthTexture,null)
@@ -184,6 +213,9 @@ if(valley){
     gl_FragColor.rgb=clamp(grade+fill*vec3(.009,.032,.047),.036,1.);`)
 }
 composer.addPass(output)
+// Filter high-contrast rigging and thin leaf edges in display space.
+// MSAA alone does not smooth the shading within each triangle.
+if(stream)composer.addPass(new FXAAPass())
 let pending=false,resetting=false
 function schedule(){
   if(pending)return
@@ -195,6 +227,21 @@ function schedule(){
     canvas.dataset.ready=id
   })
 }
+let shadowTimer
+function redrawChunk(geometryChanged){
+  if(geometryChanged){
+    clearTimeout(shadowTimer)
+    shadowTimer=setTimeout(()=>{
+      key.shadow.needsUpdate=true
+      schedule()
+    },110)
+  }
+  schedule()
+}
+function refresh(reset=false){
+  stream?.update(camera,controls.getDistance(),redrawChunk,reset)
+  schedule()
+}
 function reset(){
   resetting=true
   camera.position.fromArray(info.views[0].eye)
@@ -202,11 +249,12 @@ function reset(){
   controls.update()
   motion.reset(camera.position)
   resetting=false
-  schedule()
+  refresh(true)
 }
 controls.addEventListener('change',()=>{
-  if(!resetting)motion.move(camera,controls.target)
-  schedule()
+  if(resetting)return
+  motion.move(camera,controls.target)
+  refresh()
 })
 $('#reset').onclick=reset
 $('#clay').onclick=()=>{
@@ -231,20 +279,21 @@ $('#clay').onclick=()=>{
 }
 function fit(){
   const w=Math.min(frame.clientWidth,frame.clientHeight*aspect)
-  const scale=Math.min(devicePixelRatio,Math.sqrt(3600000*aspect)/w,4096/w,4096*aspect/w)
+  const scale=Math.min(Math.max(devicePixelRatio,1),Math.sqrt(3600000*aspect)/w,4096/w,4096*aspect/w)
   const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(w*scale/aspect))
   canvas.style.width=w+'px'
   canvas.style.height=w/aspect+'px'
   if(canvas.width===width&&canvas.height===height)return
   renderer.setSize(width,height,false)
   composer.setSize(width,height)
+  if(stream)ao.setSize(Math.max(1,Math.round(.8*width)),Math.max(1,Math.round(.8*height)))
   glow.setSize(Math.max(32,width>>1),Math.max(32,height>>1))
   schedule()
 }
 globalThis.riverStudy.camera=camera
 globalThis.riverStudy.lighting={finish:info.finish,exposure:renderer.toneMappingExposure,
   sunlight:key.intensity,bloom:glow.strength,lamps:info.lights?.length??0,
-  paintSize:globalThis.riverStudy.paintSize,
+  paintSize:globalThis.riverStudy.paintSize,nearPages:stream?.stats.layers,
   halo:info.halo?.length,cloudGrid:grid?.stats,bayLights:bounceLights.length||undefined}
 new ResizeObserver(fit).observe(frame)
 fit()

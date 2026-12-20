@@ -165,8 +165,8 @@ export function terraces(){
     const s=r(1.41,3.19)
     stoneAt(tone('#776276',r(.71,1.19)),[x,y*.38-1.21,z],[s,y*.58,s*.93],[.16,a,.22],6,j%7)
   }
-  cumulus(34,7.84,9,3.32,'#fff6ed')
-  cumulus(32.74,8.54,13.1,3.26,'#fff1ee')
+  cumulus(34,7.62,9,2.84,'#fff6ed')
+  cumulus(32.74,8.24,13.1,2.79,'#fff1ee')
   cumulus(-110,17,-37,3.75,'#fbf6ff')
   cumulus(-123,20,-55,4.3,'#fbf6ff')
   for(let k=0;k<54;k++){
@@ -181,13 +181,13 @@ export function terraces(){
   }
   // The spray drifts up the ravine in narrow streaks.
   for(let i=0;i<35;i++){
-    const f=i/34,y=8.5+3.67*f+.96*cos(i*4.59)
+    const f=i/34,y=7.62+3.84*f+1.44*cos(i*4.59)
     billow([27.62+8.12*f,y,15.22+2.32*sin(i*2.4)],
-      [1.85+.61*sin(i),.91+.47*cos(i*3.2),1.33],i,'#ffe3de',2)
+      [1.39+.68*sin(i),.68+.43*cos(i*3.2),1.33],i,'#ffe3de',2)
   }
   // Small edge lobes on the two backlit crowns.
   for(let j=0;j<150;j++){
-    const east=j%2,a=j*2.399,d=15+8*sin(.42*j),h=1.48+1.15*cos(j*1.54)
+    const east=j%2,a=j*2.399,d=15+8*sin(.42*j),h=2.74+1.42*cos(j*1.54)
     const x=(east?57:-193)+d*cos(a)*1.92,y=(east?63:68)+d*sin(a)
     billow([x,y,-289-44*east+4*sin(j*2.67)],[h*1.38,h,h*.97],j,'#ffe6ed',2)
   }

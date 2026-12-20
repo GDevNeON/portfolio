@@ -64,15 +64,15 @@ function hamlet(){
     bush(j%3?'#9da51e':'#db9017',[x-1.41,y+.28,z+.41],1.26,j,false,.38)
   }
   // The beacon is supported all the way to the river bed.
-  ledge(39.4,-20,8.7,1.43,1.12,0)
+  ledge(37.1,-20,8.47,1.67,1.32,0,'#ac893a')
   for(let i=0;i<9;i++){
     const a=i*2.4,h=4.37+2.3*cos(a)
-    ledge(39.4+1.41*cos(a),-20+1.13*sin(a),h,1.16,.98,i,'#a18e55')
+    ledge(37.1+1.41*cos(a),-20+1.13*sin(a),h,1.16,.98,i,'#a18e55')
   }
-  column('Limestone','#ffedcf',[39.4,10.01,-20],.32,3.23,.65,8)
-  column('Azure','#4470db',[39.4,11.65,-20],.52,.19,1,8)
-  column('Glow','#e0eaff',[39.4,12.02,-20],.27,.72,1,8)
-  column('Azure','#363ab5',[39.4,12.8,-20],.48,.88,.04,8)
+  column('Limestone','#ffedcf',[37.1,10.01,-20],.32,3.23,.65,8)
+  column('Azure','#4470db',[37.1,11.65,-20],.52,.19,1,8)
+  column('Glow','#e0eaff',[37.1,12.02,-20],.27,.72,1,8)
+  column('Azure','#363ab5',[37.1,12.8,-20],.48,.88,.04,8)
 }
 function cliffGardens(){
   for(const [x,z,s] of [[18,-19,1.32],[26,-63,1.67],[23,-9,2.2],[5,-8,.93],[-28,-12,1.36]]){
@@ -150,7 +150,7 @@ export function shelves(){
     if((i+1)%4===0)stoneAt('#827744',[x,h+.12,z],[1.37,.31,.91],[.02,i,.04],3,i%4)
   }
   // Spring water accumulates between limestone rims before crossing the lip.
-  for(const [x,z,y,w,d] of [[-21,-28,9.74,7,5.24],[-22,-108,11.27,12,7.2],[-20,-16.3,4.72,5.8,6.94],[39,-14,8.9,3.46,5.4],[37.7,-6,7.48,3.9,4.6],[36.2,1,6.11,4.46,4.18]]){
+  for(const [x,z,y,w,d] of [[-21,-28,9.74,7,5.24],[-23,-108,6.5,12,7.2],[40.57,-14,7.21,2.84,5.4],[39,-6,5.76,3.26,4.6],[37.31,1,4.32,3.86,4.18]]){
     const surface=shape('pool',()=>loft(8,46,(t,a,pole,i)=>{
       const h=[-.4,-.36,-.19,-.065,-.012,0,0,0,0][i]
       const s=[0,.75,.95,1,1,.91,.71,.44,0][i]*(1+.051*sin(5*a)+.036*sin(7*a))
@@ -165,14 +165,14 @@ export function shelves(){
       })
       wire('Foam','#fff0d9',lip,.079,5,true)
     }
-    cast(surface,x>0?'Azure':'Glacier',z===-16.3?'#358b9b':x>0?'#1d839d':'#194b69',[x,y,z],[w,depth,d])
+    cast(surface,x>0?'Azure':'Glacier',x>0?'#096485':'#194b69',[x,y,z],[w,depth,d])
     for(let j=0;j<28;j++){
       const a=tau*j/28
-      if((sin(a)>.64&&z< -10)||(z===-16.3&&(sin(a)<-.51||sin(a)>.06)))continue
+      if((sin(a)>.64&&z< -10))continue
       const u=cos(a)*w,v=sin(a)*d
       ledge(x+u,z+v,y-.21+.28*sin(j*5),w*.137,d*.136,j,'#ac987c')
     }
-    for(let j=0;j<(z===-16.3?2:7);j++){
+    for(let j=0;j<7;j++){
       const path=[]
       for(let i=0;i<=14;i++){
         const a=i*.051+1.88*j,k=.41+.08*j+.019*sin(7*a)
@@ -181,10 +181,31 @@ export function shelves(){
       wire('Foam','#b6f7ff',path,.034,4)
     }
   }
+  // A single scour basin receives both streams. Streaks of foam follow the
+  // impact rings downstream rather than drawing a second vertical waterfall.
+  const apron=shape('plunge',()=>loft(10,58,(t,a,pole,i)=>{
+    const s=[0,.88,.99,1,.99,.86,.68,.55,.32,.17,0][i]*(1+.04*sin(5*a)+.057*cos(7*a))
+    const foam=fb(9*s*cos(a),15*s*sin(a))
+    return [s*cos(a),[0,.21,.79,.999,1,1,1,1,1,1,1][i]+.009*foam,s*sin(a),
+      tone(i<3?'#183955':i<6?'#2697cb':'#43e6eb',.67+.66*foam)]
+  }))
+  cast(apron,'Glacier','#19627b',[-18.9,-.31,-10.28],[11.2,3.49,13.92])
+  for(let j=0;j<22;j++){
+    const pts=[]
+    for(let k=0;k<=8;k++){
+      const a=.67*j+.14*k,r=1.5+.19*j+.12*sin(5*a)
+      pts.push([-19+3.81*cos(a)*r*.35,3.22+.022*sin(2*a),-17.81+sin(a)*r+.19*j])
+    }
+    wire('Foam',j%3?'#b9ebef':'#f6fbff',pts,.008+.006*(j%4),4)
+  }
+  for(let i=0;i<12;i++){
+    const a=.14+i*.103
+    ledge(-18.9+11.17*cos(a),-10.28+13.49*sin(a),3.42+.64*cos(i*3.7),1.54,1.04,i,'#8c8183')
+  }
   // Outflow crosses the downstream lip in a pair of narrow tongues.
   for(let j=0;j<14;j++){
-    const x=38.8-.33*j
-    ledge(x,-14+1.15*sin(j*4),5.22+1.65*cos(j*5),1.31,1.47,j)
+    const x=42.3-.29*j
+    ledge(x,-14+1.15*sin(j*4),4.09+1.17*cos(j*5),1.31,1.47,j)
   }
   for(let i=0;i<17;i++){
     const x=-19+.19*i
@@ -194,7 +215,7 @@ export function shelves(){
   // and low scrub interrupting the rock face.
   for(let j=0;j<38;j++){
     const a=j*2.399,x=-26+13.4*cos(a),z=-104.2+6.1*sin(a)
-    const h=11.18+1.47*fb(x*.67,z*.21)
+    const h=6.79+1.13*fb(x*.67,z*.21)
     if(sin(a)>.1&&(Math.abs(x+18)<2.4||Math.abs(x+29)<2.8))continue
     ledge(x,z,h,2.32,2.07,j,j%3?'#887178':'#c5ac49')
     bush(j%3?'#778326':'#803967',[x,h+1.58,z],2.59+.81*cos(j*4),j,false,.38)
@@ -208,16 +229,16 @@ export function shelves(){
   for(let j=0;j<21;j++){
     const x=-42+j*1.66,z=-98.7+2.49*cos(1.5*j)
     if(Math.abs(x+18)<3.27||Math.abs(x+29)<3.12)continue
-    const h=4.18+2.41*cos(j*.8)
+    const h=2.82+1.52*cos(j*.8)
     ledge(x,z,h,2.51,2.16,j,'#94858a')
     ledge(x-.78,z+1.62,h*.58,1.65,2.01,j+3,'#817382')
     if(j%3)bush(j%4?'#808224':'#964348',[x,h+.25,z],1.41,j,false,.38)
   }
   // Coarse gravel and broken grass clumps at the downstream waterline.
   for(let j=0;j<29;j++){
-    const a=tau*j/29,x=-20+5.76*cos(a),z=-16.3+6.84*sin(a)
+    const a=tau*j/29,x=-19+9.24*cos(a),z=-16.3+7.84*sin(a)
     if(Math.abs(sin(a))>.73)continue
-    const h=4.75+.67*sin(4.18*j)
+    const h=3.42+.72*sin(4.18*j)
     ledge(x,z,h,1.46,1.12,j,'#958b85')
     if(j%4===0)bush('#91a617',[x,h+.14,z],.64,j,false,.38)
   }

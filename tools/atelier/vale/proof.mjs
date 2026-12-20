@@ -35,7 +35,7 @@ try{
         const q=camera.position.clone()
         const axis=q.clone().fromArray(target).sub(q).normalize()
         const canvas=document.querySelector('canvas'),rect=canvas.getBoundingClientRect()
-        return {id:canvas.dataset.ready,hash,drawables,lighting,triangles:info.triangles,aspect:camera.aspect,
+        return {id:canvas.dataset.ready,hash,drawables,lighting,baseHash:globalThis.riverStudy.baseHash,baseTriangles:info.baseTriangles,triangles:info.triangles,aspect:camera.aspect,
           links:[file("detail"),file("cycles")],frame:[rect.width,rect.height],cameras:info.views.length,
           eyeDelta:q.distanceTo(q.clone().fromArray(eye)),axisDelta:camera.getWorldDirection(q).distanceTo(axis),
           fovDelta:Math.abs(camera.fov-info.fov),overflow:document.body.scrollWidth>innerWidth||document.body.scrollHeight>innerHeight,

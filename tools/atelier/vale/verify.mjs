@@ -37,8 +37,63 @@ for(const scene of index){
   assert.ok(packed.startsWith('globalThis.riverPackage='))
   const baked=JSON.parse(packed.slice(packed.indexOf('=')+1,packed.lastIndexOf(';')))
   assert.deepEqual(baked.views,[0])
-  const decoded=createHash('sha256').update(gunzipSync(Buffer.from(baked.gzip,'base64'))).digest('hex')
-  for(const signature of [browser.hash,blender.hash,data.hash,sweep.digest,audit.hash,baked.hash,decoded,
+  const boot=gunzipSync(Buffer.from(baked.gzip,'base64'))
+  const decoded=createHash('sha256').update(boot).digest('hex')
+  if(baked.manifest){
+    assert.equal(id,'A01')
+    const meta=JSON.parse(boot.toString('utf8',20,20+boot.readUInt32LE(12)))
+    assert.equal(decoded,baked.baseHash)
+    assert.equal(browser.baseHash,decoded)
+    assert.equal(browser.baseTriangles,meta.extras.baseTriangles)
+    assert.equal(meta.extras.sourceHash,hash)
+    const slots=new Map()
+    let total=0
+    for(const n of meta.nodes){
+      const prim=meta.meshes[n.mesh].primitives[0]
+      const count=meta.accessors[prim.indices??prim.attributes.POSITION].count
+      const a=n.extensions?.EXT_mesh_gpu_instancing?.attributes
+      const instances=a?meta.accessors[a.TRANSLATION].count:1
+      total+=count*instances/3
+      assert.ok(!slots.has(n.extras.slot))
+      slots.set(n.extras.slot,{count,instances})
+    }
+    assert.equal(total,browser.baseTriangles)
+    assert.ok(total<triangles*.72)
+    const pages=new Set()
+    for(const row of baked.manifest){
+      assert.match(row.id,/^(paint|mesh)-\d+$/)
+      const text=await readFile(local('chunks/'+row.id+'.js'),'utf8')
+      assert.equal(text.length,row.bytes)
+      const prefix='globalThis.valePage("'+row.id+'","'
+      assert.ok(text.startsWith(prefix)&&text.endsWith('");\n'))
+      const raw=gunzipSync(Buffer.from(text.slice(prefix.length,-4),'base64'))
+      assert.equal(createHash('sha256').update(raw).digest('hex'),row.hash)
+      if(!row.bounds){
+        assert.equal(raw.length,1280*952*4)
+        pages.add(row.page)
+        continue
+      }
+      let extra=0
+      const header=JSON.parse(raw.toString('utf8',4,4+raw.readUInt32LE(0)))
+      for(const part of header){
+        const [at,n,step]=part.index
+        const start=raw.byteOffset+((raw.readUInt32LE(0)+7)&~3)
+        const idx=step===2?new Uint16Array(raw.buffer,start+at,n):new Uint32Array(raw.buffer,start+at,n)
+        const vertices=part.attrs.POSITION[1]/3
+        assert.ok(idx.every(i=>i<vertices))
+        for(const key of part.slots){
+          const slot=slots.get(key)
+          extra+=(n-slot.count)*slot.instances/3
+          slots.delete(key)
+        }
+      }
+      assert.equal(extra,row.extra)
+      total+=extra
+    }
+    assert.equal(total,triangles)
+    assert.deepEqual([...pages].sort((a,b)=>a-b),Array.from({length:12},(_,i)=>i))
+  }else assert.equal(decoded,hash)
+  for(const signature of [browser.hash,blender.hash,data.hash,sweep.digest,audit.hash,baked.hash,
     await sha(local(id+'.glb'))])assert.equal(signature,hash,id)
   assert.equal(await sha(local(id+'.png')),scene.png)
   assert.equal(await sha(local('Detail.png')),scene.detail)
@@ -67,7 +122,8 @@ for(const scene of index){
     }
     if(data.pigment){
       assert.equal(id,'A01')
-      assert.equal(b.paintSize,2048)
+      assert.equal(b.paintSize,baked.manifest?1024:2048)
+      if(baked.manifest)assert.equal(b.nearPages,3)
       assert.ok(blender.pigment.vertices>0)
       assert.deepEqual(blender.pigment.covered,data.pigment.hits)
       assert.equal(blender.pigment.controlGeometry,data.pigment.controlGeometry)

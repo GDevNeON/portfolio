@@ -25,7 +25,43 @@ node "$code/vale/proof.mjs" studio-work/review studio-work/browser
 
 Tham số cuối của cycles.py luôn là 0 cho A01–A09. Chỉ có camera gốc. build.mjs nhận thêm các thư mục đã kiểm tra để đóng gói nhiều cảnh cùng lúc. Thứ tự chọn theo mã. Các PNG nằm cùng thư mục với tệp Blender của từng cảnh. Trước khi đóng gói, chạy compare.ps1 với các ảnh PNG đặt chung một thư mục. Chép bảng so 2× vào từng thư mục nguồn dưới tên Detail.png.
 
-## Bản duyệt riêng A01
+## A01 v45 · Tải vùng nhìn thấy
+
+Mở `Worlds-3D/A01-Horizon-Review/index.html`. Trang này chạy độc lập trên máy, hỗ trợ cả file và HTTP. Ảnh đối chiếu ở `Worlds-3D/A01-Horizon/index.html`. GLB và Blender giữ lưới gốc LOD0 để kiểm. Gói web lấy cảnh nền từ data.js, tải từng tệp trong chunks theo camera. Trình đọc GLB bên ngoài chỉ có vật liệu cơ sở. Các cảnh khác giữ quy trình trước.
+
+Tạo một bản đối chứng và một bản phủ vân. Dùng bước kiểm Blender, sweep và tạo Detail.png ở trên cho bản phủ vân trước khi chạy build. Thư mục cha của portfolio chứa cả portfolio-planning và studio-work.
+
+~~~powershell
+$code = 'portfolio/tools/atelier'
+$base = 'studio-work/control/A01'
+$paint = 'studio-work/paint/A01'
+$out = 'studio-work/horizon'
+$grid = 'portfolio-planning/phases/01-h-thi-t-k-i-n-nh-v-n-n-ch-y-3d/evidence/a01-grid'
+node "$code/river/pack.mjs" $base A01
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$code/river/cycles.py" -- $base 1920 18 0
+node "$code/river/pack.mjs" $paint A01 --pigment "$base/A01.png" $grid 1.35
+node "$code/vale/pages.mjs" $paint $base $grid
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$code/river/cycles.py" -- $paint 1920 18 0
+& $blender -b --factory-startup --disable-autoexec "$paint/A01.blend" --python-exit-code 1 -P "$code/river/check.py"
+node "$code/river/sweep.mjs" $paint A01
+node "$code/vale/causeway.mjs" "$paint/A01.glb" studio-work/paint/stairs.json
+Copy-Item "$paint/A01.png" studio-work/paint/A01.png
+& "./$code/compare.ps1" -Folder studio-work/paint -Scenes 1
+Copy-Item studio-work/paint/detail/A01.png "$paint/Detail.png"
+node "$code/vale/build.mjs" $out --stream $paint
+node "$code/vale/audit.mjs" $out "$out/audit.json"
+node "$code/vale/proof.mjs" $out "$out/browser" A01
+node "$code/vale/verify.mjs" $out "$out/browser" "$out/verified.json" --A01-only
+node "$code/vale/stream-test.mjs" $out "$out/test"
+node "$code/vale/stream-recovery.mjs" $out "$out/test/recovery.json"
+~~~
+
+- `districts.mjs` giữ biên địa hình bằng LockBorder. LOD1 dùng lại các đỉnh gốc với pháp tuyến, màu và UV. Khóa chung một số lưới nhỏ ở độ chi tiết gốc. Dùng ô 32 m cho phần chính, ô lớn hơn cho nền xa và cụm lặp lại.
+- `stream.js` kiểm vùng nhìn và khoảng cách tới hộp bao. Ngưỡng tải 35 m, giữ tới 46 m. Khi lùi máy ra toàn cảnh, ngưỡng theo bán kính quỹ đạo là 140 m và 160 m. Giới hạn 6 vùng, 1,1 triệu tam giác bổ sung và 2 tệp tải đồng thời. Bỏ kết quả cũ khi máy chuyển hướng. Khôi phục lưới nền trước khi giải phóng lưới nét cao. Mô hình va chạm nền luôn hoạt động, bổ sung lưới gần khi tải xong.
+- `pages.mjs` chiếu lại 12 ảnh đã lưu lên lưới ở 7680 × 1904. WebGL giữ màu nền trong 1024², thêm tối đa 3 lớp 1280 × 952. Mỗi mẫu phải qua kiểm tra độ sâu trước khi nội suy. Vùng nét cao dùng các điểm kiểm tra trong không gian 3D để chọn theo hướng nhìn và độ phóng đại. Chuyển sang vùng nét cao khi độ sâu hiện tại dưới 74% độ sâu gốc, giữ tới 87%. Lớp không dùng được xóa để tái sử dụng bộ nhớ.
+- `stream-test.mjs` kiểm ảnh zoom, giới hạn tải, chuyển máy nhanh, hoàn trả lưới nền. `stream-recovery.mjs` mô phỏng HTTP bằng tệp trên máy, cố tình làm thiếu một vùng và sai dữ liệu vùng khác để kiểm tra dự phòng. Kiểm toàn bộ tệp bằng `verify.mjs` ở bước đóng gói.
+
+## Bản duyệt riêng A01 trước khi chia vùng
 
 Mở `Worlds-3D/A01-Review/index.html` từ thư mục cha. Chọn **Khối** để kiểm hình, kéo để xoay, lăn chuột để tiến hoặc lùi. Chọn **Góc gốc** để đặt lại camera. Ảnh so 2× dùng cùng vùng cắt. Ảnh gốc bên trái, Cycles bên phải.
 
@@ -38,7 +74,7 @@ node "$code/vale/verify.mjs" studio-work/review studio-work/browser studio-work/
 ```
 
 - `windsong.js` dựng tàu, cột buồm, dây, thêu và cờ. `basin.js` đặt địa hình, bờ và lối đi. `citadel.js` đặt sân, vòm, tháp, tầng đá và mây. `A01.js` bố trí toàn cảnh và đèn. `lighting.mjs` đặt phơi sáng, hệ số ánh sáng, sương và bloom.
-- Cycles dùng AgX Medium High Contrast, Fog Glow, màu và sương theo độ sâu, tối đa hai lần tán xạ trong mây. Hai bộ dựng xấp xỉ quầng tán xạ quanh 9 đèn bằng phân bố Gaussian, giới hạn theo độ sâu tia nhìn. Đổi vị trí đèn trong mã rồi dựng lại để tâm quầng di chuyển theo. WebGL lấy mẫu trường mật độ 3D đến bề mặt gần nhất, kể cả khi phản chiếu từ nước. GLB chứa hình học và thông số. Xem ánh sáng và hậu kỳ trong trình xem đi kèm hoặc render tệp Blender bằng F12.
+- Cycles dùng AgX Medium High Contrast, Fog Glow, màu và sương theo độ sâu, tối đa hai lần tán xạ trong mây. Hai bộ dựng xấp xỉ quầng tán xạ quanh các đèn đã chọn bằng phân bố Gaussian, giới hạn theo độ sâu tia nhìn. Đổi vị trí đèn trong mã rồi dựng lại để tâm quầng di chuyển theo. WebGL lấy mẫu trường mật độ 3D đến bề mặt gần nhất, kể cả khi phản chiếu từ nước. GLB chứa hình học và thông số. Xem ánh sáng và hậu kỳ trong trình xem đi kèm hoặc render tệp Blender bằng F12.
 - Cảnh tĩnh. Hình dạng vải và lá thể hiện một thời điểm có gió. Quỹ đạo nước dùng gia tốc 9,81 m/s² và tiết diện thu hẹp theo tốc độ. Chuyển động camera được kiểm bằng 13 đường thử gồm ba hướng tới cột buồm, sân và trụ cầu. Các đường thử chỉ xác nhận khoảng hở dọc quãng đã đi.
 - Kết quả `--A01-only` chỉ có hiệu lực cho gói một cảnh. Bỏ cờ này để kiểm đủ chín cảnh.
 

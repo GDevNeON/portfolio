@@ -92,6 +92,7 @@ export function navigation(meshes,{floor=0,limit=95,radius:minimum=.42}={}){
       const half=camera.near*Math.tan(camera.fov*Math.PI/360)
       const r=Math.max(minimum,Math.hypot(half,half*camera.aspect,camera.near)+.025)
       const next=constrain(previous,camera.position,r)
+      if(this.extra)for(const district of this.extra())next.copy(district.constrain(previous,next,r))
       delta.subVectors(next,camera.position)
       if(delta.lengthSq()>1e-12){
         // Shift the orbit centre by the rejected translation. Never rotate the

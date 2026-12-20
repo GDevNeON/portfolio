@@ -84,6 +84,50 @@ const brushGLSL=`
     return mix(vec3(1.),exp2((pigment.rgb-128.)/42.),strength);
   }
 `
+// Filter individual colour corrections *after* testing each sample's depth.
+// Filtering packed depth first would introduce false contours across leaves.
+const pageGLSL=`
+  uniform sampler2D paintMap;
+  uniform highp sampler2DArray nearMap;
+  uniform float layerId[12];
+  vec4 brushTap(ivec2 uv,int layer,float z){
+    vec4 s=layer<0?texelFetch(paintMap,uv,0):texelFetch(nearMap,ivec3(uv,layer),0);
+    vec4 raw=s*255.;
+    float w=step(.5,raw.a)*(1.-smoothstep(.55,1.74,abs(z-raw.a)));
+    return vec4((raw.rgb-128.)*w,w);
+  }
+  vec3 sampleBrush(vec2 coord,int layer,float z){
+    vec2 f=fract(coord-.5);
+    ivec2 a=ivec2(floor(coord-.5));
+    if(layer>=0)a=clamp(a,ivec2(0),ivec2(1278,950));
+    vec4 x=mix(brushTap(a,layer,z),brushTap(a+ivec2(1,0),layer,z),f.x);
+    vec4 y=mix(brushTap(a+ivec2(0,1),layer,z),brushTap(a+ivec2(1,1),layer,z),f.x);
+    vec4 filtered=mix(x,y,f.y);
+    // Feather a missing neighbour without turning alpha into a dark halo.
+    return filtered.rgb/max(.72,filtered.a);
+  }
+  vec3 pigmentAt(vec3 p){
+    const float slope=4.4/60.;
+    float c=inversesqrt(1.+slope*slope);
+    float y=p.y-31.,z=80.-p.z,d=(z-slope*y)*c;
+    vec2 xy=vec2(p.x,-(y+slope*z)*c)*945./max(.1,d)+vec2(960.,238.);
+    if(d<16.||any(lessThan(xy,vec2(0.)))||any(greaterThanEqual(xy,vec2(1920.,476.))))return vec3(1.);
+    vec2 uv=xy+vec2(32.,18.);
+    if(xy.x>=960.)uv+=vec2(-960.,512.);
+    float code=48.*log2(d)-191.;
+    vec3 ev=sampleBrush(uv,-1,code);
+    vec2 tile=xy/vec2(320.,238.);
+    int layer=int(layerId[int(tile.x)+6*int(tile.y)]);
+    if(layer>=0){
+      vec3 fine=sampleBrush(fract(tile)*vec2(1280.,952.),layer,code);
+      // Blend along the edge shared with an unloaded neighbour.
+      vec2 edge=min(fract(tile),1.-fract(tile))*vec2(320.,238.);
+      float fade=smoothstep(0.,5.,min(edge.x,edge.y));
+      ev=mix(ev,fine,fade);
+    }
+    return exp2(ev/42.);
+  }
+`
 export function surfaceFinish(mat,kind,info,paint){
   const painted=paint&&!['Cloud','River','Glow','Foam','Copper'].includes(kind)
   const {variation,specular}=mat.userData
@@ -101,7 +145,7 @@ export function surfaceFinish(mat,kind,info,paint){
   const relief=stone ? .39 : wood ? .34 : ice ? .065 : cloud ? .17 : foliage ? .09 : .16
   if(mat.normalMap)mat.normalScale.multiplyScalar(.57)
   if(glow)mat.emissive.setRGB(glow,glow,glow)
-  mat.customProgramCacheKey=()=>kind+(painted?'-painted':'-mineral')
+  mat.customProgramCacheKey=()=>kind+(painted?(paint.pages?'-paged':'-painted'):'-mineral')
   mat.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 worldPigment;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',`#include <begin_vertex>
@@ -112,7 +156,11 @@ export function surfaceFinish(mat,kind,info,paint){
         worldPigment=(modelMatrix*pointPigment).xyz;
       `)
     if(painted)shader.uniforms.paintMap={value:paint}
-    shader.fragmentShader=(painted?brushGLSL:'')+field+shader.fragmentShader.replace('#include <map_fragment>',`
+    if(painted&&paint.pages){
+      shader.uniforms.nearMap={value:paint.pages.texture}
+      shader.uniforms.layerId={value:paint.pages.indices}
+    }
+    shader.fragmentShader=(painted?(paint.pages?pageGLSL:brushGLSL):'')+field+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       ${painted?'diffuseColor.rgb*=pigmentAt(worldPigment);':''}
       vec3 pigmentP=worldPigment*${scale.toFixed(3)};
@@ -125,6 +173,12 @@ export function surfaceFinish(mat,kind,info,paint){
       float roughPattern=clamp(2.15*broad+1.13*grain+.48*fleck,-1.,1.);
       float wetBand=${wet?'1.-smoothstep(.16,1.25,worldPigment.y-('+level+')+.66*grain)':'0.'};
       float surfaceHeight=.68*broad+.47*grain+.27*fleck;
+      ${paint?.pages&&kind==='Cloth'?`
+        // Thread pairs are continuous in world units and fade below a pixel.
+        vec2 yarn=vec2(worldPigment.y+.046*worldPigment.z,worldPigment.x-.23*worldPigment.y)*345.;
+        vec2 thread=sin(yarn)*(1.-smoothstep(vec2(1.1),vec2(3.),fwidth(yarn)));
+        diffuseColor.rgb*=1.+.038*thread.x+.023*thread.y+.014*thread.x*thread.y;
+      `:''}
       ${stone?`
         float beds=sin(worldPigment.y*4.7+worldPigment.x*.6+worldPigment.z*.43+broad*3.7);
         float wall=1.-abs(inverseTransformDirection(normalize(vNormal),viewMatrix).y);
@@ -156,7 +210,7 @@ export function surfaceFinish(mat,kind,info,paint){
       float orient=dot(tangX,slopeX);
       vec2 rise=vec2(dFdx(surfaceHeight)*length(tangX),dFdy(surfaceHeight)*length(tangY));
       vec3 slope=sign(orient)*(slopeX*rise.x+slopeY*rise.y)/max(1.e-10,abs(orient));
-      normal=normalize(normal-clamp(slope,vec3(-.75),vec3(.75))*${relief.toFixed(4)});
+      normal=normalize(normal-clamp(slope,vec3(-.75),vec3(.75))*${(paint?.pages?relief*.64:relief).toFixed(4)});
     `).replace('#include <lights_physical_fragment>',`
       #include <lights_physical_fragment>
       material.specularColor*=${(2*specular).toFixed(4)};
