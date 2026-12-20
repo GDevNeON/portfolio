@@ -31,9 +31,9 @@ function cloth(at,c,decorated){
   if(!decorated)return
   for(const k of [-1,1]){
     const atSide=path=>path.map(([u,t])=>[.5+k*u,t])
-    line(atSide([[.43,.92],[.39,.74],[0,.42],[.34,.21],[0,.11],[.29,.244],[0,.39],[.44,.69]]),.024)
-    line(atSide([[0,.42],[.21,.53],[0,.62],[.13,.53],[0,.46]]),.022)
-    line(atSide([[.44,.064],[.27,.041],[0,.085]]),.018)
+    line(atSide([[.43,.92],[.39,.74],[0,.42],[.34,.21],[0,.11],[.29,.244],[0,.39],[.44,.69]]),.032)
+    line(atSide([[0,.42],[.21,.53],[0,.62],[.13,.53],[0,.46]]),.029)
+    line(atSide([[.44,.064],[.27,.041],[0,.085]]),.025)
   }
 }
 function pennant(origin,length,width,phase,drift,c){
@@ -42,7 +42,7 @@ function pennant(origin,length,width,phase,drift,c){
   const at=(u,t)=>{
     const a=phase+t*8.1
     const w=width*(u-.5)*(.34+.95*sin(t*PI))*(1-.96*t**8)
-    return [origin[0]+t*length,origin[1]+t*drift+.27*t*sin(a)+.14*t*sin(t*14+phase)+w*cos(a*.62),
+    return [origin[0]+t*length,origin[1]+t*drift+.36*t*sin(a)+.232*t*sin(t*14+phase)+w*cos(a*.62),
       origin[2]+.49*sin(t*8)*t+.36*t+w*sin(a*.62)]
   }
   panel(at,c,54,6)
@@ -77,19 +77,19 @@ function mast(p,heel,scale,second){
   for(const [a,b] of [[[-2.48,.53,.16],[0,0,0]],[[0,0,0],[-.13,1.99,.07]],[[0,0,0],[1.1,-4.7,.15]]])
     spar(a,b,.017,1,'Copper',gilt)
   const sail=(u,t,dz=0)=>{
-    const w=second?.39+1.31*t+1.24*sin(t*PI):1.29+2.56*t+.34*sin(t*PI)
+    const w=second?.32+1.05*t+1.63*sin(t*PI):1.29+2.56*t+.34*sin(t*PI)
     const belly=sin(PI*u)*sin(PI*t)
-    return point(-.03+t*heel[0]+(u-(second?.23:.33))*w+.28*belly,-.08+t*heel[1]+u*1.89*t-.37*u-.45*sin(PI*u),
+    return point(-.03+t*heel[0]+(u-(second?.17:.33))*w+.28*belly,-.08+t*heel[1]+u*(second?3.37:1.89)*t-.37*u-.45*sin(PI*u),
       heel[2]*t+.25+.53*belly-.39*u+.027*sin(36*u+3*t)*sin(t*PI)+dz)
   }
-  cloth(sail,second?'#d3852e':'#94602c',true)
+  cloth(sail,second?'#ffbd36':'#94602c',true)
   // Stepped mast and shrouds connect to the frames under the deck.
   const frame=second?[-18.3,17.65,49.1]:[-18.64,17.6,49.4]
   rod('Timber',oak,frame,point(...heel),.24)
   for(const k of [-1,1])rod('Timber',rope,[frame[0]+2*k,17.6,49.6],point(0,0,0),.022)
   if(second)return
-  for(let i=0;i<5;i++)pennant(point(.1,-.08,.16),[5.94,5.1,8.43,5.65,5.93][i],[.092,.142,.29,.21,.13][i],
-    i*2.7,[.66,-.29,-2.03,-1.55,-1.19][i],i===0?'#f79122':'#ff6e20')
+  for(let i=0;i<5;i++)pennant(point(.1,-.08,.16),[6.2,5.1,8.43,5.65,5.93][i],[.105,.158,.34,.26,.16][i],
+    i*2.7,[.8,-.04,-1.92,-1.36,-.89][i],i===0?'#f79122':'#ff6e20')
   const boom=point(.99,-4.62,.42)
   // Braced saddle, collars and metal pin heads on the lower yard.
   for(const z of [.19,.54]){
@@ -106,8 +106,8 @@ function mast(p,heel,scale,second){
     rod('Timber',oak,boom,point(...q),.093,.18)
   for(const q of [[-3.68,-4.11,.03],[-5.73,-6.13,.01],[-1.46,-7.21,.81],[6.17,-5.32,-.35]])
     rod('Copper',gilt,point(...q),point(1.04,-4.27,.15),.012)
-  for(const q of [[-.32,-14.5,1.1],[2.24,-14,-1.2],[5.84,-10.93,-.47]])
-    rod('Timber',rope,boom,point(...q),.022)
+  for(const cleat of [[-23.42,17.68,50.22],[-19.44,17.69,50.48],[-15.7,22,52]])
+    rod('Timber',rope,boom,cleat,.022)
   for(let j=0;j<3;j++)spar([.71+j*.18,-4.72,.22],[.81+j*.18,-4.19,.16],.041,.93,'Copper',gilt)
   // The leeward corner bellies out below the lower yard.
   cloth((u,t,dz=0)=>{
@@ -120,7 +120,7 @@ function mast(p,heel,scale,second){
     return point(1.45+1.26*t+u*(1.49+.99*t+1.45*sin(PI*t))+.63*bow,
       -4.72-t*8.1-u*(.21+.34*t)-1.36*u*sin(t*PI)-.36*sin(u*PI),
       1.02+.55*bow+.54*t-u*.46+dz+.016*sin(26*u+t)*sin(t*PI))
-  },'#d9943c',true)
+  },'#cf8b2d',true)
 }
 function vessel(){
   const p=[-21.68,32.62,54]
@@ -141,10 +141,19 @@ function vessel(){
   const prow=[[-18,20,51],[-15.7,22,52],[-15.36,24.7,54],[-15.04,26.8,55.7],[-14.28,28.9,55.7]]
   for(let i=1;i<prow.length;i++)rod('Azure',indigo,prow[i-1],prow[i],.7/i,.42,12)
   rod('Timber',oak,[-18,20,51],[-19.3,18,49],.44)
-  for(let j=0;j<5;j++)wire('Azure','#b1c6ed',prow.map(([x,y,z],i)=>[x+.11*cos(i*4+j),y+.075*j,z+.13*sin(j+i)]),.031)
+  for(let k=0;k<4;k++){
+    const edge=[]
+    for(let i=0;i<4;i++)for(let j=0;j<8;j++){
+      const t=j/8,a=k*PI*.5+(i+t)*3.44,w=.61/(1+i+t)
+      const [x,y,z]=prow[i].map((q,n)=>q+(prow[i+1][n]-q)*t)
+      edge.push([x+w*cos(a),y,z+w*sin(a)])
+    }
+    edge.push(prow[4])
+    wire('Azure','#b1c6ed',edge,.034,5)
+  }
   mast(p,[3.04,-14.42,-.7],1,false)
   mast([-22.19,31.26,49.25],[2.75,-13.6,-1.02],.84,true)
-  for(const z of [49,54])rod('Timber',rope,[-21.73,z===49?31.3:32.6,z],[-14.51,22.71,52],.019)
+  for(const head of [p,[-22.19,31.26,49.25]])rod('Timber',rope,head,prow[1],.019)
 }
 function foliage(){
   const geometry=shape('maple-samara',()=>loft(14,10,(t,a,pole)=>{
@@ -153,9 +162,9 @@ function foliage(){
   }))
   for(let i=0;i<29;i++){
     const u=i/28
-    const h=r(.14,.53)*(1.34-.68*u)
-    const pos=[-7.7+u*8.47,28.83-2.87*u+.19*cos(7*u)+r(-.31,.31),65+r(-.7,.7)]
-    cast(geometry,'Leaves',i===6?'#fffff7':i%3?'#ff8d27':'#ffb319',pos,[h,h,h],[.32,r(0,tau),r(.65,2.34)])
+    const h=r(.14,.56)*(1.62-1.13*u)
+    const pos=[-7.7+u*8.47,29.22-3.09*u+.19*cos(7*u)+r(-.31,.31),65+r(-.7,.7)]
+    cast(geometry,'Leaves',i===5?'#fffff7':i%3?'#ffae39':'#ffb319',pos,[h,h,h],[.32,r(0,tau),r(.65,2.34)])
   }
 }
 export function windsong(){

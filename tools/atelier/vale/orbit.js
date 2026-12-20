@@ -72,7 +72,7 @@ for(const mat of new Set([...objects.map(([,m])=>m),clay])){
   mat.customProgramCacheKey=()=>shaderId+'-radial'
   mat.onBeforeCompile=(shader,renderer)=>{
     prepare(shader,renderer)
-    areaFalloff(shader,sources)
+    areaFalloff(shader,sources,valley&&mat.roughness>=.68&&mat.metalness===0)
     shader.uniforms.mistStrength={value:haze}
     shader.fragmentShader='uniform float mistStrength;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`
       #ifdef USE_FOG
@@ -111,7 +111,7 @@ const sky=new T.Mesh(new T.SphereGeometry(1,48,28),new T.ShaderMaterial({
     void main(){
       vec3 dir=normalize(ray);
       vec3 sky=mix(rim,topColor,smoothstep(-.015,h,dir.y));
-      vec3 p=dir*vec3(8.,17.,8.);
+      vec3 p=dir*vec3(8.,${valley?'46.':'17.'},8.);
       float cloud=0.;
       float amplitude=.53;
       for(int j=0;j<5;j++){
@@ -136,7 +136,7 @@ scene.add(sky)
 if(waterGeometry){
   const level=info.water.level??0
   waterGeometry.translate(0,0,-level)
-  const water=new Water(waterGeometry,{textureWidth:768,textureHeight:512,waterNormals:normals,
+  const water=new Water(waterGeometry,{textureWidth:valley?448:768,textureHeight:valley?224:512,waterNormals:normals,
     sunDirection:sun,waterColor:tint(info.water.tint),sunColor:0xffecd7,distortionScale:1.13,fog:true})
   water.rotation.x=-Math.PI/2
   water.position.y=level
@@ -174,7 +174,11 @@ if(valley){
     `gl_FragColor = sRGBTransferOETF( gl_FragColor );
     vec3 c=gl_FragColor.rgb;
     float l=dot(c,vec3(.2126,.7152,.0722));
-    gl_FragColor.rgb=clamp((mix(vec3(l),c,1.41)-.59)*1.21+.541,.022,1.);`)
+    // Lift the blue component of shaded stone and cloth, keeping white
+    // clouds neutral. Preserve differentiation below the eaves.
+    float fill=1.-smoothstep(.42,.95,l);
+    vec3 grade=(mix(vec3(l),c,1.34)-.59)*1.16+.566;
+    gl_FragColor.rgb=clamp(grade+fill*vec3(.009,.032,.047),.036,1.);`)
 }
 composer.addPass(output)
 let pending=false,resetting=false

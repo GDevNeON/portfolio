@@ -23,11 +23,37 @@ const field=`
 
 // Point lights in the GLB carry the radius used by Blender. Keep their falloff
 // finite on the nearby wall and on the crystal tips. These lights cast no shadows.
-export function areaFalloff(shader,lights){
+export function areaFalloff(shader,lights,diffuseOnly=false){
   if(!lights?.length)return
   const begin=ShaderChunk.lights_fragment_begin
   const hook='getPointLightInfo( pointLight, geometryPosition, directLight );'
   if(!begin.includes(hook))throw Error('Unexpected Three point-light shader')
+  // The valley has many local lights. On matte surfaces accumulate
+  // Lambert irradiance once, retaining the full BRDF for the sun and
+  // all glossy materials. This path only covers unshadowed point lights.
+  if(diffuseOnly){
+    const first=begin.indexOf('PointLight pointLight;')
+    const last=begin.indexOf('#pragma unroll_loop_end',first)
+    if(first<0||last<first)throw Error('Unexpected Three light loop')
+    shader.uniforms.radiusSquared={value:lights.map(l=>l[7]*l[7])}
+    const fill=begin.slice(0,first)+`
+      vec3 fillLight=vec3(0.);
+      #pragma unroll_loop_start
+      for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+        {
+          vec3 delta=pointLights[ i ].position-geometryPosition;
+          float d2=max(.0001,dot(delta,delta));
+          float facing=max(0.,dot(geometryNormal,delta))*inversesqrt(d2);
+          fillLight+=pointLights[ i ].color*(facing/(d2+radiusSquared[ i ]));
+        }
+      }
+      #pragma unroll_loop_end
+      reflectedLight.directDiffuse+=fillLight*BRDF_Lambert(material.diffuseColor);
+    `+begin.slice(last+'#pragma unroll_loop_end'.length)
+    shader.fragmentShader=`uniform float radiusSquared[${lights.length}];\n`+
+      shader.fragmentShader.replace('#include <lights_fragment_begin>',fill)
+    return
+  }
   const injected=begin.replace(hook,hook+`
     directLight.color *= lampAttenuation(pointLight.position-geometryPosition,lampRadii[ i ]);`)
   shader.uniforms.lampRadii={value:lights.map(l=>l[7])}
@@ -70,6 +96,8 @@ export function surfaceFinish(mat,kind,info){
       #include <map_fragment>
       vec3 pigmentP=worldPigment*${scale.toFixed(3)};
       ${wood?'pigmentP*=vec3(2.12,.21,2.12);':''}
+      ${info.id==='A01'&&kind==='Land'?'pigmentP*=vec3(.61,1.46,3.17);':''}
+      ${info.id==='A01'&&(kind==='Rock'||ice)?'pigmentP*=vec3(1.63,.37,1.71);':''}
       float broad=grainAt(pigmentP);
       float grain=grainAt(pigmentP*5.43+vec3(11.,7.,19.));
       float fleck=grainAt(pigmentP*25.6);

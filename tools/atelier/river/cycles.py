@@ -251,7 +251,7 @@ def material(kind,source):
         scatter=node('ShaderNodeVolumeScatter',65,100)
         put(scatter,'Density',.045 if valley else .124)
         put(scatter,'Color',(.99,.994,1.,1.))
-        put(scatter,'Anisotropy',.45 if valley else .18)
+        put(scatter,'Anisotropy',.425 if valley else .18)
         put(out,'Volume',scatter.outputs[0])
         out.location=(440,95)
         materials[token]=m
@@ -289,12 +289,12 @@ def material(kind,source):
             put(shoal,0,pos)
             tint=(*settings['water']['tint'],1.)
             outer=remap(-750,-910,shoal.outputs[0],-63.,-32.,1.,0.)
-            put(bs,'Specular IOR Level',remap(310,-990,outer,0.,1.,.124,.003))
+            put(bs,'Specular IOR Level',remap(310,-990,outer,0.,1.,.056,.003))
             put(bs,'Roughness',remap(330,-1180,outer,0.,1.,.24,.46))
-            put(bs,'Transmission Weight',remap(340,-1350,outer,0.,1.,.18,.013))
+            put(bs,'Transmission Weight',remap(340,-1350,outer,0.,1.,.11,.013))
             # Reduce the reflected horizon in deep water. Retain surface
             # structure from the current and the normal map.
-            pool=remap(-280,-1040,noise(-600,-1310,pos,.165,5,.68,.46),.394,.608,.21,1.67)
+            pool=remap(-280,-1040,noise(-600,-1310,pos,.165,5,.68,.46),.394,.608,.17,1.58)
             base_water=mix(-150,-790,outer,tint,(.006,.031,.088,1))
             put(bs,'Base Color',mix(120,-810,1.,base_water,pool,'MULTIPLY'))
         put(bs,'Normal',bump(140,0,.74,.069,h,normal))
@@ -615,7 +615,7 @@ image=bloom.outputs[0]
 if valley:
     hue=node('CompositorNodeHueSat',160,80)
     put(hue,'Image',image)
-    put(hue,'Saturation',1.095)
+    put(hue,'Saturation',1.114)
     image=hue.outputs[0]
 put(node('NodeGroupOutput',420,80),0,image)
 sc.render.filepath='//'+name+'.png'

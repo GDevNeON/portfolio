@@ -21,7 +21,7 @@ function ledge(x,z,h,w,d,j,top='#bd9b80'){
 function hamlet(){
   // Switchback of blue-roofed plaster houses between the quay and arcade.
   for(let j=0;j<7;j++){
-    const x=38.57+j*.53+.68*cos(4*j),z=.7+j*1.72,y=14.51+.65*j+.81*sin(j*4)
+    const x=39.24+j*.48+.63*cos(4*j),z=.7+j*1.72,y=14.11+.76*j+.92*sin(j*4)
     ledge(x,z,y,1.72,1.88,j)
     for(let k=0;k<3;k++){
       const u=x-1.4-.61*k,h=y-1.44-k*1.57+.71*sin(11*j+k)
@@ -30,16 +30,27 @@ function hamlet(){
     }
     block('Plaster','#ffe6bc',[x,y+.84,z],[1.62,2.12,1.68])
     for(const k of [-1,1]){
-      block('Azure','#263188',[x+.51*k,y+2.39,z],[1.54,.185,2.19],[0,0,-k*.69])
+      block('Azure','#192a9b',[x+.51*k,y+2.39,z],[1.57,.185,2.19],[0,0,-k*.73])
       block('Timber','#8b4c28',[x+k*.72,y+1.09,z+.86],[.081,2.27,.079])
       block('Glass','#334876',[x+k*.49,y+1.59,z+.862],[.31,.58,.08])
     }
     for(let k=0;k<7;k++)block('Plaster','#f5daad',[x,y+1.91+k*.13,z],[1.83-.266*k,.145,1.66])
     block('Timber','#96562a',[x,y+.61,z+.86],[.56,1.21,.1])
+    // A pair of diagonal braces supports each gable overhang.
+    for(const k of [-1,1]){
+      rod('Timber','#7b452c',[x,y+2.73,z+.89],[x+k*.83,y+2.01,z+.89],.057,.93,6)
+      rod('Timber','#76422a',[x+k*.68,y+1.29,z+.91],[x+k*.22,y+2.08,z+.91],.045,1,5)
+      block('Limestone','#ffefd1',[x+.49*k,y+1.29,z+.91],[.45,.075,.19])
+    }
+    block('Glass','#314568',[x,y+2.21,z+.85],[.32,.35,.087])
     bush(j%3?'#9da51e':'#db9017',[x-1.41,y+.28,z+.41],1.26,j,false,.38)
   }
   // The beacon is supported all the way to the river bed.
   ledge(39.4,-20,8.7,1.43,1.12,0)
+  for(let i=0;i<9;i++){
+    const a=i*2.4,h=4.37+2.3*cos(a)
+    ledge(39.4+1.41*cos(a),-20+1.13*sin(a),h,1.16,.98,i,'#a18e55')
+  }
   column('Limestone','#ffedcf',[39.4,10.01,-20],.32,3.23,.65,8)
   column('Azure','#4470db',[39.4,11.65,-20],.52,.19,1,8)
   column('Glow','#e0eaff',[39.4,12.02,-20],.27,.72,1,8)

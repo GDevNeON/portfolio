@@ -17,8 +17,11 @@ export function banks(x,z){
   const lake=Math.hypot((x+4)*1.32,(z+99)*.412)-28
   const arms=min(a,b,lake,Math.hypot(x+15,(z+15)*.51)-12.9,Math.hypot((x+13)*.92,z-14)-12, x+47-.029*z, Math.hypot((x+34)*1.18,(z+84)*.4)-20)
   const lip=arms+1.24*fb(.117*x,.085*z)+.34*noise(x*.71,z*.58)+3.7*fb(x*.048,z*.049)
+  // A low spur interrupts the western shore between the dark blades
+  // and the two pools. Preserve the river mouth below the lower fall.
+  const spur=1-Math.hypot((x+57+.38*(z+103))/18,(z+103)/34)
   const gate=Math.hypot((x-54)*.91,(z-5)*.83)-7.91
-  return min(lip,gate+2.45)
+  return min(max(lip,spur*21+1.7*fb(.12*x,.06*z)),gate+2.45)
 }
 export const road=z=>12.3+5.8*sin(z*.195+.86)-.077*z+18.4*ease((-z-67)/34)
 // Inverse of the court axis. The same clearance is used by terrain,
@@ -66,9 +69,11 @@ export function bed(x,z){
   const ravine=Math.abs(fb(.022*x-.002*z,.017*z))
   const rock=.6+3*stratum+3.5*ravine+.62*relief
   y+=base*max(.3,rock)
+  y+=slab*gauss((x+65)/24,(z+121)/42)*(.31+2.51*stratum+1.17*relief)
+  y-=slab*6.85*ease((-x-25)/19)*ease((z+154)/51)*ease((-z-38)/34)*ease((x+118)/42)
   return y
 }
-const hues=['#334764','#817786','#b69575','#ffdf00','#c1d703','#8d7620','#345729','#377d87'].map(color)
+const hues=['#334764','#817786','#b69575','#f6cc00','#b5cf00','#8d7620','#345729','#377d87'].map(color)
 export function landscape(){
   const line=(low,mid,high,end)=>{
     const q=[]
@@ -112,15 +117,20 @@ export function landscape(){
     c.multiplyScalar(1-.74*ease((-x-16+.08*z)/13)*ease((z+162)/52))
     c.multiplyScalar(1-.85*ease((x-42)/8)*ease((z-11)/7))
     if(x>0&&x<40&&z>-141&&slope<1.8){
-      c.multiplyScalar(trail>.73?1.81:.85)
+      c.multiplyScalar(trail>.73?1.68:.65)
       if(trail<.5)c.b*=.22
     }
     if(z< -148&&y>6)c.lerp(hues[4],.56*ease((-z-148)/41))
     if(x< -28&&z>-89)c.multiplyScalar(.51)
     c.lerp(hues[4],.63*ease((1.4-slope)/1.1)*ease((x+36)/6)*ease((-x-21)/4)*ease((z+25)/18)*ease((18-z)/15))
+    c.lerp(color('#455534'),.78*ease((-x-38)/18)*ease((-z-68)/32)*ease((z+186)/36)*ease((y-3)/3))
+    const spur=ease((-x-35)/17)*ease((x+119)/26)*ease((-z-54)/27)*ease((z+170)/30)
+    const bands=.5+.5*sin(y*3.01+.062*x+.14*z+2.2*patch)
+    c.lerp(color('#283547'),spur*(.45+.37*bands))
+    c.multiplyScalar(1-.51*spur)
     c.lerp(hues[0],1-ease((y-1.8)/5.9))
     c.lerp(hues[7],1-ease((y+1.3)/2.6))
-    c.multiplyScalar(.635+.215*noise(x*1.1,z*1.27)+.086*cut)
+    c.multiplyScalar(.615+.261*noise(x*1.1,z*1.27)+.086*cut)
     values.set(c.toArray(),index*3)
   }
   const land=new T.MeshStandardMaterial({name:'Land',vertexColors:true,...surface,roughness:.86})
