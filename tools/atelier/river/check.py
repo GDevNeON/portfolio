@@ -96,15 +96,32 @@ if doc['extras'].get('finish')=='mineral-1':
     assert abs(sc.view_settings.exposure-info['exposure'])<1e-5
     assert abs(sun.energy-info['energy'])<1e-5
     assert abs(glow.inputs['Strength'].default_value-info['bloom'])<1e-5
+    if info.get('sail'):
+        assert sc.camera and sc.camera.name.startswith('A01')
+        assert sc.render.resolution_percentage==100
+        assert sc.world.mist_settings.falloff=='LINEAR'
+        assert abs(glow.inputs['Threshold'].default_value-1.68)<1e-5
+        assert glow.inputs['Type'].default_value=='Fog Glow'
+        assert sum(l.type=='POINT' for l in bpy.data.lights)==len(info['lights'])
+        assert not any(img.source=='FILE' and not img.packed_file for img in bpy.data.images)
+        if info.get('halo'):
+            group=next(n.node_tree for n in sc.world.node_tree.nodes if n.type=='GROUP' and n.node_tree.name.startswith('A01'))
+            assert sum(n.type=='MATH' and n.operation=='POWER' for n in group.nodes)==len(info['halo'])
+            report['halo']=len(info['halo'])
+            for material in {obj.active_material for obj in meshes}:
+                if material.name.split('.')[0]=='Cloud':continue
+                assert any(n.type=='GROUP' and n.node_tree==group for n in material.node_tree.nodes)
+        report['cyclesSamples']=sc.cycles.samples
+        report['dimensions']=[sc.render.resolution_x,sc.render.resolution_y]
     spec={m['name']:m['extras']['specular'] for m in doc['materials']}
     surfaces=set()
     for mat in set(m.active_material for m in meshes):
         key=mat.name.split('.')[0]
-        if name=='A04' and key=='Cloud':
+        if (info.get('sail') or name=='A04') and key=='Cloud':
             out=next(n for n in mat.node_tree.nodes if n.type=='OUTPUT_MATERIAL')
             assert not out.inputs['Surface'].is_linked
             scatter=out.inputs['Volume'].links[0].from_node
-            assert scatter.type=='VOLUME_SCATTER' and abs(scatter.inputs['Density'].default_value-.124)<1e-5
+            assert scatter.type=='VOLUME_SCATTER' and abs(scatter.inputs['Density'].default_value-(.045 if name=='A01' else .124))<1e-5
             assert sc.cycles.volume_bounces>=2
             report['cloudVolume']=dict(objects=sum(m.active_material==mat for m in meshes),
                                        bounces=sc.cycles.volume_bounces,density=scatter.inputs['Density'].default_value)

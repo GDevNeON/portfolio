@@ -25,9 +25,26 @@ node "$code/vale/proof.mjs" studio-work/review studio-work/browser
 
 Tham số cuối của cycles.py luôn là 0 cho A01–A09. Chỉ có camera gốc. build.mjs nhận thêm các thư mục đã kiểm tra để đóng gói nhiều cảnh cùng lúc. Thứ tự chọn theo mã. Các PNG nằm cùng thư mục với tệp Blender của từng cảnh. Trước khi đóng gói, chạy compare.ps1 với các ảnh PNG đặt chung một thư mục. Chép bảng so 2× vào từng thư mục nguồn dưới tên Detail.png.
 
+## Bản duyệt riêng A01
+
+Mở `Worlds-3D/A01-Review/index.html` từ thư mục cha. Chọn **Khối** để kiểm hình, kéo để xoay, lăn chuột để tiến hoặc lùi. Chọn **Góc gốc** để đặt lại camera. Ảnh so 2× dùng cùng vùng cắt. Ảnh gốc bên trái, Cycles bên phải.
+
+Để dựng lại, dùng công thức một cảnh ở trên với `$id = 'A01'` và 64 mẫu. Giữ kích thước 1920 × 476. Chạy các lệnh dưới đây sau bước proof trong cùng thư mục làm việc.
+
+```powershell
+node "$code/vale/audit.mjs" studio-work/review studio-work/review/audit.json
+node "$code/vale/verify.mjs" studio-work/review studio-work/browser studio-work/report.json --A01-only
+& "./$code/vale/reference.ps1" -Folder studio-work/review -Web studio-work/browser -Out studio-work/zones.json -Scenes A01
+```
+
+- `windsong.js` dựng tàu, cột buồm, dây, thêu và cờ. `basin.js` đặt địa hình, bờ và lối đi. `citadel.js` đặt sân, vòm, tháp, tầng đá và mây. `A01.js` bố trí toàn cảnh và đèn. `lighting.mjs` đặt phơi sáng, hệ số ánh sáng, sương và bloom.
+- Cycles dùng AgX Medium High Contrast, Fog Glow, màu và sương theo độ sâu, tối đa hai lần tán xạ trong mây. Hai bộ dựng xấp xỉ quầng tán xạ quanh 9 đèn bằng phân bố Gaussian, giới hạn theo độ sâu tia nhìn. Đổi vị trí đèn trong mã rồi dựng lại để tâm quầng di chuyển theo. WebGL lấy mẫu trường mật độ 3D đến bề mặt gần nhất, kể cả khi phản chiếu từ nước. GLB chứa hình học và thông số. Xem ánh sáng và hậu kỳ trong trình xem đi kèm hoặc render tệp Blender bằng F12.
+- Cảnh tĩnh. Hình dạng vải và lá thể hiện một thời điểm có gió. Quỹ đạo nước dùng gia tốc 9,81 m/s² và tiết diện thu hẹp theo tốc độ. Chuyển động camera được kiểm bằng 13 đường thử gồm ba hướng tới cột buồm, sân và trụ cầu. Các đường thử chỉ xác nhận khoảng hở dọc quãng đã đi.
+- Kết quả `--A01-only` chỉ có hiệu lực cho gói một cảnh. Bỏ cờ này để kiểm đủ chín cảnh.
+
 ## Vật liệu và ánh sáng
 
-Bản duyệt dùng 26 mẫu cho A01, A02, A03, 24 mẫu cho A04, A09 và 22 mẫu cho bốn cảnh còn lại. `lighting.mjs` đặt nguồn sáng, sương, quầng sáng và phơi sáng riêng cho mỗi cảnh. Thông số nằm trong GLB. Độ nhám ở giữa dải và tỉ lệ kim loại dùng trường PBR tiêu chuẩn. Biên độ biến thiên và độ phản xạ điện môi nằm trong extras của vật liệu. Trình đọc GLB khác có thể bỏ qua các thông số mở rộng, đèn và hậu kỳ.
+Bản chín cảnh cũ dùng 26 mẫu cho A01, A02, A03, 24 mẫu cho A04, A09 và 22 mẫu cho bốn cảnh còn lại. `lighting.mjs` đặt nguồn sáng, sương, quầng sáng và phơi sáng riêng cho mỗi cảnh. Thông số nằm trong GLB. Độ nhám ở giữa dải và tỉ lệ kim loại dùng trường PBR tiêu chuẩn. Biên độ biến thiên và độ phản xạ điện môi nằm trong extras của vật liệu. Trình đọc GLB khác có thể bỏ qua các thông số mở rộng, đèn và hậu kỳ.
 
 `cycles.py` tạo nút vật liệu khi đọc GLB. `surfaces.js` tạo vân theo tọa độ thế giới cho WebGL, lọc bớt chi tiết nhỏ hơn điểm ảnh khi camera lùi xa. Ở A04, Cycles dùng từng khối mây kín làm biên tán xạ. Hệ số tán xạ trong từng khối cố định để tránh tính lại nhiễu cho từng bước dọc tia. WebGL dùng `cumulus.js` tạo trường mật độ 3D theo vị trí, góc xoay và kích thước các khối. Tia nhìn dừng tại độ sâu vật thể. Tia phản xạ từ biển dùng cùng trường mật độ. Chế độ Khối trả lại lưới gốc. Bờ mây và bóng giữa hai bộ dựng có thể khác nhau. Mây A07 giữ vật liệu bề mặt cho một phần ánh sáng đi qua. Ở A09, hai đèn diện tích mô phỏng ánh sáng dội lên cây ven vịnh. WebGL xấp xỉ bằng hai nguồn sáng có bán kính hữu hạn. Hình học, màu gốc, ảnh nhúng và vị trí máy dùng chung cho cả hai bản xem.
 

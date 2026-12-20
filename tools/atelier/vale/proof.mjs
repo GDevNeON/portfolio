@@ -54,7 +54,7 @@ try{
         assert.equal(row.lighting.bloom,model.bloom)
         assert.equal(row.lighting.sunlight,model.energy)
         assert.equal(row.lighting.lamps,model.lights?.length??0)
-        if(id==='A04'){
+        if(model.sail||id==='A04'){
           const grid=row.lighting.cloudGrid
           assert.ok(grid.occupied>0&&grid.occupied<grid.dims.reduce((a,b)=>a*b))
           assert.ok(grid.lobes>0&&grid.pitch>0)
@@ -68,6 +68,34 @@ try{
       assert.ok(Math.abs(row.frame[0]-row.aspect*row.frame[1])<.1)
       assert.ok(row.eyeDelta<1e-8&&row.axisDelta<1e-8&&row.fovDelta<1e-8)
       assert.ok(!row.overflow&&!row.lost)
+      if(model.sail){
+        // Exercise the actual orbit, material toggle and reset of the delivered file.
+        assert.equal(row.lighting.halo,model.halo?.length)
+        await page.locator('#clay').click()
+        assert.equal(await page.locator('#clay').getAttribute('aria-pressed'),'true')
+        await page.mouse.move(683,340)
+        await page.mouse.down()
+        await page.mouse.move(712,354,{steps:2})
+        await page.mouse.up()
+        const changed=await page.evaluate(()=>{
+          const {camera,info}=globalThis.riverStudy
+          return camera.position.distanceTo(camera.position.clone().fromArray(info.views[0].eye))
+        })
+        assert.ok(changed>.1)
+        await page.locator('#clay').click()
+        await page.locator('canvas').screenshot({path:path.join(out,id+'-orbit.png'),timeout:90000})
+        await page.locator('#reset').click()
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+        const restored=await page.evaluate(()=>{
+          const {camera,info}=globalThis.riverStudy
+          return camera.position.distanceTo(camera.position.clone().fromArray(info.views[0].eye))
+        })
+        assert.ok(restored<1e-8)
+        assert.equal(await page.evaluate(()=>document.querySelector('canvas').getContext('webgl2').isContextLost()),false)
+        assert.equal(await page.locator('#clay').getAttribute('aria-pressed'),'false')
+        assert.deepEqual(errors,[])
+        await writeFile(path.join(out,id+'-orbit.json'),JSON.stringify({hash,changed,restored,errors},null,2)+'\n')
+      }
       console.log(id,'OK',row.triangles,row.frame)
     }catch(err){
       console.error(id,errors,err.message.slice(0,400))

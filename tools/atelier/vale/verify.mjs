@@ -7,7 +7,7 @@ import path from 'node:path'
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 
-const [root,web,out]=process.argv.slice(2)
+const [root,web,out,scope]=process.argv.slice(2)
 const read=async file=>JSON.parse(await readFile(file,'utf8'))
 const sha=async file=>{
   const h=createHash('sha256')
@@ -18,9 +18,12 @@ const index=await read(path.join(root,'index.json'))
 const geometry=await read(path.join(root,'audit.json'))
 const html=await readFile(path.join(root,'index.html'),'utf8')
 const viewerHash=await sha(path.join(root,'viewer.js'))
-assert.deepEqual(index.map(o=>o.id),Array.from({length:9},(_,j)=>'A0'+(j+1)))
-assert.equal(geometry.rows.length,9)
-const report={viewerHash,triangles:0,sourceCameras:0,sweeps:0,stopped:0,violations:0,detailCrops:0,scenes:[]}
+// Check an isolated review without changing the full-package default.
+if(scope!==undefined)assert.equal(scope,'--A01-only')
+const expected=scope?['A01']:Array.from({length:9},(_,j)=>'A0'+(j+1))
+assert.deepEqual(index.map(o=>o.id),expected)
+assert.equal(geometry.rows.length,expected.length)
+const report={scope:scope??'all',viewerHash,triangles:0,sourceCameras:0,sweeps:0,stopped:0,violations:0,detailCrops:0,scenes:[]}
 for(const scene of index){
   const {id,hash,title,triangles}=scene
   assert.ok(html.includes('value="'+id+'">'+id+' · '+title+'</option>'))
@@ -51,7 +54,18 @@ for(const scene of index){
   if(data.finish==='mineral-1'){
     const a=blender.lighting,b=browser.lighting
     assert.equal(a.finish,data.finish);assert.equal(b.finish,data.finish)
-    if(id==='A04'){
+    if(data.sail){
+      const orbit=await read(path.join(web,id+'-orbit.json'))
+      assert.equal(orbit.hash,hash)
+      assert.ok(orbit.changed>.1&&orbit.restored<1e-8)
+      assert.deepEqual(orbit.errors,[])
+      assert.deepEqual(blender.dimensions,[scene.width,scene.height])
+      assert.ok(blender.cyclesSamples>0)
+      assert.equal(b.lamps,data.lights.length)
+      assert.equal(blender.halo,data.halo?.length)
+      assert.equal(b.halo,blender.halo)
+    }
+    if(data.sail||id==='A04'){
       assert.ok(blender.cloudVolume.bounces>=2)
       assert.equal(blender.cloudVolume.objects,b.cloudGrid.lobes)
       assert.ok(b.cloudGrid.occupied>0&&b.cloudGrid.dims.every(n=>n>1))
@@ -60,7 +74,7 @@ for(const scene of index){
       assert.equal(b.bayLights,2)
       assert.equal(blender.bayBounce.length,b.bayLights)
     }
-    assert.equal(a.look,'AgX - Base Contrast')
+    assert.equal(a.look,data.sail?'AgX - Medium High Contrast':'AgX - Base Contrast')
     assert.deepEqual(a.surfaces,Object.keys(audit.materials).sort())
     assert.ok(Math.abs(a.exposure-data.exposure)<1e-5)
     assert.ok(Math.abs(Math.log2(b.exposure)-data.exposure-data.webEV)<1e-5)
@@ -78,7 +92,12 @@ for(const scene of index){
   assert.ok(Math.abs(browser.frame[0]-browser.aspect*browser.frame[1])<.1)
   for(const count of [browser.triangles,blender.triangles,data.triangles,sweep.tris,audit.triangles])assert.equal(count,triangles,id)
   assert.equal(sweep.failures,0)
-  assert.equal(sweep.paths.length,id==='A07'?11:10)
+  assert.equal(sweep.paths.length,data.sail?13:id==='A07'?11:10)
+  if(data.sail){
+    for(const label of ['Mainmast','Court','Bridge pier']){
+      assert.ok(sweep.paths.some(test=>test.label===label&&test.truncated&&test.tests>0))
+    }
+  }
   for(const test of sweep.paths){
     assert.ok(test.length>.001)
     assert.ok(test.min===null||test.min>=sweep.radius-1e-5)

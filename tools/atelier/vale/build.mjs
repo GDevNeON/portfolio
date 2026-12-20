@@ -20,7 +20,7 @@ for(const folder of process.argv.slice(3)){
   assert.equal(sweep.digest,hash)
   assert.equal(sweep.tris,triangles)
   assert.equal(sweep.failures,0)
-  assert.equal(sweep.paths.length,id==='A07'?11:10)
+  assert.equal(sweep.paths.length,data.sail?13:id==='A07'?11:10)
   const detail=await readFile(path.join(folder,'Detail.png'))
   assert.deepEqual([detail.readUInt32BE(16),detail.readUInt32BE(20)],[1240,1440])
   assert.match(id,/^A0[1-9]$/)

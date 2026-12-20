@@ -32,6 +32,11 @@ if(id){
   const toward=(label,dir,len=length)=>test(label,eye,dir.normalize().multiplyScalar(len).add(origin).toArray())
   toward('Forward',f.clone(),length*1.6)
   toward('Reverse',f.clone().negate(),length*.39)
+  if(id==='A01'&&data.sail){
+    test('Mainmast',eye,v(...data.sail).lerp(origin,-.09).toArray(),true)
+    test('Court',eye,v(56.4,14,6.7).toArray(),true)
+    test('Bridge pier',eye,v(53.5,1,-98).toArray(),true)
+  }
   if(id==='A07'){
     // The original centre line crosses open sky. Aim through the main hull.
     test('Main gondola',eye,v(-32,78,-97).lerp(origin,-.07).toArray(),true)
