@@ -5,7 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NeON · Không gian 3D</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/spectral.css">
+<script>
+// The offline package contains a classic bundle and one compressed script per scene.
+if (location.protocol === 'file:') {
+  const base = document.createElement('base')
+  base.href = '../../../Worlds-3D/'
+  document.head.append(base)
+}
+const fonts = document.createElement('link')
+fonts.rel = 'stylesheet'
+fonts.href = location.protocol === 'file:' ? 'offline/spectral.css' : '/spectral.css'
+document.head.append(fonts)
+</script>
 <style>
 *{box-sizing:border-box}
 html{background:#171716;color:#f2e7d4;color-scheme:dark;font:400 18px/1.4 Spectral,Georgia,serif;--gold:#e4bb77;--edge:#756853}
@@ -37,7 +48,7 @@ footer #help{flex:1 1 340px}
 button,a{padding-inline:5px}.links{gap:6px}footer{font-size:.875rem}header,footer{padding:4px 10px}footer p{margin-block:4px}#metrics{display:none}}
 @media(max-width:480px){h1{display:none}.links{margin:auto}.views{gap:4px}select{min-width:64px}}
 </style>
-<script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"/three.module.js","three/addons/controls/OrbitControls.js":"/OrbitControls.js"}}</script>
 </head>
 <body>
 <header>
@@ -63,6 +74,18 @@ button,a{padding-inline:5px}.links{gap:6px}footer{font-size:.875rem}header,foote
 <button id="clay" aria-pressed="false" title="Kiểm tra hình khối bằng vật liệu trung tính">Xem khối</button>
 <button id="finish" aria-pressed="true">Hậu kỳ</button>
 </nav><p class="light">Xem ánh sáng đầy đủ trong bản Cycles.</p></footer>
-<script type="module" src="/orbit.js"></script>
+<script>
+const viewer = document.createElement('script')
+if (location.protocol === 'file:') {
+  viewer.src = 'offline/viewer.js'
+} else {
+  viewer.type = 'module'
+  viewer.src = '/orbit.js'
+}
+viewer.onerror = () => {
+  document.querySelector('#notice').textContent = 'Chưa tải được trình xem. Mở Xem-3D.cmd trong Worlds-3D rồi vào http://127.0.0.1:4189/'
+}
+document.body.append(viewer)
+</script>
 </body>
 </html>

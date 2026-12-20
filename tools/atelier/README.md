@@ -1,5 +1,16 @@
 # Blender scene review
 
+## Double-click review on Windows
+
+Open `Worlds-3D/index.html` in Edge. Keep the generated `offline/` directory beside it, along with the Cycles PNG files and `detail/`. The source entry `portfolio/tools/atelier/index.html` also reads the sibling Worlds-3D package when opened as a local file. The HTTP server continues to serve ES modules and raw meshes.
+
+After changing the viewer or exporting new geometry, run these commands from the workspace root. The first command writes the viewer, local fonts, copies of the nine reference JPGs and gzip-compressed mesh scripts. Only the selected scene loads. Keep the generated files local. The second command blocks HTTP during the file tests, switches through all scenes and checks the HTTP entry with the local server running on port 4189.
+
+```powershell
+node portfolio/tools/atelier/offline.mjs Worlds-3D
+node portfolio/tools/atelier/offline-proof.mjs Worlds-3D studio-work/offline-review
+```
+
 Run from the workspace containing the two sibling checkouts. Use the original local studies in `portfolio/art-source/revisions/source-fidelity-v2/` on this machine. These Blender inputs, owner references, review stills and generated scene files are local assets. Do not expect them in a fresh clone. Do not export the gallery with the release.
 
 Tested with Blender 5.3.1, Cycles CPU and PowerShell 7. Choose a new output directory. The renderer writes its own files there.

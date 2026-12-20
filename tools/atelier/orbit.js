@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { OrbitControls } from '/OrbitControls.js'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas')
@@ -12,10 +12,11 @@ camera.up.set(0,0,1)
 const selection = new URLSearchParams(location.search)
 const id = /^A0[1-9]$/.test(selection.get('scene')) ? selection.get('scene') : 'A01'
 selector.value = id
-$('#source').href = '/' + id + '.jpg'
-$('#detail').href = '/detail/' + id + '.png'
-$('#final').href = '/' + id + '.png'
-selector.onchange = () => location.assign('/?scene=' + selector.value)
+const offline = location.protocol === 'file:'
+$('#source').href = (offline ? 'offline/' : '/') + id + '.jpg'
+$('#detail').href = 'detail/' + id + '.png'
+$('#final').href = id + '.png'
+selector.onchange = () => location.assign(new URL('?scene=' + selector.value, location.href))
 const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' })
 renderer.setClearColor(0x171716)
 renderer.setPixelRatio(Math.min(1.55,Math.max(devicePixelRatio,innerWidth<1550 ? 1.35 : 1)))
@@ -204,7 +205,7 @@ function jump(key) {
   controls.minDistance=Math.max(.025,view.near*1.3)
   controls.maxDistance=camera.position.distanceTo(controls.target)*3
   controls.update()
-  $('#final').href = '/' + id + (key==='front'?'':'-'+key) + '.png'
+  $('#final').href = id + (key==='front'?'':'-'+key) + '.png'
   fit()
 }
 controls.addEventListener('start',unlock)
@@ -295,13 +296,34 @@ function paint(sky,amount=1) {
       }`,
   })
 }
-async function load() {
+async function geometry() {
+  if (offline) {
+    const script=document.createElement('script')
+    script.src='offline/'+id+'.js'
+    await new Promise((resolve,reject)=>{
+      script.onload=resolve
+      script.onerror=reject
+      document.body.append(script)
+    })
+    script.remove()
+    const {descriptor,gzip}=globalThis.atelierScene
+    delete globalThis.atelierScene
+    if(descriptor.scene!==id) throw Error('Wrong offline scene')
+    const packed=Uint8Array.fromBase64 ? Uint8Array.fromBase64(gzip) :
+      Uint8Array.from(atob(gzip),ch=>ch.charCodeAt(0))
+    const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))
+    return {descriptor,stream}
+  }
   const res=await fetch('/'+id+'.mesh.json')
   if (!res.ok) throw Error('Missing geometry index')
   const descriptor=await res.json()
   const response=await fetch('/'+id+'.mesh')
   if (!response.ok) throw Error('Missing geometry')
-  const reader=response.body.getReader()
+  return {descriptor,stream:response.body}
+}
+async function load() {
+  const {descriptor,stream}=await geometry()
+  const reader=stream.getReader()
   const bytes=new Uint8Array(descriptor.bytes)
   let received=0
   while(true) {
