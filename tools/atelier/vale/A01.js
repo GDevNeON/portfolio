@@ -1,48 +1,57 @@
+import {shelves} from './shelves.js'
 import {windsong} from './windsong.js'
-import {v,PI,tau,sin,cos,abs,r,fb,tone,color,block,rod,column,torus,lathe,wire,oval,stoneAt,shape,loft,cast} from './form.js'
-import {bush,tree,meadow} from './growth.js'
+import {T,scene,flush,v,PI,tau,sin,cos,abs,r,fb,tone,color,block,rod,column,torus,lathe,wire,oval,shape,loft,cast} from './form.js'
+import {stoneAt} from './outcrop.js'
+import {bush as shrub,tree as canopy,meadow} from './growth.js'
 import {east,west,landscape,bed,banks,road} from './basin.js'
 import {minaret,span,fraction,town} from './stonework.js'
 import {court,cloister,spire,terraces} from './citadel.js'
+const bush=(c,p,s,j,dense)=>shrub(c,p,s,j,dense,.38)
+const tree=(x,y,z,h,c,lean,rich)=>canopy(x,y,z,h,c,lean,rich,.38)
 const sun=v(-.58,.66,-.41).normalize(),fov=2*Math.atan(238/945)*180/PI
 
 function peaks(){
   // Six independent outcrops, rooted in rock. Vertical fans are weathered
   // along their growth directions; the outer blades sweep over the valley.
-  for(const [x,z,size,count] of [[-70,-321,.94,70],[-33,-259,.34,24],[-112,-212,.16,24],[-108,-77,.11,11],[184,-375,.72,23],[-206,-323,.41,11]]){
+  for(const [x,z,size,count] of [[-70,-321,.97,57],[-33,-259,.32,18],[-112,-212,.16,24],[-108,-77,.11,11],[182,-383,.82,17],[-206,-323,.41,11]]){
     for(let j=0;j<count;j++){
       const a=j*2.399,u=Math.sqrt((j+.5)/count)
       const tx=x+cos(a)*u*41*size,tz=z+sin(a)*u*31*size
-      const h=size*(124-68*u*u)*r(.71,1.36)
-      const w=size*r(5.12,15.36)
-      const lean=x>0?.36+cos(a)*.17:cos(a)*(.09+u)*r(.68,1.16)+.06
-      const c=x>0||x< -200?color('#d9bbdf'):color('#243260').lerp(color('#7d98b9'),r(.14,.98))
+      const h=size*(124-68*u*u)*r(.72,1.31)
+      const w=size*r(6.5,16.34)
+      const lean=x>0?.52+cos(a)*.19:cos(a)*(.09+u)*r(.72,1.04)+.01
+      const c=x>0||x< -200?color('#d9bbdf'):color('#1e3050').lerp(color('#596e8e'),r(.14,.98))
       spire([tx,1,tz],[w,h,w*r(.49,1.17)],lean,PI+r(-.47,.47),j%8,c)
     }
   }
   for(let j=0;j<14;j++){
     // Stepped fan on the western slope, with long, almost horizontal ribs.
     const t=j/13
-    spire([-77-18*t,0,-180+19*t],[4.4+t*4,35+t*38,8],-1.28+t*.15,PI,j%7,'#687895')
+    spire([-77-18*t,0,-180+19*t],[4.4+t*4,29+t*35,8],-1.28+t*.15,PI,j%7,'#687895')
   }
   // Outward sweeping side fans, rooted in the shoulders below the city.
-  for(const k of [-1,1])for(let j=0;j<19;j++){
-    const t=j/18,w=r(3,8)
-    spire([-68+k*(27+9*t),0,-263+r(-24,18)],[w*1.17,32+t*68,w*r(.58,1.25)],
-      -(1.32-.75*t+r(-.14,.14)),k>0?0:PI,j%8,j%4?'#8db2e2':'#dde7ff')
+  for(const k of [-1,1])for(let j=0;j<15;j++){
+    const t=j/14,w=r(3,8)
+    spire([-68+k*(27+9*t),0,-263+r(-24,18)],[w*1.37,28+t*59,w*r(.58,1.25)],
+      -(1.32-.75*t+r(-.14,.14)),k>0?0:PI,j%8,j%4?'#627697':'#b5c4d1')
   }
   for(let j=0;j<24;j++){
     const a=j/24,w=r(2.1,5.3)
-    spire([-51-a*8,r(-3,3),-46-a*21],[w,r(9,17)+a*29,w*1.41],-1.21+a*.39+r(-.26,.24),PI+r(-.31,.26),j%6,'#52628a')
+    spire([-45-a*8,r(-3,3),-46-a*21],[w,r(6,12)+a*17,w*1.17],-1.03+a*.22+r(-.14,.19),PI+r(-.31,.26),j%6,'#465578')
+  }
+  // Thin, sweeping wedges in front of the dark western ridge.
+  for(let j=0;j<7;j++){
+    const u=j/6
+    spire([-47-u*4,1.45,-38-u*3],[3.09,17+10*u,3.8],-.32-.61*u,PI,j,'#566888')
   }
   for(let j=0;j<9;j++){
     const k=j/8
-    spire([-74-14*k,1,-51-33*k],[3.8+2*k,70+38*k,5+2*k],-.78+k*.16,PI,j%7,'#ad8978')
+    spire([-84-14*k,12,-51-33*k],[3.8+2*k,70+38*k,5+2*k],-.78+k*.16,PI,j%7,'#847b8a')
   }
   for(let j=0;j<6;j++){
-    spire([-74-j*2,5,-56],[7.8,123+j*5,6],-.97+.038*j,PI,j,'#745d5c')
+    spire([-94-j*2,14,-56],[7.8,123+j*5,6],-.97+.038*j,PI,j,'#433947')
   }
-  for(let j=0;j<7;j++)spire([98+r(-8,8),0,-248],[r(4,9),r(21,41),6],.61,PI,j,'#a67d65')
+  for(let j=0;j<7;j++)spire([92+r(-8,8),0,-248],[r(4,9),r(17,35),6],.61,PI,j,'#a67d65')
   for(let j=0;j<95;j++){
     const a=j*2.399,d=r(497,752)
     stoneAt('#998ba1',[d*cos(a),-6,d*sin(a)],[r(14,69),r(5,17),r(15,44)],[.19,a,r(-.41,.39)],6,j%12)
@@ -53,8 +62,10 @@ function palace(){
   const white='#efebd9',lapis='#3537b7',gold='#c99745'
   const x=53,z=7,y=18.1
   const front=12.8
+  // Grade the forecourt towards the stairs. Keep the drum vertical.
+  const first=scene.children.length
   // Walkway on a masonry drum. Paving laid in concentric courses.
-  column('Limestone',white,[x,12.89,front],5.72,10.2,.94,72)
+  column('Limestone',white,[x,11.89,front],5.46,9.37,.94,72)
   for(let i=0;i<96;i++){
     const a=tau*i/96
     const place=(d,h)=>[x+d*sin(a),h,front+d*cos(a)]
@@ -64,22 +75,46 @@ function palace(){
     }
     if(a<1.78||a>4.23){
       for(let j=0;j<6;j++)block('Limestone',tone('#ab998b',r(.78,1.1)),place(5.39,y-.26-j*.39),[.348,.383,.28],[0,a,0])
-      if(a>.53&&a<tau-.53){
-        block('Limestone',white,place(5.377,y+.16),[.346,.5,.28],[0,a,0])
-        block('Copper',gold,place(5.377,y+.445),[.351,.063,.313],[0,a,0])
+      if(a>.99&&a<tau-.99){
+        block('Limestone',white,place(5.377,y+.037),[.346,.5,.28],[0,a,0])
+        block('Copper',gold,place(5.377,y+.312),[.351,.063,.313],[0,a,0])
         if(i%4===0)column('Limestone',white,place(5.377,y+.55),.12,1.1,.93,12)
       }
     }
   }
-  column('Azure',lapis,[x,y-.008,front],2.017,.101,1,96)
+  column('Azure',lapis,[x,y-.008,front],2.417,.113,1,96)
   for(let j=0;j<12;j++){
     const a=j*tau/12
     wire('Copper',gold,[[x,y+.094,front],[x+.89*sin(a+.22),y+.099,front+.89*cos(a+.22)],
-      [x+1.82*sin(a),y+.103,front+1.82*cos(a)],[x+.89*sin(a-.22),y+.11,front+.89*cos(a-.22)],[x,y+.094,front]],.045,5)
+      [x+2.23*sin(a),y+.103,front+2.23*cos(a)],[x+.89*sin(a-.22),y+.11,front+.89*cos(a-.22)],[x,y+.094,front]],.045,5)
   }
-  for(const d of [1.92,2.08,2.63,4.82])torus('Copper',gold,[x,18.114,front],d,.031,[PI/2,0,0],96)
+  for(const d of [2.32,2.48,2.77,4.82])torus('Copper',gold,[x,18.155,front],d,.031,[PI/2,0,0],96)
+  flush()
+  const grade=new T.Matrix4().makeTranslation(x,y,8.6)
+    .multiply(new T.Matrix4().makeRotationX(.155))
+    .multiply(new T.Matrix4().makeTranslation(-x,-y,-8.6))
+  const transform=new T.Matrix4()
+  for(const mesh of scene.children.slice(first)){
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,transform)
+      if(transform.elements[13]>14)mesh.setMatrixAt(i,transform.premultiply(grade))
+    }
+  }
   for(const side of [-1,1]){
     minaret(x+side*4.04,y-.5,z+.69,side<0?3.41:1.72,side<0?16.31:12.42,true)
+    if(side<0){
+      // White fluted lantern, blue dress course and tiled line at the eaves.
+      column('Plaster','#bbbddd',[48.96,31.86,7.69],3.49,4.06,.97,48)
+      for(let j=0;j<32;j++){
+        const a=tau*j/32
+        column('Limestone',white,[48.96+.78*sin(a),38.92,7.69+.78*cos(a)],.049,1.93,.82,5)
+        for(const k of [-1,1]){
+          const f=a+k*.083
+          rod('Limestone',white,[48.96+3.79*sin(f),33.91,7.69+3.79*cos(f)],
+            [48.96+3.61*sin(a),32.5,7.69+3.61*cos(a)],.067,.42,5)
+        }
+      }
+    }
     for(let i=0;i<4;i++){
       const u=x+side*(4.2+i*1.41),w=z-6.7-i*2.48
       minaret(u,5.6,w,1.37,17.2+i*.74)
@@ -114,12 +149,12 @@ function palace(){
     block('Copper',gold,pt(d,1.961),[.31,.042,.061],[0,0,a])
     if(i%3===0)oval('Glow','#82c9ff',pt(d,1.996),[.068,.064,.054],[],10)
   }
-  for(let j=0;j<3;j++){
-    const px=x-1.42+1.16*j,pz=front-.4+sin(j*5)
-    column('Cloth',['#886145','#4f6892','#be6239'][j],[px,y+.485,pz],.151,.83,.62,10)
-    oval('Shell','#b6905d',[px,y+1.021,pz],[.11,.137,.127])
-    for(const k of [-1,1])rod('Cloth','#a68054',[px+k*.11,y+.75,pz],[px+k*.241,y+.414,pz+.06],.057)
-    for(const k of [-1,1])rod('Bark','#462e21',[px+k*.084,y,pz],[px+k*.074,y+.29,pz],.058)
+  for(let j=0;j<6;j++){
+    const px=x+2.77*cos(j*2.19),pz=front-.4+2.38*sin(j*2.19),floor=y+.055-.156*(pz-8.6)
+    column('Cloth',['#886145','#4f6892','#be6239'][j%3],[px,floor+.485,pz],.151,.83,.62,10)
+    oval('Shell','#b6905d',[px,floor+1.021,pz],[.11,.137,.127])
+    for(const k of [-1,1])rod('Cloth','#a68054',[px+k*.11,floor+.75,pz],[px+k*.241,floor+.414,pz+.06],.057)
+    for(const k of [-1,1])rod('Bark','#462e21',[px+k*.084,floor,pz],[px+k*.074,floor+.29,pz],.058)
   }
   for(const side of [-1,1]){
     const u=x+4.04*side
@@ -225,7 +260,7 @@ function palace(){
     rod('Azure',lapis,pt(3.79,33.91),pt(3.61,32.61),.184,.04,6)
     rod('Copper',gold,pt(3.81,33.91),pt(3.62,32.6),.031,.62,6)
   }
-  column('Azure',lapis,[48.96,29.68,7.69],3.72,.55,1,64)
+  column('Azure',lapis,[48.96,29.68,7.69],3.77,.85,1,64)
   for(let i=0;i<19;i++){
     const a=PI*i/18
     const x=53+3.32*cos(a),y=20.21+3.32*sin(a)
@@ -240,18 +275,18 @@ function grove(){
     const u=x+k*r(5.4,13),w=z+r(-6,9),base=bed(u,w)
     if(base>8&&Math.hypot(u-54,w-12)>6.3&&!(u>46&&u<56&&w>11))bush(j%3?'#7b971d':'#cda52e',[u,base+.42,w],r(.51,2.3),j,true)
   }
-  tree(63.8,17.41,12.4,4.32,'#aaca16',-.19,true)
-  tree(47.51,16.31,8.41,8.62,'#c6a619',-.26,true)
+  tree(59.7,17.41,13.4,6.32,'#aaca16',-.19,true)
+  tree(46.51,16.31,8.41,7.12,'#c6a619',-.26,true)
   tree(70.2,15.84,13.4,15.34,'#385117',-.18,true)
-  tree(60.4,15.42,19.31,7.19,'#527610',-.12,true)
-  tree(47.21,16.13,10.14,5.19,'#b1b80f',-.25,true)
+  tree(58.9,15.82,20.31,9.19,'#527610',-.12,true)
+  tree(45.05,16.13,10.14,4.69,'#b1b80f',-.25,true)
   for(let i=0;i<145;i++){
     const x=r(54.1,63),z=r(15,22),y=bed(x,z)
-    if(y>3&&x>55.4&&Math.hypot(x-54,z-12)>5.9)bush(i%5?'#496729':'#899715',[x,y+.31,z],r(.41,1.24),i,true)
+    if(y>3&&x>52.4&&Math.hypot(x-54,z-12)>5.9)bush(i%5?'#496729':'#899715',[x,y+.31,z],r(.51,1.67),i,true)
   }
   for(let j=0;j<7;j++){
     const a=j*.16
-    const pt=t=>[71-t*(24+j*.48)+1.9*sin(t*4+j),14+(25.1+j*.26)*Math.sin(t*1.87),16+(.43-a)*6*t]
+    const pt=t=>[71-t*(17+j*.48)+1.9*sin(t*4+j),14+(23.6+j*.26)*Math.sin(t*1.87),16+(.43-a)*6*t]
     for(let i=0;i<10;i++){
       const t=i/10
       rod('Bark','#36241f',pt(t),pt(t+.1),.87*(1-t)**1.4,.72)
@@ -266,9 +301,9 @@ function grove(){
   }
   for(let i=0;i<42;i++){
     const x=r(43.1,52.1),z=r(12.6,19.2)
-    if(x>47)continue
+    if(x>44)continue
     const y=bed(x,z)
-    if(y>8)bush(i%7?'#889818':'#c05514',[x,y+.56,z],r(.47,1.17),i,true)
+    if(y>8&&z<15)bush(i%7?'#889818':'#c05514',[x,y+.56,z],r(.47,1.17),i,true)
   }
   for(let j=0;j<62;j++){
     const a=j*2.399,h=r(1.08,2.68)
@@ -282,21 +317,21 @@ function grove(){
 function rivers(){
   // Arches straddle a single channel. Footings sink into the submerged bed.
   for(let j=-1;j<=1;j++){
-    const x=62+17*j
-    span(x,5,-98,14.6,10.63,6.4,'#927563','#ccad83')
+    const x=62+19*j
+    span(x,5,-98,j===0?18.6:14.6,11.36,6.4,'#927563','#ccad83')
     for(const k of [-1,1]){
-      const u=x+8.5*k
-      column('Limestone','#968372',[u,.86,-98],2.01,10.34,.64,16)
+      const u=x+(j===0?10.5:8.5)*k
+      column('Limestone','#968372',[u,.86,-98],2.38,10.34,.64,16)
       if(k===1||j===-1)fraction(u,-98,4.28,j+3)
     }
   }
   for(const k of [-1,1])for(let j=0;j<9;j++){
-    const x=62+k*(25.5+j*2.2),z=-98
+    const x=62+k*(27.5+j*2.2),z=-98
     stoneAt('#8e725d',[x,4.6-j*.21,z],[3.64,10-j*.36,5.1],[.05,0,.018],7,j)
   }
   for(const side of [-1,1]){
     for(let j=0;j<28;j++){
-      const x=62+side*(25.14+j*.45),d=17.44-.236*j
+      const x=62+side*(27.14+j*.45),d=17.44-.236*j
       for(let k=0;k<7;k++)block('Limestone',tone('#c4a783',.81+.14*sin(k*j)),[x,d-.152,-98+(k-3)*.96],[.452,.341,.958])
       block('Masonry','#715a54',[x,d*.5-2.24,-98],[.466,d+3.92,6.31])
     }
@@ -306,13 +341,13 @@ function rivers(){
     const arch=[]
     for(let i=0;i<=48;i++){
       const t=i*PI/48
-      arch.push([62+(10+j*.54)*cos(t),5.7+(10.39+j*.76)*sin(t),-94.41])
+      arch.push([62+(12+j*.65)*cos(t),5.9+(11.21+j*.81)*sin(t),-94.41])
     }
     wire('Limestone',j===1?'#8a6b5f':'#d5ae69',arch,.167,8)
   }
   for(let k=0;k<9;k++){
     const a=PI*k/8
-    stoneAt('#695770',[54.5+2.84*cos(a),4.24,-96.1+2.47*sin(a)],[1.39,6.63,1.53],[],5,k)
+    stoneAt('#695770',[52+2.08*cos(a),4.24,-96.1+2.47*sin(a)],[1.61,6.63,1.53],[],5,k)
   }
   // An eroded land bridge separates the upstream pool from the foot of the falls.
   span(-9,2.74,-27,11.73,4.66,6.31,'#574859','#887060')
@@ -333,7 +368,7 @@ function rivers(){
     const d=Math.min(1,Math.abs(x-62)/30)
     const y=19.98-2.58*d*d+.42*fb(x*.45,z)
     for(const k of [-1,0,1]){
-      stoneAt(tone('#d2ad1f',r(.64,1)),[x,y-1.31,z+2.09*k],[.89,1.54,1.29],[0,.1,.08],3,i%5)
+      stoneAt(tone('#d2ad1f',r(.64,1)),[x,y-1.14,z+2.09*k],[.89,1.54,1.29],[0,.1,.08],3,i%5)
       if(i%7===0)bush('#cca12c',[x,y+.23,z+2.14*k],.43,k+1)
     }
   }
@@ -354,20 +389,21 @@ function rivers(){
   }
 }
 
-function cataract(x,z,height,dir){
+function cataract(x,z,height,dir,level=0){
   // Ballistic streamline. Conserve discharge as the water accelerates.
-  const speed=1.56,flight=Math.sqrt(2*(height+.34)/9.81)
-  const shelf=shape('fall'+height,()=>loft(32,10,(t,a,pole)=>{
+  const speed=2.29,flight=Math.sqrt(2*(height-level+.34)/9.81)
+  const shelf=shape('fall'+height+'-'+level,()=>loft(16,6,(t,a,pole)=>{
     const time=(1-t)*flight
-    const d=pole?0:Math.sqrt(speed/Math.hypot(speed,9.81*time))*(1+.097*sin(t*52))
-    return [cos(a)*d,height+.11-4.905*time*time,d*.32*sin(a)+speed*time,tone('#c3fbff',.88+.11*sin(17*t+a))]
+    const d=pole?0:Math.sqrt(speed/Math.hypot(speed,9.81*time))*(1+.097*sin(t*21))
+    return [cos(a)*d+.54*sin(t*11)*(1-t),height+.11-4.905*time*time,d*.32*sin(a)+speed*time,tone('#c3fbff',.88+.11*sin(17*t+a))]
   }))
   for(let j=0;j<23;j++){
-    const u=(j-11)*.119,flow=.79+.25*sin(j*2.31)
-    cast(shelf,j%5?'Glacier':'Foam','#b3f5ff',[x+cos(dir)*u,0,z-sin(dir)*u],[r(.082,.218),1,flow],[0,dir,0])
-    for(let i=0;i<14;i++){
-      const a=r(0,tau),d=r(.11,1.69)
-      oval('Foam','#bef6ff',[x+u*cos(dir)+speed*flight*sin(dir)*flow+d*cos(a),r(.02,.42),z-u*sin(dir)+speed*flight*cos(dir)*flow+d*sin(a)],[.17,.07,.211],[],6)
+    const u=(j-11)*.098,flow=.94+.17*sin(j*2.31)+.27*cos(j*.54)
+    if(j===3||j===4||j===10||j===17)continue
+    cast(shelf,j%4?'Glacier':'Foam','#b3f5ff',[x+cos(dir)*u,0,z-sin(dir)*u],[r(.055,.163),1,flow],[0,dir,0])
+    for(let i=0;i<5;i++){
+      const a=r(0,tau),d=r(.11,1.32)
+      oval('Foam','#bef6ff',[x+u*cos(dir)+speed*flight*sin(dir)*flow+d*cos(a),level+r(.02,.215),z-u*sin(dir)+speed*flight*cos(dir)*flow+d*sin(a)],[.217,.105,.24],[],6)
     }
   }
 }
@@ -375,7 +411,7 @@ export function compose(){
   const grid=landscape()
   peaks()
   windsong()
-  const lots=town(-45,9.72,-211,36)
+  const lots=town(-41,7.86,-211,31)
   rivers()
   court(palace)
   grove()
@@ -393,7 +429,7 @@ export function compose(){
     stoneAt('#bb9e69',[x,h-.06,z],[2.89,.86,3.18],[.11,.27,.1],5,j)
   }
   // Pale braided currents in the two pools. Break at dry shoals.
-  for(const [cx,cz,length,drift] of [[2,-115,59,-.15],[41,-20,33,-.21]]){
+  for(const [cx,cz,length,drift] of [[3,-110,69,-.15],[37,-22,42,.06]]){
     for(let j=0;j<5;j++){
       let run=[]
       for(let k=0;k<=90;k++){
@@ -401,7 +437,7 @@ export function compose(){
         const x=cx+drift*(z-cz)+(j-2)*2.68+3.4*sin(10*u+.32*j)+1.48*fb(u*9,2.3*j)
         if(banks(x,z)<-1.9&&k<90)run.push([x,.048,z])
         else{
-          if(run.length>4)wire('Foam','#d3fcff',run,.087+.083*(j%2),5)
+          if(run.length>4)wire('Foam','#d3fcff',run,.131+.095*(j%2),5)
           run=[]
         }
       }
@@ -412,7 +448,7 @@ export function compose(){
     if(y<5||y>16||(z>8&&x>44&&x<59)||Math.hypot(x-54,z-7)<10||abs(x-road(z))<.91)return NaN
     return y
   }
-  const tuftCount=meadow(field,31100,()=>[r(-34,66),r(-78,28),r(.09,.24)],['#cdad12','#fbed49'])
+  const tuftCount=meadow(field,13400,()=>[r(-34,66),r(-78,28),r(.13,.31)],['#cdad12','#fbed49'])
   for(let j=0;j<78;j++){
     const x=r(-67,111),z=r(-181,49),y=field(x,z)
     if(!Number.isFinite(y)||fb(x*.071,z*.04)<.27)continue
@@ -436,16 +472,16 @@ export function compose(){
     const x=r(36.6,87.37)
     const z=-98+(i%2?3:-3)+r(-.41,.41)
     const size=r(.08,.39)
-    stoneAt(tone('#ccb364',r(.64,1.13)),[x,19.42,z],[size*1.62,size*.81,size],[],3,i%7)
-    if(i%6===0)bush('#cca620',[x,19.12,z],size*1.54,i)
+    stoneAt(tone('#ccb364',r(.64,1.13)),[x,19.94-2.58*((x-62)/30)**2,z],[size*1.62,size*.81,size],[],3,i%7)
+    if(i%6===0)bush('#cca620',[x,19.88-2.58*((x-62)/30)**2,z],size*1.54,i)
   }
   for(let i=0;i<91;i++){
     const x=r(42.1,55.1),z=r(11.6,19.4),y=bed(x,z)
-    if(y<8||x>47)continue
+    if(y<8||x>43||z>15)continue
     bush(i%6?'#91b527':'#c36926',[x,y+.21,z],r(.19,.89),i)
   }
   // Broken columnar basalt around the terrace and below the aqueduct.
-  for(const [cx,cz,y,len,step] of [[39.8,3,16,23,.59],[42.1,15.8,15.9,11,.52],[74,-85,11,15,.86],[26,-9,8.8,12,.59]]){
+  for(const [cx,cz,y,len,step] of [[39.8,3,16,23,.59],[39.9,14.8,14.1,8,.52],[74,-85,11,15,.86],[26,-9,8.8,12,.59]]){
     for(let j=0;j<len;j++){
       const x=cx+j*step*(cz===3?.21:1),z=cz+j*step*(cz===3?1:.16)
       const h=y+r(-4.9,.9),s=r(.42,1.61)
@@ -456,7 +492,7 @@ export function compose(){
   }
   // Small scree and ochre ground cover at the feet of the piers.
   for(let i=0;i<320;i++){
-    const x=r(38.24,46.3),z=r(4,15),y=bed(x,z)
+    const x=r(38.24,46.3),z=r(4,12.6),y=bed(x,z)
     if(y<2.4)continue
     const s=r(.09,.54)
     stoneAt(tone('#765550',r(.55,.95)),[x,y,z],[s*1.4,s,s],[],3,i%5)
@@ -467,34 +503,84 @@ export function compose(){
     const x=-28+j*1.04
     stoneAt('#715954',[x,3.63,-26],[1.52,6.42,2.31],[0,.038,.016],6,j)
   }
-  cataract(-19.3,-23,9.69,0)
-  cataract(-8.14,-24,9.53,0)
+  cataract(-18.7,-23.4,9.69,.24,4.72)
+  cataract(-21.06,-22.94,9.69,-.32,4.72)
   for(let j=0;j<8;j++){
     stoneAt('#776c74',[-21.3+j*.85,3.6,-104],[1.92,5.81,2.77],[.13,0,.15],6,j)
   }
-  cataract(-18.2,-101.3,9.22,0)
+  cataract(-18.2,-101.3,10.84,.21)
+  cataract(-29,-101.55,11.14,-.31)
+  cataract(-19.04,-9.96,4.72,.14)
+  cataract(38.94,-9.04,8.9,-.26,7.48)
+  cataract(37.74,-1.7,7.48,-.24,6.11)
+  cataract(36.2,5.07,6.11,-.14)
+  shelves()
+  for(const [x,z,h] of [[53,23,5.3],[54,24.8,5.7],[57.9,22.6,6.8],[58.5,20.3,8.6],[53,21.7,6.3],[56.4,21,7.3]]){
+    const y=bed(x,z)
+    tree(x,y-.18,z,h,'#47751f',-.12,true)
+  }
+  // Arching boughs descend behind the tower. The outer fork crosses
+  // the roof, thinner stems support the leaf clusters.
+  for(let i=0;i<5;i++){
+    const front=i===0
+    const at=t=>[68-t*(front?22:11+i*1.35),33.1+(front?12.41:6.38)*sin(2.19*t)+.65*sin(i*3+t*9),
+      16-t*(front?-3:17+i*1.34)]
+    for(let j=1;j<=12;j++){
+      const p=at((j-1)/12),q=at(j/12)
+      rod('Bark','#352120',p,q,(front?1.81:1.19)*(1-j*.067),.84,8)
+      if(j<4)continue
+      const twig=[q[0]-2.74,q[1]+1.27*sin(j+i),q[2]+2.42*cos(j)]
+      rod('Bark','#3f3025',q,twig,.21,.17,6)
+      bush(i%2?'#4f7024':'#324d23',twig,front?1.47:2.02,i+j,true)
+    }
+  }
+  // The belfry rises above the western arcade.
+  span(42.35,27.69,5.9,1.29,.93,1.13,'#fff4ec','#eae1d8')
+  for(const k of [-1,1])column('Plaster','#fffaf2',[42.35+k,22.27,5.9],.47,10.98,.81,10)
+  rod('Copper','#987432',[42.35,30.26,5.9],[42.35,31.33,5.9],.047,.93)
+  rod('Copper','#987432',[42.03,30.96,5.9],[42.67,30.96,5.9],.05,.97)
+  // Dark canopy just behind the slate roof, with a break around the finial.
+  tree(68,14,-7,23.4,'#2e501e',-.31,true)
+  tree(65.3,13,-5,19.4,'#7a8823',-.09,true)
+  tree(54.6,16.6,19.1,8.21,'#314c0c',-.21,true)
+  tree(56.3,16.6,18.2,7.74,'#4c660d',-.15,true)
+  // A bent fork above the loggia, clear of the lantern.
+  const limb=t=>[61-t*17,34.31+9.33*t+.62*sin(8*t),19.7+1.12*sin(t*5)]
+  for(let i=0;i<12;i++){
+    const u=i/12
+    rod('Bark','#2f211e',limb(u),limb(u+1/12),1.38-.94*u,.94,9)
+    if(i>6){
+      const [x,y,z]=limb(u)
+      const tip=[x-1.96,y+.23*sin(i*5),z+.61*cos(i)]
+      rod('Bark','#37281e',[x,y,z],tip,.23,.28,6)
+      bush('#33551d',tip,1.36,i,true)
+    }
+  }
+  // A second opening at the upper end of the flagged causeway.
+  span(45.37,20.25,8.76,1.66,1.32,.72,'#ede8fa','#e1dcce')
+  for(const k of [-1,1])column('Plaster','#fff9ef',[45.37+1.06*k,17.61,8.76],.28,5.39,.9,10)
   return {title:'Thung lũng hoàng kim',views:[{n:0,eye:[0,31,80],target:[0,26.6,20]}],
-    sail:[-21.68,32.62,54],grid,lots,foliage:{tuftCount},water:{level:0,near:125,far:880,tint:[.001,.29,.42]},fov,aspect:1920/476,
+    sail:[-21.68,32.62,54],grid,lots,foliage:{tuftCount},water:{level:0,near:125,far:880,tint:[.001,.34,.46]},fov,aspect:1920/476,
     sun:sun.toArray(),near:.18,far:1600,mist:[72,1020],haze:.32,air:[.8,.66,1.17],
-    horizon:[11.3,5.47,9.74],zenith:[.55,.2,2.1],cloud:[12.6,8.43,11.83],skylight:.48,skyHeight:.137,skySign:1,cloudStrength:.09,
+    horizon:[12.3,4.72,8.17],zenith:[.41,.18,2.18],cloud:[12.6,8.43,11.83],skylight:.48,skyHeight:.113,skySign:1,cloudStrength:.16,
     // Point-light index, mist radius in metres, peak scattered radiance.
-    halo:[[9,47,2.02,.86,.87],[10,46,1.84,.86,1.38],[23,69,.54,.33,.71],
-      [26,5.4,1.03,.58,.4],[17,4.6,1.36,.61,.52],[13,10,1.21,.53,.46],
-      [2,28,.27,.16,.43],[25,20,.16,.19,.26],[5,49,.19,.11,.12]],
-    lights:[[45,26,9,10600,1,.83,.56,4.1],[55,20.33,10,1130,.33,.59,1,1.7],
-      [-42,29,-201,579000,.82,.77,1,12],[6,28,-17,28100,1,1,.028,11],[-115,71,-217,501000,.56,.82,1,26],
-      [83,30,-105,211000,1,.68,.38,13],[32,11,-21,12910,.95,.66,.46,10],
+    halo:[[9,50,2.75,1.13,1.4],[10,45,2.73,1.15,1.73],[23,81,.36,.31,.86],
+      [26,5.54,1.07,.75,.66],[17,4.16,.97,.53,.68],[13,10.5,3.16,1.73,1.92],
+      [2,18,.23,.21,.6],[25,23,.22,.29,.39],[5,49,.19,.11,.12]],
+    lights:[[45,26,9,24300,1,.83,.56,4.1],[53,22.33,16,3470,.29,.47,1,1.7],
+      [-42,29,-201,710000,.82,.77,1,12],[6,23,-23,93500,1,.93,.001,11],[-115,71,-217,327000,.56,.82,1,26],
+      [83,30,-105,146000,1,.68,.38,13],[32,11,-21,1200,.95,.66,.46,10],
       [-165,92,-293,1581000,1,.59,.61,30],[-18,88,-269,426000,.86,.95,1,21],
-      [-157,82,-259,1880000,1,.62,.73,20],[37,64,-240,1280000,1,.61,.73,20],
-      [206,103,-339,4730000,1,.73,.84,43],[-13,31,59,1750,1,.68,.46,3.4],
-      [40,8,5,43200,1,.58,.36,6.1],[-13,13,-27,34000,.67,.87,1,8.2],
-      [-60,37,-22,161900,.56,.73,1,16],[-104,51,-29,174000,1,.59,.42,15],
-      [46.4,31.4,10,17400,1,.68,.42,3.2],[55,23,13,860,.57,.68,1,3.4],
-      [-183,81,-301,5310000,1,.69,.75,19],[49,71,-396,6560000,1,.72,.8,27],
-      [-98,29,-39,225500,1,.83,.74,15],[41,27,4,20700,1,.77,.48,4],
-      [171,64,-273,1610000,1,.72,.84,31],
-      [-88,42,-79,357000,1,.7,.5,12],[-18,11,-34,29500,.79,.94,1,7],
-      [-40,25.3,35,18600,1,.72,.58,6],[182,80,-299,1350000,1,.64,.76,25],
-      [59,27,19,767,.7,.82,1,4.8],[-68,15,-31,82000,.57,.78,1,13]],
+      [-157,82,-259,1880000,1,.62,.73,20],[37,64,-240,1320000,1,.61,.73,20],
+      [192,103,-339,2680000,1,.73,.84,43],[-16,30,57,1250,1,.69,.55,3.4],
+      [40,6,3,109000,1,.58,.36,6.1],[-13,13,-27,30300,.67,.87,1,8.2],
+      [-60,37,-22,86200,.56,.73,1,16],[-104,51,-29,86200,1,.59,.42,15],
+      [47.4,29.4,10,15800,1,.68,.42,3.2],[55,23,13,860,.57,.68,1,3.4],
+      [-183,81,-301,1730000,1,.69,.75,19],[49,71,-396,3720000,1,.72,.8,27],
+      [-98,29,-39,74000,1,.83,.74,15],[41,27,4,48200,1,.77,.48,4],
+      [171,64,-273,3150000,1,.72,.84,31],
+      [-88,42,-79,119000,1,.7,.5,12],[-18,11,-34,29500,.79,.94,1,7],
+      [-40,25.3,35,23800,1,.72,.58,6],[182,80,-299,1420000,1,.64,.76,25],
+      [59,27,19,1180,.7,.82,1,4.8],[-68,15,-31,24000,.57,.78,1,13]],
   }
 }

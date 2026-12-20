@@ -1,4 +1,5 @@
-import {T,shape,scene,flush,r,fb,noise,color,sin,cos,tau,PI,abs,loft,cast,wire,torus,block,stoneAt,column,oval,tone} from './form.js'
+import {T,shape,scene,flush,r,fb,noise,color,sin,cos,tau,PI,abs,loft,cast,wire,torus,block,column,oval,tone} from './form.js'
+import {stoneAt} from './outcrop.js'
 import {cumulus,billow} from './clouds.js'
 import {bed,banks} from './basin.js'
 
@@ -9,8 +10,8 @@ export function court(build){
   const begin=scene.children.length
   build()
   flush()
-  const turn=new T.Matrix4().makeTranslation(56.4,0,6.7)
-    .multiply(new T.Matrix4().makeRotationY(-.58))
+  const turn=new T.Matrix4().makeTranslation(57.15,.43,6.7)
+    .multiply(new T.Matrix4().makeRotationY(-1.035))
     .multiply(new T.Matrix4().makeTranslation(-53,0,-7))
   const matrix=new T.Matrix4()
   for(const mesh of scene.children.slice(begin)){
@@ -59,7 +60,7 @@ export function cloister(){
     const a=i*PI
     const points=Array.from({length:41},(_,n)=>{
       const t=a+n*PI/40,d=1.49+.26*cos(6*t)
-      return [53+sin(t)*d,18.187,12.8+cos(t)*d]
+      return [53+sin(t)*d,18.187-.156*(4.2+cos(t)*d),12.8+cos(t)*d]
     })
     wire('Copper','#ebce79',points,.026,6)
   }
@@ -85,54 +86,54 @@ export function cloister(){
   // Curving parapet and flight of stairs descending from the gate.
   for(let j=0;j<36;j++){
     const a=j*.037,t=j*.35
-    const x=53+9.46*(1-cos(a)),y=18.08-.167*j,z=17.67+9.46*sin(a)
-    block('Masonry','#777485',[x,y*.5-1.6,z],[4.21,y+2.6,.529],[0,a,0])
+    const x=53+9.46*(1-cos(a)),y=16.74-.128*j,z=17.67+9.46*sin(a)
+    block('Masonry','#777485',[x,y*.5-1.6,z],[5.05,y+2.54,.529],[0,a,0])
     for(let i=0;i<8;i++){
-      const u=(i-3.5)*.52
-      block('Limestone',tone('#9499ad',(.51-.012*j)+.15*noise(i,t)),[x+u*cos(a),y-.153,z-u*sin(a)],
-        [.518,.31,.419-.034*u],[0,a,0])
+      const u=(i-3.5)*.623
+      block('Limestone',tone('#a9a8b5',(.69-.016*j)+.21*noise(i,t)),[x+u*cos(a),y-.116,z-u*sin(a)],
+        [.607,.25,.36-.039*u],[.334,a,0])
     }
     for(const k of [-1,1]){
-      const px=x+2.14*k*cos(a),pz=z-2.14*k*sin(a)
-      block('Masonry','#383649',[px,y-5.12,pz],[.44,11.54,.51],[0,a,0])
-      block('Limestone',tone('#9e958f',.51-.013*j),[px,y+.71,pz],[.516,.191,.473],[0,a,0])
-      if(j%7===0)column('Copper',brass,[px,y+.93,pz],.117,.32,.6,12)
+      const px=x+2.53*k*cos(a),pz=z-2.53*k*sin(a)
+      block('Masonry','#383649',[px,y-5.12,pz],[.37,10.64,.51],[0,a,0])
+      block('Limestone',tone('#5565a7',.86-.019*j),[px,y+.28,pz],[.516,.121,.459],[.3,a,0])
+      if(j%7===0)column('Copper',brass,[px,y+.47,pz],.117,.32,.6,12)
     }
   }
 }
 
 export function spire(p,s,lean,spin,j,base){
   const section=(t,a,pole)=>{
-    const q=a+.24*sin(t*4.24+j)+.21*t
+    const q=a+.24*sin(t*4.24+j)+.34*t
     const grain=fb(cos(a)*6.4+j*7+t,sin(a)*5.4+t*3)
     const planes=abs(sin(5*q+.15*cos(8*q)))**.46
-    const split=.27*abs(sin(11*q))+.2*planes
+    const split=.19*abs(sin(6*q))+.25*planes
     const width=pole?0:sin(t*PI)**.73*(1.29-.28*t)
-    const d=width*(.58+split+.23*grain+.098*noise(t*16,13*q))
-    const h=t+width*(.044*grain+.093*cos(4*q+.31*sin(t*8)))
+    const d=width*(.58+split+.26*grain+.098*noise(t*16,13*q))
+    const h=t+width*(.044*grain+.05*cos(4*q+.31*sin(t*8)))
     const blade=sin(q*10.3+t*3.1+j)
     const edge=abs(blade)**18
-    const tint=color('#345792').lerp(color('#bad2ed'),.27+.34*t+.26*grain)
-    tint.lerp(color('#73faff'),.71*edge)
-    return [d*cos(q)+2.02*t*t+.54*sin(7*t+j)+.185*sin(17*t+j),h,d*sin(q)+.22*sin(9*t),tint.multiplyScalar(.32+.63*planes+.4*grain)]
+    const tint=color('#64637a').lerp(color('#d8e0ff'),.27+.34*t+.26*grain)
+    tint.lerp(color('#73faff'),.72*edge)
+    return [d*cos(q)+1.88*t*t+.29*sin(7*t+j)+.096*sin(17*t+j)+.035*sin(23*t+j),h,d*sin(q)+.22*sin(9*t),tint.multiplyScalar(.47+.57*planes+.43*grain)]
   }
   const angle=[.072*sin(j),spin,lean]
-  const g=shape('kyanite'+j,()=>loft(68,52,section))
-  cast(g,'Glacier',base,p,s,angle)
+  const g=shape('kyanite'+j,()=>loft(34,24,section))
+  cast(g,p[2]>-115||j%3?'Rock':'Glacier',base,p,s,angle)
   // Inclusions follow each blade's warped section and inherit its complete transform.
   // Taper both ends into the rock. Forks split off at the same longitudinal station.
   if(p[2]>-100)return
   for(let seam=0;seam<3;seam++){
-    const ridge=shape('kyanite-seam'+j+'-'+seam,()=>loft(55,6,(u,b,pole)=>{
-      const t=.295+.048*sin(7*j)+u*(seam===1?.51:.636)
+    const ridge=shape('kyanite-seam'+j+'-'+seam,()=>loft(24,4,(u,b,pole)=>{
+      const t=.24+.048*sin(7*j)+u*(seam===1?.51:.636)
       const a=4.22+.56*sin(6*t+j)+.15*sin(16*t+3*j)+.047*sin(47*t)+
         (seam===1?1.5*Math.max(0,t-.54):seam===2?-2.42:0)
       const [x,y,z]=section(t,a,false)
-      const w=pole?0:(seam?.015:.021)*sin(PI*u)**.51*(1+.31*sin(64*t))
+      const w=pole?0:(seam?.011:.017)*sin(PI*u)**.51*(1+.31*sin(64*t))
       const d=.012+w*cos(b)
-      return [x+cos(a)*d,y+w*.14*sin(b),z+sin(a)*d,tone('#ecffff',.65+.34*sin(PI*u))]
+      return [x+cos(a)*d,y+w*.078*sin(b),z+sin(a)*d,tone('#ecffff',.65+.34*sin(PI*u))]
     }))
-    cast(ridge,'Glow',seam===2?'#fff2fa':'#4aeaff',p,s,angle)
+    cast(ridge,'Glow',seam===2?'#fff2fa':'#8ac6de',p,s,angle)
   }
 }
 
@@ -154,37 +155,42 @@ export function terraces(){
       stoneAt(tint,[x-d*sin(angle),h,z-d*cos(angle)],[length,.71*step,r(.8,1.74)],[.054,angle,.041*noise(z,x)],4,k%5)
     }
   }
-  for(const [x,y,z,s] of [[-245,71,-419,43],[-174,69,-354,26],[39,79,-461,29],[89,63,-437,26],[168,48,-481,22],[-41,23,-353,16]]){
+  for(const [x,y,z,s] of [[-245,71,-419,24],[-174,69,-354,26],[39,79,-461,15],[89,63,-437,21],[168,48,-481,22],[-41,23,-353,16]]){
     cumulus(x,y,z,s,'#fff1f7')
   }
   for(let j=0;j<164;j++){
     const a=j*tau/164
     const x=56+15.31*cos(a),z=3+16.67*sin(a),y=bed(x,z)
-    if(y<2.1||z>13&&x>46&&x<54)continue
+    if(y<2.1||z>13&&x>41&&x<54)continue
     const s=r(1.41,3.19)
     stoneAt(tone('#776276',r(.71,1.19)),[x,y*.38-1.21,z],[s,y*.58,s*.93],[.16,a,.22],6,j%7)
   }
-  cumulus(36,1,-5,6.1,'#fff6ed')
-  cumulus(36,5,4,5.8,'#fff1ee')
-  cumulus(-125,14,-37,7,'#fbf6ff')
-  cumulus(-140,22,-55,10,'#fbf6ff')
+  cumulus(38,1.6,-5,5.4,'#fff6ed')
+  cumulus(36,4,4,5.1,'#fff1ee')
+  cumulus(-110,17,-37,6.1,'#fbf6ff')
+  cumulus(-123,20,-55,7,'#fbf6ff')
   for(let k=0;k<54;k++){
     billow([r(-406,427),r(32,64),r(-610,-535)],[r(21,60),r(2.11,7.77),r(6,16)],k,'#fff1f9',6)
   }
-  cumulus(-188,72,-282,23,'#fff1ef')
+  cumulus(-188,72,-282,18,'#fff1ef')
   cumulus(62,52,-332,18,'#fff1ef')
   for(let j=0;j<82;j++){
     const x=j%2?-198:61, z=j%2?-307:-375
     const s=r(1.8,7.4),a=j*2.399
-    billow([x+sin(a)*r(24,54),r(38,77),z+cos(a)*27],[s*1.6,s,s],j,'#fffbff',5)
+    billow([x+sin(a)*r(20,47),r(40,83),z+cos(a)*27],[s*1.48,s,s],j,'#fffbff',5)
+  }
+  // Thin trailing cloud streets break up the gap between distant cumuli.
+  for(let j=0;j<21;j++){
+    const x=-232+21.7*j,y=49+14*sin(j*.88)
+    billow([x,y,-503+sin(4*j)*33],[22+6*cos(j),1.1+.64*sin(3*j),4],j,'#fff0fe',3)
   }
   // Wind carries a handful of copper leaves from the grove across the stream.
-  const leaf=loft(13,10,(t,a,pole)=>{
+  const leaf=loft(8,6,(t,a,pole)=>{
     const s=pole?0:sin(t*PI)**.79
     return [.46*s*cos(a),t,.046*s*sin(a)+.28*t*t+.2*s*abs(cos(a)),tone('#fcca47',.54+.46*t)]
   })
   for(let i=0;i<66;i++){
     const a=r(0,tau),s=r(.054,.321)
-    cast(leaf,'Leaves',i%3?'#ff8631':'#ffcd4c',[r(-12,1),r(21.4,23.91)+.22*cos(a),r(40,48)],[s,s,s],[a,r(0,tau),r(-2,1.1)])
+    cast(leaf,'Leaves',i%3?'#ff8631':'#ffcd4c',[r(-12,3),r(20.2,21.61)+.22*cos(a),r(40,48)],[s,s,s],[a,r(0,tau),r(-2,1.1)])
   }
 }

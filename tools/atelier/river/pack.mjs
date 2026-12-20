@@ -129,7 +129,7 @@ const foliage=design?.foliage??{...plants(lots),...riverLife(lots)}
 flush()
 if(!design||design.water){
 const waves=stone(1,true).normalMap
-const seaGeo=new T.PlaneGeometry(2,2,192,640).rotateX(-Math.PI/2)
+const seaGeo=new T.PlaneGeometry(2,2,192,id==='A01'?240:640).rotateX(-Math.PI/2)
 const xyz=seaGeo.attributes.position
 function shore(u,r){
   if(design)return u*design.water.near+Math.sign(u)*(design.water.far-design.water.near)*Math.pow(Math.abs(u),12)

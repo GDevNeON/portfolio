@@ -1,14 +1,19 @@
 import {T,v,cast,faces,shape,rod,color,PI,sin,cos,r,tone,tau,fb,max,min} from './form.js'
 
-function bunch(seed,leaflets=270){
-  return shape('bunch'+seed+'_'+leaflets,()=>{
+function bunch(seed,leaflets=270,density=1){
+  return shape('bunch'+seed+'_'+leaflets+'_'+density,()=>{
     const p=[],cs=[],ix=[]
     for(let i=0;i<leaflets;i++){
+      if(i>=Math.ceil(leaflets*density)){
+        // Maintain the random sequence for subsequent plants and terrain.
+        for(let sample=0;sample<8;sample++)r()
+        continue
+      }
       const a=i*2.399+.57*seed,t=r(-.99,.99),s=r(.32,1),u=Math.sqrt(1-t*t)
       const base=v(u*cos(a)*s,t*s*.68,sin(a)*u*s)
       const pitch=r(-.42,1.05)+t*.77
-      const side=v(-sin(a),0,cos(a)).multiplyScalar(r(.042,.115))
-      const d=v(cos(a),pitch,sin(a)).normalize().multiplyScalar(r(.18,.4))
+      const side=v(-sin(a),0,cos(a)).multiplyScalar(r(.042,.115)/Math.sqrt(density))
+      const d=v(cos(a),pitch,sin(a)).normalize().multiplyScalar(r(.18,.4)/density**.19)
       const mid=base.clone().addScaledVector(d,.51),tip=base.clone().add(d)
       tip.y-=r(.036,.11)
       const corner=p.length/3
@@ -20,10 +25,10 @@ function bunch(seed,leaflets=270){
     return faces(p,cs,ix)
   })
 }
-export function bush(c,p,s,j=0,dense=false){
-  cast(bunch(j%4,dense?420:96),'Leaves',c,p,[s,s*r(.65,1.15),s],[r(-.23,.23),r(0,tau),.1])
+export function bush(c,p,s,j=0,dense=false,density=1){
+  cast(bunch(j%4,dense?420:96,density),'Leaves',c,p,[s,s*r(.65,1.15),s],[r(-.23,.23),r(0,tau),.1])
 }
-export function tree(x,y,z,height,green='#76a042',lean=.18,rich=false){
+export function tree(x,y,z,height,green='#76a042',lean=.18,rich=false,density=1){
   const at=(a,b,c)=>v(x+a*height,y+b*height,z+c*height)
   const bark='#4b3428'
   let last=at(0,-.12,0)
@@ -45,7 +50,7 @@ export function tree(x,y,z,height,green='#76a042',lean=.18,rich=false){
         const b=a+.86*(k%2?1:-1),q=joint.clone().lerp(tip,(k+1)/(rich?4:2))
         const end=q.clone().addScaledVector(v(cos(b),r(.02,1.28),sin(b)),height*r(.045,.13))
         rod('Bark',bark,q,end,height*.005,.35,5)
-        bush(tone(green,r(.66,1.26)),end,height*r(.064,.148),i+k,rich)
+        bush(tone(green,r(.66,1.26)),end,height*r(.064,.148),i+k,rich,density)
       }
     }
     last=next

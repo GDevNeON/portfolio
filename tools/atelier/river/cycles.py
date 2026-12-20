@@ -121,8 +121,15 @@ if 'zenith' in settings:
     axis=node('ShaderNodeSeparateXYZ',-1240,-180)
     put(axis,0,coord)
     elevation=op(-1010,-180,'MULTIPLY',axis.outputs[2],settings.get('skySign',-1.))
-    coverage=noise(-1240,-580,coord,6.5,6,.6,.28)
-    fine=noise(-1250,-990,coord,26.,4,.58,.18)
+    weather=coord
+    if valley:
+        wind=node('ShaderNodeVectorMath',-1450,-680)
+        wind.operation='MULTIPLY'
+        put(wind,0,coord)
+        put(wind,1,(.91,1.3,5.9))
+        weather=wind.outputs[0]
+    coverage=noise(-1240,-580,weather,6.5,6,.6,.28)
+    fine=noise(-1250,-990,weather,26.,4,.58,.18)
     vapor=op(-820,-580,'ADD',coverage,op(-1030,-780,'MULTIPLY',fine,.22))
     band=remap(-620,-580,vapor,.588,.837,0.,settings.get('cloudStrength',.7))
     grad=remap(-760,-180,elevation,-.015,settings.get('skyHeight',.39),0.,1.)
@@ -132,7 +139,7 @@ if 'zenith' in settings:
     if finish and name in ('A01','A03','A04','A07','A09'):
         # Set diffuse fill independently of camera-visible sky luminance.
         path=node('ShaderNodeLightPath',-400,-820)
-        fill={'A01':.35 if valley else 1.52,'A03':1.94,'A04':1.8,'A07':1.16,'A09':1.68}[name]
+        fill={'A01':.448 if valley else 1.52,'A03':1.94,'A04':1.8,'A07':1.16,'A09':1.68}[name]
         indirect=path.outputs['Is Diffuse Ray']
         if name=='A04':
             indirect=op(-200,-1040,'MAXIMUM',indirect,path.outputs['Is Volume Scatter Ray'])
@@ -282,12 +289,13 @@ def material(kind,source):
             put(shoal,0,pos)
             tint=(*settings['water']['tint'],1.)
             outer=remap(-750,-910,shoal.outputs[0],-63.,-32.,1.,0.)
-            put(bs,'Specular IOR Level',remap(310,-990,outer,0.,1.,.124,.014))
-            put(bs,'Roughness',.24)
+            put(bs,'Specular IOR Level',remap(310,-990,outer,0.,1.,.124,.003))
+            put(bs,'Roughness',remap(330,-1180,outer,0.,1.,.24,.46))
+            put(bs,'Transmission Weight',remap(340,-1350,outer,0.,1.,.18,.013))
             # Reduce the reflected horizon in deep water. Retain surface
             # structure from the current and the normal map.
-            pool=remap(-280,-1040,noise(-600,-1310,pos,.12,4,.64,.39),.36,.64,.28,1.58)
-            base_water=mix(-150,-790,outer,tint,(.002,.015,.071,1))
+            pool=remap(-280,-1040,noise(-600,-1310,pos,.165,5,.68,.46),.394,.608,.21,1.67)
+            base_water=mix(-150,-790,outer,tint,(.006,.031,.088,1))
             put(bs,'Base Color',mix(120,-810,1.,base_water,pool,'MULTIPLY'))
         put(bs,'Normal',bump(140,0,.74,.069,h,normal))
     else:
@@ -332,6 +340,16 @@ def material(kind,source):
         if kind in ('Land','Rock','Plaster','Limestone','Ridge'):
             stain=remap(-800,1390,noise(-1180,1390,pos,1.86,5,.66,.42),.35,.66,.12,1.22)
             paint=mix(450,1240,.39,paint,stain,'MULTIPLY')
+        if valley and kind in ('Land','Rock','Glacier'):
+            # Striations follow the bedding plane. Break the grain at
+            # several scales instead of subdividing the solid.
+            field=node('ShaderNodeVectorMath',-1690,-2740)
+            field.operation='MULTIPLY'
+            put(field,0,pos)
+            put(field,1,(.41,2.7,.91) if kind=='Land' else (1.59,1.33,.24))
+            cuts=noise(-1350,-2740,field.outputs[0],1.32,5,.59,.27)
+            marked=remap(-990,-2740,cuts,.39,.61,.36,1.41)
+            paint=mix(585,1620,.57,paint,marked,'MULTIPLY')
         put(bs,'Base Color',paint)
         rough=remap(140,40,grain,.26,.64,.55,.96)
         if 'metallicRoughnessTexture' in pbr:
@@ -597,7 +615,7 @@ image=bloom.outputs[0]
 if valley:
     hue=node('CompositorNodeHueSat',160,80)
     put(hue,'Image',image)
-    put(hue,'Saturation',1.15)
+    put(hue,'Saturation',1.095)
     image=hue.outputs[0]
 put(node('NodeGroupOutput',420,80),0,image)
 sc.render.filepath='//'+name+'.png'

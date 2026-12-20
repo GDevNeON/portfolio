@@ -12,48 +12,53 @@ export function east(z){
 const gauss=(x,z)=>Math.exp(-x*x-z*z)
 export function banks(x,z){
   const fork=west(z),gorge=east(z)
-  const a=abs(x-fork)-9.8-3*cos(.061*z)-4.6*sin(.027*z-.32)
-  const b=abs(x-gorge)-12.2-2.1*sin(.068*z+.17)-15*gauss((z+101)/23,0)
+  const a=abs(x-fork)-10.6-3*cos(.061*z)-4.6*sin(.027*z-.32)
+  const b=abs(x-gorge)-12.2-2.1*sin(.068*z+.17)-14.5*gauss((z+101)/23,0)
   const lake=Math.hypot((x+4)*1.32,(z+99)*.412)-28
-  const arms=min(a,b,lake,Math.hypot(x+16,(z+15)*.51)-9,Math.hypot((x+13)*.92,z-14)-12, x+49-.029*z, Math.hypot((x+34)*1.18,(z+84)*.4)-16)
+  const arms=min(a,b,lake,Math.hypot(x+15,(z+15)*.51)-12.9,Math.hypot((x+13)*.92,z-14)-12, x+47-.029*z, Math.hypot((x+34)*1.18,(z+84)*.4)-20)
   const lip=arms+1.24*fb(.117*x,.085*z)+.34*noise(x*.71,z*.58)+3.7*fb(x*.048,z*.049)
   const gate=Math.hypot((x-54)*.91,(z-5)*.83)-7.91
   return min(lip,gate+2.45)
 }
-export const road=z=>12.3+5.51*sin(z*.131+.8)-.054*z+19.3*ease((-z-63)/37)
+export const road=z=>12.3+5.8*sin(z*.195+.86)-.077*z+18.4*ease((-z-67)/34)
+// Inverse of the court axis. The same clearance is used by terrain,
+// loose rocks and the staircase, including the bottom turn.
+export function stairs(x,z){
+  const ca=cos(1.035),sa=sin(1.035)
+  const px=(x-57.15)*ca+(z-6.7)*sa-9.46
+  const pz=-(x-57.15)*sa+(z-6.7)*ca-10.67
+  return {turn:Math.atan2(pz,-px),across:abs(Math.hypot(px,pz)-9.46)}
+}
 export function bed(x,z){
   const a=banks(x,z)
   const relief=fb(.077*x,.064*z),grain=noise(.75*x,.82*z)
   const rim=abs(fb(.021*x+15,.029*z))
-  const high=9.92+1.78*rim+.42*relief+.066*grain
+  const high=10.18+1.26*rim+.43*relief+.066*grain
   const slab=ease((a+.76+.14*grain)/1.91)
   const shoal=-3.36+1.83*ease((a+9)/6.8)+.51*relief+.16*grain
   let y=shoal+slab*(high-shoal)
   const u=ease((a-1.5)/7)
   y+=u*(.42*fb(.097*x,.11*z)+.32*fb(.013*x,.042*z)+.09*noise(.71*x,.45*z))
   const fore=gauss((x-15)/12,(z-6)/19)
-  y-=1.4*fore*slab
+  y-=.88*fore*slab
+  y+=slab*gauss((x-8)/13,(z+26)/13)*1.37
   const path=ease((1.9-abs(x-road(z)))/1.66)*ease((a-1.3)/3)
-  y=y*(1-.59*path)+path*.59*(high-.91)
+  y=y*(1-.29*path)+path*.29*(high-.22)
   const city=ease((24-Math.hypot(x+44,z+211))/5)
-  y=y*(1-city)+city*(11.09+.24*relief)
+  y=y*(1-city)+city*(9.41+.24*relief)
   const gate=Math.hypot((x-56)*.94,(z-3)*.83)
   const ledge=ease((17.5-gate+2.13*relief)/5.1)
   y=y*(1-ledge)+ledge*(17.32+.35*relief+.12*grain)
   const plain=ease((gate-7.7)/4.6)
-  y=17.81*(1-plain)+y*plain
+  y=16.68*(1-plain)+y*plain
   // Follow the actual curved stair centreline. The floor under each
   // tread must stay below its nosing right down to the landing.
-  const ca=cos(.58),sa=sin(.58)
-  const px=(x-56.4)*ca+(z-6.7)*sa-9.46
-  const pz=-(x-56.4)*sa+(z-6.7)*ca-10.67
-  const turn=Math.atan2(pz,-px)
-  const across=Math.abs(Math.hypot(px,pz)-9.46)
-  const stair=ease((3.34-across)/1.14)*ease((turn+.091)/.148)*ease((1.58-turn)/.28)
-  const under=17.39-4.51*max(0,turn)
+  const {turn,across}=stairs(x,z)
+  const stair=ease((4.02-across)/1.14)*ease((turn+.091)/.148)*ease((1.58-turn)/.28)
+  const under=16.66-3.46*max(0,turn)
   y+=stair*(min(under,y)-y)
-  const landing=ease((4.61-Math.hypot(x-51.4,z-27.6))/1.86)
-  y+=(12.04-y)*landing
+  const landing=ease((4.61-Math.hypot(x-43.6,z-22.75))/1.86)
+  y+=(12.57-y)*landing
   // Keep the channel open to the sea. Long slopes vary with lithology.
   const distance=Math.hypot(x*.96,z*.64)
   const base=ease((distance-104)/164)*ease((a-4)/21)
@@ -63,19 +68,19 @@ export function bed(x,z){
   y+=base*max(.3,rock)
   return y
 }
-const hues=['#334764','#817786','#b69575','#ffe300','#bfc708','#8d7620','#345729','#377d87'].map(color)
+const hues=['#334764','#817786','#b69575','#ffdf00','#c1d703','#8d7620','#345729','#377d87'].map(color)
 export function landscape(){
   const line=(low,mid,high,end)=>{
     const q=[]
     for(let x=low;x<end;){
       q.push(x)
       const gap=max(0,mid-x,x-high)
-      x+=.385+min(6.46,gap*.039)
+      x+=.548+min(8.42,gap*.063)
     }
     q.push(end)
     return q
   }
-  const xs=line(-780,-51,89,780),zs=line(-820,-132,47,600)
+  const xs=line(-780,-47,78,780),zs=line(-820,-109,32,600)
   const w=xs.length,h=zs.length
   const ys=new Float32Array(w*h)
   const values=new Float32Array(w*h*3)
@@ -95,24 +100,27 @@ export function landscape(){
     c.lerp(hues[5],ease((cut-.29)*1.5)*.65)
     c.lerp(hues[1],ease((slope-1.55-.22*patch)*.73))
     c.lerp(hues[2],ease((slope-1.08)*2)*.37*ease(.49+.82*cut))
-    const trail=ease((.71-abs(x-road(z))+.31*cut)/.59)*ease((z+110)/7)*ease((37-z)/5)
-    c.lerp(color('#ffdfa1'),trail*.94)
+    const trail=ease((.79-abs(x-road(z))+.28*cut)/.53)*ease((z+110)/7)*ease((37-z)/5)
+    c.lerp(color('#fff1c1'),trail)
     c.lerp(color('#405273'),ease((-x-32+cut*9)/13)*.94)
-    c.lerp(color('#38475e'),.76*ease((-x-17+cut*5)/14))
+    c.lerp(color('#38475e'),.74*ease((-x-23+cut*5)/15)*ease((z+190)/37))
     c.lerp(color('#263657'),.96*ease((x-41+cut*3)/9)*ease((z-7)/8))
     c.lerp(color('#3e5066'),.81*ease((-x-21+cut*6)/12)*ease((z+137)/23))
-    c.lerp(hues[1],.82*ease((z+14)/18)*ease((.16-cut)*2.5))
+    c.lerp(hues[1],.42*ease((z+14)/18)*ease((.16-cut)*2.5))
     c.lerp(color('#787033'),ease((z+128)/34)*ease((-z-55)/15)*ease((-x-17)/10)*.52)
     // Cold band under the western crystal mass and shadow beneath the court.
-    c.multiplyScalar(1-.63*ease((-x-19+.08*z)/13)*ease((z+162)/52))
+    c.multiplyScalar(1-.74*ease((-x-16+.08*z)/13)*ease((z+162)/52))
     c.multiplyScalar(1-.85*ease((x-42)/8)*ease((z-11)/7))
     if(x>0&&x<40&&z>-141&&slope<1.8){
-      c.multiplyScalar(.94)
-      if(trail<.5)c.b*=.46
+      c.multiplyScalar(trail>.73?1.81:.85)
+      if(trail<.5)c.b*=.22
     }
+    if(z< -148&&y>6)c.lerp(hues[4],.56*ease((-z-148)/41))
+    if(x< -28&&z>-89)c.multiplyScalar(.51)
+    c.lerp(hues[4],.63*ease((1.4-slope)/1.1)*ease((x+36)/6)*ease((-x-21)/4)*ease((z+25)/18)*ease((18-z)/15))
     c.lerp(hues[0],1-ease((y-1.8)/5.9))
     c.lerp(hues[7],1-ease((y+1.3)/2.6))
-    c.multiplyScalar(.64+.14*noise(x*1.1,z*1.27)+.086*cut)
+    c.multiplyScalar(.635+.215*noise(x*1.1,z*1.27)+.086*cut)
     values.set(c.toArray(),index*3)
   }
   const land=new T.MeshStandardMaterial({name:'Land',vertexColors:true,...surface,roughness:.86})
@@ -132,5 +140,5 @@ export function landscape(){
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
     add(g,land)
   }
-  return {xSamples:w,zSamples:h,triangles:2*(w-1)*(h-1),maxLocalStep:.385}
+  return {xSamples:w,zSamples:h,triangles:2*(w-1)*(h-1),maxLocalStep:.548}
 }
