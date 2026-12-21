@@ -220,7 +220,8 @@ export function surfaceFinish(mat,kind,info,paint){
   if(glow)mat.emissive.setRGB(glow,glow,glow)
   mat.customProgramCacheKey=()=>kind+(painted?(paint.pages?'-paged':'-painted'):'-mineral')
   mat.onBeforeCompile=shader=>{
-    const chart=foldedLeaf||chalk||(paint?.pages&&kind==='Rock')
+    const pools=paint?.pages&&kind==='Glacier'&&info.springWater
+    const chart=foldedLeaf||chalk||pools||(paint?.pages&&kind==='Rock')
     const leafUV=chart?'varying vec2 veinUV;\n':''
     shader.vertexShader=leafUV+'varying vec3 worldPigment;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',`#include <begin_vertex>
@@ -341,6 +342,16 @@ export function surfaceFinish(mat,kind,info,paint){
         // individual fibres before a screen pixel spans their whole width.
         float mineral=1.-step(.55,abs(veinUV.x-64.5));
         float moor=1.-step(.55,abs(veinUV.x-72.5));
+        float tufa=1.-step(.56,abs(veinUV.x-84.5));
+        // Tall flutes grow in gravity direction below the horizontal lip.
+        vec2 cracks=vec2(p.x*.74+p.z+.015*grain,p.y+.109*broad);
+        float flute=dash(cracks*vec2(11.3,.68),2.17)+.59*dash(cracks*vec2(25.7,2.4),.61);
+        float erosion=grainAt(vec3(cracks.x*3.8,cracks.y*.36,p.z*.36));
+        float wear=tufa*(flute+.64*erosion);
+        float cutRock=tufa*max(0.,-.08-erosion)*(1.-smoothstep(.48,.9,abs(normalize(cross(dFdx(p),dFdy(p))).y)));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.032,.021,.031),.62*cutRock);
+        surfaceHeight+=.26*wear;
+        diffuseColor.rgb*=1.+.78*wear;
         vec2 ridge=vec2(veinUV.x-64.,veinUV.y);
         ridge.y+=.032*broad+.006*grain;
         vec2 across=vec2(p.x-.31*p.z,p.z+.23*p.x+.09*broad);
@@ -445,6 +456,19 @@ export function surfaceFinish(mat,kind,info,paint){
         roughnessFactor=mix(roughness,roughnessFactor,.23);
       #endif
       roughnessFactor=clamp(roughnessFactor+roughPattern*${variation.toFixed(4)}-.2*wetBand,.13,1.);
+      ${pools?`
+        float springPool=1.-step(.55,abs(veinUV.x-80.5));
+        vec2 ripples=vec2(worldPigment.x+.043*grain,worldPigment.z+.22*broad);
+        // Broad turquoise pools break into short glints at grazing angles.
+        float flow=grainAt(vec3(1.31*ripples.x,4.9*ripples.y,.21));
+        float wavelet=springPool*(dash(ripples*vec2(1.86,8.1),.69)+
+          .83*dash(ripples*vec2(3.91,17.5),8.2)+.73*flow);
+        float glint=smoothstep(.09,.485,wavelet);
+        diffuseColor.rgb*=1.+.88*wavelet;
+        diffuseColor.rgb+=glint*vec3(.136,.216,.225);
+        surfaceHeight+=.39*wavelet;
+        roughnessFactor=min(1.,roughnessFactor+.137*springPool);
+      `:''}
     `).replace('#include <metalnessmap_fragment>',`
       #include <metalnessmap_fragment>
       ${kind==='Copper'?'metalnessFactor*=1.-patina;':''}
@@ -474,6 +498,7 @@ export function surfaceFinish(mat,kind,info,paint){
     `).replace('#include <lights_physical_fragment>',`
       #include <lights_physical_fragment>
       material.specularColor*=${(2*specular).toFixed(4)};
+      ${pools?'material.specularColor*=1.-.91*springPool;':''}
       material.specularColorBlended=mix(material.specularColor,diffuseColor.rgb,metalnessFactor);
     `).replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=diffuseColor.rgb;')
   }

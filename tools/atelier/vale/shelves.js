@@ -1,4 +1,5 @@
-import {cast,oval,loft,shape,column,block as slab,tone,sin,cos,PI,tau,fb,wire,noise,rod as strut} from './form.js'
+import {travertine,dais,headrace} from './travertine.js'
+import {faces,cast,oval,loft,shape,column,block as slab,tone,sin,cos,PI,tau,fb,wire,noise,rod as strut} from './form.js'
 import {foamingPool} from './faults.js'
 import {stoneAt} from './outcrop.js'
 import {bed} from './basin.js'
@@ -23,98 +24,213 @@ function ledge(x,z,h,w,d,j,top='#bd9b80'){
   cast(prism,'Rock',top,[x,-3,z],[w,h+3,d],[0,j*2.399,0])
 }
 
-// Apply cottage-local transforms before batching. Repeated roofs, glass
-// and timber remain single instanced geometries across the whole hamlet.
-function cottage(x,y,z,j){
-  const size=.753+.146*cos(j*2.7),yaw=.04+.37*sin(j*4.31)
-  const place=([u,v,w])=>[
-    x+size*((u-x)*cos(yaw)+(w-z)*sin(yaw)),y+size*(v-y),
-    z+size*((w-z)*cos(yaw)-(u-x)*sin(yaw))]
-  return {
-    block:(m,c,p,s,a=[0,0,0])=>slab(m,c,place(p),s.map(n=>n*size),[a[0],a[1]+yaw,a[2]]),
-    rod:(m,c,p,q,r,...args)=>strut(m,c,place(p),place(q),size*r,...args)
+// Metres. Plan, elevation, size, heading, half-length and pitch. The
+// two crosswise cottages follow the old lane. Set all braces in the
+// local frame of the long wall, so posts and sill stones share a plane.
+const villas=[
+  [39.92,16.098,-2.05,0.577,-2.022,0.938,1.125,0],
+  [40.38,16.753,-0.24,0.383,-0.49,0.868,1.02,-0.015],
+  [39.535,16.57,1.51,0.381,-2.092,0.872,0.766,-0.049],
+  [39.51,16.987,3.49,0.468,-0.546,1.259,0.939,-0.36],
+  [37.81,16.617,7.64,0.537,-0.14,1.22,1.12,0],
+  [37.853,18.163,9.68,0.791,-0.462,1.271,0.986,-0.366],
+  [38.901,19.884,11.83,0.694,-0.094,1.198,1.009,-0.267]
+]
+// Extrude the gable along the ridge. Keep foundations horizontal and
+// stagger the slate courses across the roof's two downhill gradients.
+function cottage([x,y,z,size,yaw,len,pitch,fall]){
+  const place=([u,h,w])=>[
+    x+size*(u*cos(yaw)+w*sin(yaw)),y+size*h,
+    z+size*(w*cos(yaw)-u*sin(yaw))]
+  const block=(m,c,p,s)=>slab(m,c,place(p),s.map(n=>n*size),[0,yaw,0])
+  const rod=(m,c,p,q,r)=>strut(m,c,place(p),place(q),size*r,1,5)
+  const eave=len-.17,cap=2+pitch*1.08
+  const edge=(u,w)=>cap-pitch*Math.abs(u)+w*fall
+  // Each section runs counterclockwise in the local XY plane. Duplicate
+  // face normals after triangulation to keep corners crisp at close range.
+  function bundle(kind,build){
+    const p=[],cs=[],t=[]
+    function profile(verts,back,front,c){
+      const n=verts.length,base=p.length/3
+      for(const w of [back,front])for(const [u,h,slope=fall] of verts){
+        p.push(u,h+slope*w,w)
+        cs.push(c.r,c.g,c.b)
+      }
+      for(let i=1;i<n-1;i++){
+        t.push(base,base+i+1,base+i,base+n,base+n+i,base+n+i+1)
+      }
+      for(let i=0;i<n;i++){
+        const a=base+i,b=base+(i+1)%n
+        t.push(a,b,b+n,a,b+n,a+n)
+      }
+    }
+    build(profile)
+    const g=faces(p,cs,t,false).toNonIndexed()
+    g.computeVertexNormals()
+    cast(g,kind,'#ffffff',[x,y,z],[size,size,size],[0,yaw,0])
+  }
+  bundle('Plaster',part=>{
+    const cornice=edge(.81,0)
+    part([[-.81,-.37,0],[.81,-.37,0],[.81,cornice],[0,cap],[-.81,cornice]],-eave,eave,tone('#ffe3bd'))
+  })
+  block('Rock','#938375',[0,-.21,0],[1.87,.59,2*eave+.19])
+  bundle('Azure',part=>{
+    const courses=7,across=Math.round(len*4.1)
+    for(const k of [-1,1]){
+      const strip=(u,v,w0,w1,lo,hi,thick,c)=>{
+        const h=edge(u,0)+lo,g=edge(v,0)+hi
+        const poly=[[k*u,h-thick],[k*v,g-thick],[k*v,g],[k*u,h]]
+        part(k>0?poly:poly.reverse(),w0,w1,c)
+      }
+      strip(0,1.098,-len,len,.052,.052,.079,tone('#192965'))
+      for(let j=0;j<courses;j++){
+        const u=j*1.095/courses,shift=(j%2)*.5
+        for(let i=0;i<across+shift;i++){
+          const w0=len*(2*Math.max(0,i-shift)/across-1)
+          const w1=len*(2*Math.min(1,(i+1-shift)/across)-1)
+          const wear=sin(27*i+19*j+4*k+13*len)
+          strip(u,u+.176+.006*wear,w0+.004,w1-.004,.066,.118+.006*wear,.053,
+            tone('#244dbb',.79+.14*wear+.109*cos(i-2*j)))
+        }
+      }
+    }
+  })
+  for(const k of [-1,1]){
+    const post=.793*k
+    rod('Timber','#92531c',[1.08*k,edge(1.08,len),len],[1.08*k,edge(1.08,-len),-len],.047)
+    rod('Timber','#89441a',[post,edge(post,len)-.14,len],[post,edge(post,-len)-.14,-len],.054)
+    for(const a of [-1,1]){
+      const w=eave*a,h=edge(.81,w),uw=a*eave*.48
+      rod('Timber','#924619',[0,edge(0,w)-.023,w],[1.098*k,edge(1.098,w)-.027,w],.071)
+      rod('Timber','#774125',[post,.03,w],[post,h,w],.065)
+      rod('Timber','#793612',[post,h*.5,w],[.19*k,h-.12,w],.046)
+      const lintel=h*.63
+      block('Glass','#375997',[k*.505,lintel,w],[.328,.51,.065])
+      block('Timber','#854328',[k*.505,lintel,w+.033*a],[.024,.519,.033])
+      block('Limestone','#fff1da',[k*.505,lintel-.259,w],[.423,.054,.14])
+      block('Glass','#213974',[.813*k,1.05,uw],[.05,.59,.33])
+      block('Timber','#8e481b',[.83*k,1.05,uw],[.038,.603,.032])
+    }
+    const w=eave*k,h=edge(.81,w)
+    block('Timber','#875325',[0,h-.062,w],[1.74,.094,.108])
+    block('Timber','#794819',[0,h+.095,w],[.068,.67,.099])
+    block('Timber','#724326',[.805*k,1.47,0],[.095,.071,2*eave])
+    block('Glass','#274280',[0,h+.193,w],[.259,.288,.082])
+  }
+  block('Timber','#875325',[0,.65,eave],[.54,1.18,.126])
+  const peak=edge(0,len)
+  rod('Copper','#db9241',[0,edge(0,-len)+.085,-len],[0,peak+.085,len],.067)
+  rod('Copper','#b47826',[0,peak,len],[0,peak+.305,len],.039)
+}
+// Pairs of swept oval leaves with a vein folded toward the light.
+// Local seed keeps the rest of the garden independent of these sprays.
+function sprays(x,y,z,size,j){
+  const g=shape('hamletSpray'+j%3,()=>{
+    const p=[],cs=[],ix=[]
+    for(let i=0;i<11;i++){
+      const a=2.4*i+j%3,d=.23+.1*cos(21*i)
+      const stem=p.length/3
+      for(const [r,h] of [[0,0],[d,.075*sin(7*i)],[d+.287,.185+.075*sin(7*i)]]){
+        for(const w of [-.014,.014]){
+          p.push(r*cos(a)+w*sin(a),h,r*sin(a)-w*cos(a))
+          cs.push(.128,.161,.016)
+        }
+      }
+      for(const k of [stem,stem+2])ix.push(k,k+2,k+1,k+1,k+2,k+3)
+      for(let row=0;row<4;row++)for(const side of [-1,1]){
+        const angle=a+side*(.84+.086*row)
+        const tip=.197*(.83+.25*sin(5*i+row))
+        const start=d+.093*row,h=.075*sin(7*i)+.059*row
+        const base=p.length/3
+        for(const [u,w,l,k] of [[0,0,0,.56],[.32,-.37,.29,.95],[.78,-.28,.32,1.11],
+          [1,0,.22,.99],[.77,.3,.34,1.03],[.34,.36,.26,.79],[.5,0,.14,.71]]){
+          p.push(start*cos(a)+tip*(u*cos(angle)+w*sin(angle)),h+tip*l,
+            start*sin(a)+tip*(u*sin(angle)-w*cos(angle)))
+          const c=tone(row===3?'#c8d839':row>0?'#7ea61a':'#50721a',k*(.86+.24*cos(14*i+row)))
+          cs.push(c.r,c.g,c.b)
+        }
+        for(let k=0;k<6;k++)ix.push(base+6,base+k,base+(k+1)%6)
+      }
+    }
+    return faces(p,cs,ix)
+  })
+  cast(g,'Leaves','#fff6da',[x,y,z],[size,size,size],[.16*cos(j),j*3.1,.31*sin(j)])
+}
+
+function hamlet(){
+  for(const [j,house] of villas.entries()){
+    const [x,y,z,size]=house
+    dais(x,z,y,1.31*size,1.44*size,31+j,true)
+    for(let k=0;k<3;k++){
+      const u=x-.73-.34*k,h=y-.92-.34*k+.25*sin(11*j+k)
+      const w=z+.54*k
+      strut('Bark','#534326',[x,y-.63,z],[u,h,w],.087,.35,5)
+      if(k===2)sprays(u,h,w,.89+.24*sin(j-k),j+k)
+      bush((k+j)%4?'#86a220':'#a48225',[u,h,w],.979+.239*cos(3*j+k),k+j,true,.38)
+    }
+    cottage(house)
+    // The seaward side faces into the garden. Tie its outside gallery
+    // back into the pillar, below the flower boxes and front door.
+    const yaw=house[4],edge=house[5]*size
+    const p=(u,v,w)=>[x+u*cos(yaw)+w*sin(yaw),y+v,z+w*cos(yaw)-u*sin(yaw)]
+    for(let i=0;i<4;i++)slab('Timber',tone('#935736',.74+.24*sin(i+j)),
+      p(0,.016,edge+size*(i*.109-.147)),[1.82*size,.062,.108*size],[0,yaw,0])
+    for(const k of [-1,1]){
+      strut('Timber','#5e3023',p(.7*k*size,-.44,.73*edge),p(.7*k*size,0,edge+.16*size),.047,1,5)
+    }
+    strut('Bark','#534326',[x,y-.37,z],[x-.81,y-.24,z+.41],.066,.38,5)
+    sprays(x-.81,y-.24,z+.41,.98,j)
+    bush(j%3?'#9da51e':'#db9017',[x-.81,y-.24,z+.41],.84,j,false,.38)
   }
 }
-function hamlet(){
-  // Switchback of blue-roofed plaster houses between the quay and arcade.
-  for(let j=0;j<7;j++){
-    const x=37.76+j*.5+.54*cos(4*j),z=1.14+j*1.54,y=14.24+.86*j+.68*sin(j*4)
-    ledge(x,z,y,1.72,1.88,j)
-    for(let k=0;k<3;k++){
-      const u=x-1.4-.61*k,h=y-1.44-k*1.57+.71*sin(11*j+k)
-      ledge(u,z+.48*k,h,1.34,1.68,j+k,'#917475')
-      bush((k+j)%4?'#829212':'#da7927',[u,h+.16,z+.48*k],1.31+.48*cos(3*j+k),k+j,true,.38)
-    }
-    const {block,rod}=cottage(x,y,z,j)
-    block('Plaster','#ffe6bc',[x,y+.84,z],[1.62,2.12,1.68])
-    for(const k of [-1,1]){
-      block('Azure','#192a9b',[x+.51*k,y+2.39,z],[1.57,.185,2.19],[0,0,-k*.73])
-      block('Timber','#8b4c28',[x+k*.72,y+1.09,z+.86],[.081,2.27,.079])
-      block('Glass','#334876',[x+k*.49,y+1.59,z+.862],[.31,.58,.08])
-    }
-    for(let k=0;k<7;k++)block('Plaster','#f5daad',[x,y+1.91+k*.13,z],[1.83-.266*k,.145,1.66])
-    block('Timber','#96562a',[x,y+.61,z+.86],[.56,1.21,.1])
-    // A pair of diagonal braces supports each gable overhang.
-    for(const k of [-1,1]){
-      rod('Timber','#7b452c',[x,y+2.73,z+.89],[x+k*.83,y+2.01,z+.89],.057,.93,6)
-      rod('Timber','#76422a',[x+k*.68,y+1.29,z+.91],[x+k*.22,y+2.08,z+.91],.045,1,5)
-      block('Limestone','#ffefd1',[x+.49*k,y+1.29,z+.91],[.45,.075,.19])
-    }
-    block('Glass','#314568',[x,y+2.21,z+.85],[.32,.35,.087])
-    for(const k of [-1,1]){
-      for(let m=0;m<5;m++)block('Azure',tone('#3155c8',.65+.22*sin(m+j)),[x+(.23+.21*m)*k,y+2.77-.19*m,z],[.314,.065,2.22],[0,0,-k*.73])
-      block('Timber','#7e4628',[x+.805*k,y+1.55,z],[.09,.065,1.79])
-      for(const s of [-1,1])block('Glass','#19316b',[x+.816*k,y+1.11,z+s*.45],[.073,.56,.28])
-    }
-    bush(j%3?'#9da51e':'#db9017',[x-1.41,y+.28,z+.41],1.26,j,false,.38)
-  }
-  // A tapered stack of broken ledges keeps the stone foundations exposed.
-  const bx=40.296,bz=-20
-  // Tidal stack. The furrows continue below water and split toward
-  // the windward side. A narrow yellow lichen cap supports the plinth.
-  const stack=loft(15,19,(t,a,pole,k)=>{
-    const y=[-1.63,-1.32,.12,.47,2.67,3.11,4.03,5.69,5.94,6.17,7.83,8.46,8.99,9.17,9.23,9.26][k]
-    const r=[0,2.01,1.93,1.71,1.43,1.51,1.36,1.12,1.19,1.06,.86,.81,.773,.696,.56,0][k]
+
+// Detached sea stack and lighthouse. Its eastern buttresses extend
+// below low water.
+function lighthouse(){
+  const bx=50.37,bz=-45
+  const stack=loft(12,26,(t,a,pole,k)=>{
+    const y=[-2.41,-2.23,-.44,.14,.56,.91,1.54,2.53,2.87,3.43,3.67,3.79,3.83][k]
+    const r=[0,1.48,1.63,1.682,1.606,1.464,1.317,.88,.84,.757,.722,.707,0][k]
     const f=fb(2*cos(a)+.46*t,sin(a)*3+.46*t)
     const stratum=sin(5*a+.52*t)+.84*cos(9*a-.31*t)+.58*cos(8*a+t)
-    const width=r*(1+.095*stratum+.072*f)
-    const col=k>12?'#bfac38':k>9&&f>-.035?'#978126':k>7?'#946a45':'#624953'
-    const slope=pole?0:r*(f*.24+.16*cos(2*a+1))
-    return [width*cos(a)+.39*(t-1),y+slope,width*.854*sin(a),tone(col,.81+.18*stratum+.24*f)]
+    const width=r*(1+.102*stratum+.125*f)
+    const col=k>9?'#debd2c':k>5&&f>-.32?'#aa8a16':k>4?'#915938':'#634342'
+    const slope=pole?0:r*(f*.17+.123*cos(2*a+1))
+    return [width*cos(a)+.243*(t-1),y+slope,width*.79*sin(a),tone(col,.9+.183*stratum+.28*f)]
   })
-  cast(stack,'Rock','#f5edf6',[bx,0,bz])
-  for(let i=0;i<10;i++){
-    const a=i*2.399,h=4.28+1.85*cos(5*a)+1.12*sin(2*a),d=1.66-.095*h
-    ledge(bx+d*cos(a),bz+d*sin(a),h,.603+.119*cos(i),.582,i,'#946756')
-    stoneAt('#c09f3b',[bx+d*cos(a),h-.13,bz+d*sin(a)],[.457,.217,.39],[.24,a,.14],3,i%5)
+  cast(stack,'Rock','#ffe4d7',[bx,0,bz])
+  for(let i=0;i<11;i++){
+    const a=i*2.399,h=1.45+1.17*cos(5*a)+.38*sin(2*a),d=1.653-.346*h
+    const x=bx+d*cos(a)-.06,z=bz+.79*d*sin(a)
+    ledge(x,z,h,.54+.172*cos(i),.565,i,'#875838')
+    stoneAt('#b6961d',[x,h-.07,z],[.431,.246,.412],[.24,a,.14],3,i%5)
   }
-  // Four slit lights with recessed blue glass, lintels and jambs.
   for(let j=0;j<4;j++){
     const a=j*.5*PI+.2
     const jamb=(side,h,r)=>[bx+r*sin(a)+side*cos(a),h,bz+r*cos(a)-side*sin(a)]
-    slab('Glass','#1b2d59',jamb(0,10.921,.247),[.088,.386,.027],[0,a,0])
+    slab('Glass','#1b2d59',jamb(0,5.901,.309),[.11,.483,.034],[0,a,0])
     for(const side of [-1,1]){
-      strut('Limestone','#f7e6ca',jamb(.053*side,10.703,.252),jamb(.053*side,11.13,.239),.013,.99,5)
-      slab('Limestone','#dec5a6',jamb(0,10.917+.215*side,.251),[.137,.024,.077],[0,a,0])
+      strut('Limestone','#f7e6ca',jamb(.066*side,5.629,.315),jamb(.066*side,6.163,.299),.016,.99,5)
+      slab('Limestone','#dec5a6',jamb(0,5.896+.269*side,.314),[.171,.03,.096],[0,a,0])
     }
   }
-  for(let j=0;j<4;j++)column('Limestone','#cbb796',[bx,9.28+.086*j,bz],.58-.064*j,.101,.9,10)
-  column('Limestone','#fff6ee',[bx,10.69,bz],.281,2.36,.71,12)
-  for(const [h,r,c] of [[11.29,.286,'#4464c5'],[11.78,.375,'#fff8de'],[11.93,.504,'#37559f'],[12.51,.47,'#e7e1d7']])
-    column('Azure',c,[bx,h,bz],r,.137,1,10)
-  column('Glow','#fff0ce',[bx,12.21,bz],.236,.59,1,8)
+  for(let j=0;j<4;j++)column('Limestone','#cbb796',[bx,3.85+.1075*j,bz],.725-.08*j,.127,.9,10)
+  column('Limestone','#fff6ee',[bx,5.6125,bz],.351,2.95,.71,12)
+  for(const [h,r,c] of [[6.362,.357,'#4464c5'],[6.975,.469,'#fff8de'],[7.162,.63,'#37559f'],[7.888,.588,'#e7e1d7']])
+    column('Azure',c,[bx,h,bz],r,.171,1,10)
+  column('Glow','#fff0ce',[bx,7.513,bz],.295,.7375,1,8)
   for(let j=0;j<6;j++){
     const a=tau*j/6
-    column('Timber','#415896',[bx+.275*cos(a),12.24,bz+.275*sin(a)],.031,.64,1,5)
+    column('Timber','#415896',[bx+.344*cos(a),7.55,bz+.344*sin(a)],.039,.8,1,5)
   }
-  column('Azure','#3256ba',[bx,12.94,bz],.46,.85,.025,10)
-  column('Copper','#c29947',[bx,13.53,bz],.037,.54,.3,6)
+  column('Azure','#3256ba',[bx,8.425,bz],.575,1.063,.025,10)
+  column('Copper','#c29947',[bx,9.163,bz],.046,.675,.3,6)
   for(let j=0;j<10;j++){
     const a=tau*j/10
     const radial=(r,h)=>[bx+r*sin(a),h,bz+r*cos(a)]
-    strut('Azure','#6884d4',radial(.464,12.53),radial(.02,13.36),.015,.44,4)
-    strut('Timber','#51436a',radial(.456,12.),radial(.449,12.208),.012,.96,5)
-    strut('Limestone','#ffd9a7',radial(.449,12.208),[bx+.449*sin(a+tau/10),12.208,bz+.449*cos(a+tau/10)],.014,.98,5)
+    strut('Azure','#6884d4',radial(.58,7.913),radial(.025,8.95),.019,.44,4)
+    strut('Timber','#51436a',radial(.57,7.25),radial(.561,7.51),.015,.96,5)
+    strut('Limestone','#ffd9a7',radial(.561,7.51),[bx+.561*sin(a+tau/10),7.51,bz+.561*cos(a+tau/10)],.0175,.98,5)
   }
 }
 function cliffGardens(){
@@ -125,10 +241,6 @@ function cliffGardens(){
       stoneAt(j%3?'#877778':'#c7a593',[x+s*cos(a),h+.12,z+s*sin(a)],[r*1.61,r*(2+sin(j)),r*1.33],[.17,a,.32],3,j)
     }
     bush('#d59412',[x+s,h+.24,z+s],s*.59,2,false,.38)
-  }
-  for(let j=0;j<22;j++){
-    const x=62+.64*j,z=-82+sin(j*4)*2.41
-    ledge(x,z,8.72+.66*cos(j*5),1.46,1.88,j)
   }
   for(let j=0;j<18;j++){
     const x=-15.54+.386*j
@@ -220,20 +332,12 @@ export function spillway(){
 export function shelves(){
   garden()
   hamlet()
+  lighthouse()
   cliffGardens()
-  // Thin fractured caps below the bridge and the hanging village.
-  for(let i=0;i<96;i++){
-    const k=i%16,t=Math.floor(i/16),x=62+.76*k-.64*t+1.43*sin(t*2.31),z=-86+t*2.36+cos(i*4.2)*1.31
-    ledge(x,z,9.01-.42*t+.62*sin(k*3.83+t),1.03,1.61,i,'#c59869')
-  }
-  for(let i=0;i<44;i++){
-    const j=i%11,u=Math.floor(i/11),x=36.86+.52*j-.23*u+.77*cos(2*j),z=.35+j*1.07+u*.8
-    const h=10.87+.47*j-1.25*u+1.24*cos(j*3.72)
-    ledge(x,z,h,1.26,.87,i,'#89636b')
-    if((i+1)%4===0)stoneAt('#827744',[x,h+.12,z],[1.37,.31,.91],[.02,i,.04],3,i%4)
-  }
-  // Spring water accumulates between limestone rims before crossing the lip.
-  for(const [x,z,y,w,d] of [[-18.85,-27.84,9.38,2.61,4.26],[-24.64,-108,6.5,9.16,7.2],[40.57,-14,7.21,2.84,5.4],[39,-6,5.76,3.26,4.6],[37.31,1,4.32,3.86,4.18]]){
+  headrace()
+  travertine()
+  // The two older catchments feed the western cascades.
+  for(const [x,z,y,w,d] of [[-18.85,-27.84,9.38,2.61,4.26],[-24.64,-108,6.5,9.16,7.2]]){
     const surface=shape('pool',()=>loft(8,46,(t,a,pole,i)=>{
       const h=[-.4,-.36,-.19,-.065,-.012,0,0,0,0][i]
       const s=[0,.75,.95,1,1,.91,.71,.44,0][i]*(1+.051*sin(5*a)+.036*sin(7*a))
@@ -241,14 +345,7 @@ export function shelves(){
       return [cos(a)*s,h,s*sin(a),tint]
     }))
     const depth=(y+.25)/.4
-    if(x>0){
-      const lip=Array.from({length:84},(_,i)=>{
-        const a=tau*i/84,s=1+.051*sin(5*a)+.036*sin(7*a)
-        return [x+w*cos(a)*s,y+.043,z+d*sin(a)*s]
-      })
-      wire('Foam','#fff0d9',lip,.079,5,true)
-    }
-    cast(surface,x>0?'Azure':'Glacier',x>0?'#096485':'#194b69',[x,y,z],[w,depth,d])
+    cast(surface,'Glacier','#194b69',[x,y,z],[w,depth,d])
     for(let j=0;j<28;j++){
       const a=tau*j/28
       if((sin(a)>.64&&z< -10))continue
@@ -290,11 +387,7 @@ export function shelves(){
     const a=.14+i*.103
     ledge(-18.9+11.17*cos(a),-10.28+13.49*sin(a),4.21+.64*cos(i*3.7),1.54,1.04,i,'#8c8183')
   }
-  // Outflow crosses the downstream lip in a pair of narrow tongues.
-  for(let j=0;j<14;j++){
-    const x=42.3-.29*j
-    ledge(x,-14+1.15*sin(j*4),4.09+1.17*cos(j*5),1.31,1.47,j)
-  }
+  // Blocks catch spray beside the upper chute.
   for(let i=0;i<17;i++){
     const x=-19+.19*i
     ledge(x,-21+sin(i*3),2.82+1.7*sin(i*5),.76,.81,i)

@@ -47,7 +47,8 @@ try{
   const rows=[]
   for(const [name,x,z,delta,rect] of [['sail',.127,.601,-2050,[132,26,301,79]],
     ['tower',.873,.291,-3130,[210,30,1260,332]],['falls',.413,.79,-2290,[105,22,1310,338]],
-    ['veins',.247,.702,-3230,[330,40,1110,317]],['spur',.299,.91,-2870,[350,40,1090,317]]]){
+    ['veins',.247,.702,-3230,[330,40,1110,317]],['spur',.299,.91,-2870,[350,40,1090,317]],
+    ['hamlet',.756,.68,-3020,[1014,172,1204,314]],['pools',.715,.89,-3050,[982,274,1077,355]]]){
     await page.locator('#reset').click()
     await page.mouse.move(bounds.x+x*bounds.width,bounds.y+z*bounds.height)
     await page.mouse.wheel(0,delta)
@@ -79,6 +80,7 @@ try{
     assert.deepEqual(initial,final)
     assert.ok(still.samples===4&&!still.busy&&!error&&!lost)
     if(name==='veins'||name==='spur')assert.ok(initial.resident.includes('paint-7'))
+    if(name==='hamlet'||name==='pools')assert.ok(initial.resident.includes('paint-10'))
     const read=async(suffix,uri)=>{
       const file=path.join(out,name+'-'+suffix+'.png')
       await writeFile(file,Buffer.from(uri.split(',')[1],'base64'))

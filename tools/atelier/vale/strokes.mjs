@@ -58,7 +58,10 @@ const patches=[
   ['10 meadow',989,330,1111,390],['11 houses',1403,299,1470,352],['12 path',1626,363,1700,419],
   ['12 leaves',1760,285,1850,355],['08 curl',412,300,507,367],
   ['08 leaf',438,262,508,312],['08 slope',520,267,635,308],
-  ['08 track',505,392,626,471],['08 ribs',438,372,493,412]
+  ['08 track',505,392,626,471],['08 ribs',438,372,493,412],
+  ['11 outcrop',1317,370,1354,402],['11 tower',1328,339,1346,373],
+  ['11 pools',1336,393,1401,456],['11 slate',1447,297,1477,326],
+  ['11 foundation',1390,346,1482,391]
 ]
 const round=n=>+n.toFixed(4)
 function measure([name,l,t,r,b]){
@@ -156,7 +159,32 @@ const outlines=tiles.map(({id},i)=>{
   })
   return {id,mae,baseline:contour(reference,baseline),candidate:contour(reference,candidate)}
 })
-const report={outlines,ref:tiles.map(t=>t.Enhanced.sha256),baseline:sha(oldPath),candidate:sha(newPath),
+// Test the visible colour footprint on the final export, after any haze,
+// reflection and tone mapping. These masks deliberately differ from the
+// first-hit material test in relief.mjs. The thresholds apply to sRGB.
+function footprint(rect,rule,predicate){
+  const [left,top,right,bottom]=rect.map(x=>Math.round(x*scale))
+  const compare=frame=>{
+    const has=(image,i)=>predicate(image[i],image[i+1],image[i+2])
+    let hit=0,missing=0,extra=0
+    for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
+      const i=3*(y*W+x),a=has(ref,i),b=has(frame,i)
+      if(a&&b)hit++
+      else if(a)missing++
+      else if(b)extra++
+    }
+    assert.ok(hit+missing>0)
+    return {hit,missing,extra,iou:round(hit/(hit+missing+extra))}
+  }
+  return {rect,rule,baseline:compare(images[1]),candidate:compare(images[2])}
+}
+const masks={
+  roof:footprint([1404,296,1478,344],'B > R + 40, B > G + 20, B > 113',
+    (r,g,b)=>b>r+40&&b>g+20&&b>113),
+  pools:footprint([1336,393,1401,456],'B > R + 19, G > R + 15, B > 110',
+    (r,g,b)=>b>r+19&&g>r+15&&b>110)
+}
+const report={outlines,masks,ref:tiles.map(t=>t.Enhanced.sha256),baseline:sha(oldPath),candidate:sha(newPath),
   unit:`1920 x 476 rectangles, ${W} x ${H} sRGB samples, area-averaged reference`,radius,
   rmsOrder:['reference','baseline','candidate'],matchOrder:['baseline','candidate'],means,rows}
 writeFileSync(out,JSON.stringify(report,null,2)+'\n')

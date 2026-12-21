@@ -25,9 +25,9 @@ node "$code/vale/proof.mjs" studio-work/review studio-work/browser
 
 Tham số cuối của cycles.py luôn là 0 cho A01–A09. Chỉ có camera gốc. build.mjs nhận thêm các thư mục đã kiểm tra để đóng gói nhiều cảnh cùng lúc. Thứ tự chọn theo mã. Các PNG nằm cùng thư mục với tệp Blender của từng cảnh. Trước khi đóng gói, chạy compare.ps1 với các ảnh PNG đặt chung một thư mục. Chép bảng so 2× vào từng thư mục nguồn dưới tên Detail.png.
 
-## A01 v63 · Kiểm tra hình khối và bề mặt
+## A01 v70 · Kiểm tra hình khối và bề mặt
 
-Mọi lệnh sau chạy ở thư mục chứa `portfolio` và `portfolio-planning`. Giữ bản v57 làm đối chứng. `kyanite.js` dựng sống đá cong, bờ phía tây và lối mòn chìm trong thảm cỏ. `windsong.js` dựng lá cuộn theo gân. Tọa độ UV dọc theo tinh thể nằm ở khoảng 64–65, trên bờ cỏ ở khoảng 72–73. Trình xem dùng chúng để xoay hướng vân, trình tạo LOD giữ tương phản màu ở lối mòn. `promontory.js` dựng khe đá, mỏm cỏ và đường phấn trên các mặt tam giác của `basin.js`. Cảnh này dùng `vault.js` cho tháp, `oak.js` cho các nhánh lớn, `ridges.js` cho đá dọc chân trời, `faults.js` cho vách và bọt ở chân thác. Thay vật thể, đèn, chất liệu hoặc camera đều cần dựng lại lượt đối chứng trước khi tính màu theo ảnh gen. Hệ số dùng cho v63 là 1.57. Dùng 18 mẫu ở cả hai lượt 1920 × 476. Mật độ mây và độ phản xạ ngói cùng băng được lưu trong dữ liệu GLB. WebGL lọc B-spline 4 × 4 khi phóng lớn, thử độ sâu trước khi trộn từng mẫu, giảm màu từ ảnh tham chiếu khi nhìn nghiêng. Nắng loang trên mái và gỗ theo hướng mặt trời tại mặt phẳng cao 45,5 m. Cycles và WebGL tạo hai mẫu nhiễu khác nhau. WebGL gom các đèn cục bộ không tạo bóng của A01 vào một vòng lặp để giảm mã shader biên dịch.
+Mọi lệnh sau chạy ở thư mục chứa `portfolio` và `portfolio-planning`. Giữ bản v63 làm đối chứng. `kyanite.js` dựng sống đá cong, bờ phía tây và lối mòn chìm trong thảm cỏ. `windsong.js` dựng lá cuộn theo gân. Tọa độ UV dọc theo tinh thể nằm ở khoảng 64–65, trên bờ cỏ ở khoảng 72–73. Trình xem dùng chúng để xoay hướng vân, trình tạo LOD giữ tương phản màu ở lối mòn. `promontory.js` dựng khe đá, mỏm cỏ và đường phấn trên các mặt tam giác của `basin.js`. Cảnh này dùng `vault.js` cho tháp, `oak.js` cho các nhánh lớn, `ridges.js` cho đá dọc chân trời, `faults.js` cho vách và bọt ở chân thác. Thay vật thể, đèn, chất liệu hoặc camera đều cần dựng lại lượt đối chứng trước khi tính màu theo ảnh gen. Hệ số dùng cho v70 là 1.57. Dùng 18 mẫu ở cả hai lượt 1920 × 476. Mật độ mây và độ phản xạ ngói cùng băng được lưu trong dữ liệu GLB. WebGL lọc B-spline 4 × 4 khi phóng lớn, thử độ sâu trước khi trộn từng mẫu, giảm màu từ ảnh tham chiếu khi nhìn nghiêng. Nắng loang trên mái và gỗ theo hướng mặt trời tại mặt phẳng cao 45,5 m. Cycles và WebGL tạo hai mẫu nhiễu khác nhau. WebGL gom các đèn cục bộ không tạo bóng của A01 vào một vòng lặp để giảm mã shader biên dịch.
 
 ```powershell
 node "$code/vale/relief.mjs" "$paint/A01.glb" "$out/shape"
@@ -35,23 +35,35 @@ node "$code/vale/survey.mjs" $out "$out/poses"
 node "$code/vale/fibre.mjs" $out "$out/filter"
 node "$code/vale/path-test.mjs" "$paint/A01.glb" "$out/A01" "$out/path.json"
 node "$code/vale/kyanite-test.mjs" "$paint/A01.glb" "$out/beds.json" "$out/A01/data.js"
+node "$code/vale/foundation-test.mjs" "$paint/A01.glb" "$out/foot.json" "$out/A01/data.js"
+node "$code/vale/spring-test.mjs" "$paint/A01.glb" "$out/springs.json" "$out/A01/data.js"
 node "$code/vale/still-test.mjs" $out "$out/ssaa"
 node "$code/vale/strokes.mjs" $grid $old3840 $new3840 "$out/strokes.json"
 node "$code/vale/strokes.mjs" $grid $oldWeb "$out/test/web.png" "$out/web-strokes.json" --web
 ```
 
 - Sau khi dựng gói theo các bước bên dưới, chạy lại các lệnh với đường dẫn tương ứng. Hai ảnh Cycles phải là PNG RGB 3840 × 952, cùng góc máy. Đặt Cycles 24 mẫu, 100% độ phân giải trên tệp đã đóng gói. Không lưu đè tệp gốc.
-- `relief.mjs` đo mặt đầu tiên trên các tam giác GLB, bỏ mây. Màu lam chỉ nước sông. Mức xám tính từ độ dốc chiều sâu. 124 lát cắt đọc tay ở hệ 1920 × 476 so phần giao và hợp theo vật liệu trong cửa sổ độ sâu. Khe vòm đo độ sâu xuyên qua. Đường mòn đo mặt đá phấn, không đếm màu vẽ trên đất. Chỉ kết luận về các lát đã chọn. `find-probe.mjs` nhận GLB và các cặp x,y để truy tìm các vật cản.
+- `relief.mjs` đo mặt đầu tiên trên các tam giác GLB, bỏ mây. Màu lam chỉ nước sông. Mức xám tính từ độ dốc chiều sâu. 184 lát cắt đọc tay ở hệ 1920 × 476 so phần giao và hợp theo vật liệu trong cửa sổ độ sâu. Khe vòm đo độ sâu xuyên qua. Đường mòn đo mặt đá phấn, không đếm màu vẽ trên đất. Chỉ kết luận về các lát đã chọn. `find-probe.mjs` nhận GLB và các cặp x,y để truy tìm các vật cản.
 - `path-test.mjs` xét ba hàng dọc hai rãnh và sống đường trên GLB gốc. Đo lại mặt đường, mặt đất tại các tọa độ đó trên cả bốn tổ hợp LOD. Đường có 10 đỉnh mỗi mặt cắt. Khi rút gọn cần giữ cột 3, 5, 7 và hai biên. Các đỉnh đất ngay dưới được khóa trong từng vùng trước khi rút gọn.
-- `still-test.mjs` chụp lần vẽ đầu và lần ghép bốn mẫu ở từng tư thế cố định tại buồm, tháp, thác, đá uốn và đường phía tây. Kiểm tra camera, bộ đệm, số yêu cầu bổ sung và vùng đang dùng. Đếm cực trị sáng tối có độ chênh trên 8 so với cả bốn điểm kề. Kết quả gồm cả đốm sáng hợp lệ. Đọc cùng ảnh và độ lệch chuẩn.
+- `still-test.mjs` chụp lần vẽ đầu và lần ghép bốn mẫu ở từng tư thế cố định tại buồm, tháp, thác, đá uốn, đường phía tây, làng và bể nước. Kiểm tra camera, bộ đệm, số yêu cầu bổ sung và vùng đang dùng. Đếm cực trị sáng tối có độ chênh trên 8 so với cả bốn điểm kề. Kết quả gồm cả đốm sáng hợp lệ. Đọc cùng ảnh và độ lệch chuẩn.
 - `kyanite-test.mjs` xác minh hai mức lưới vùng tây, gồm hướng cạnh, diện tích, thể tích có dấu và độ cao so với mặt nước. Kiểm hướng các cạnh sau khi giảm lưới. Khi nhiều hơn hai mặt dùng chung cạnh, trình tạo giữ các đỉnh lân cận và thử lại. Đo cao độ đá cuội so với mực nước ở dải bờ tây. Tính độ chênh cao và màu tại 905 điểm trên năm đường cắt ngang. Phép đo không kiểm tra mọi giao cắt giữa các khối.
-- `survey.mjs` đặt máy tại 15 vị trí tĩnh, kèm các ảnh khối và kiểm số vùng giữ lại. Các vị trí tĩnh bỏ qua chuyển động để so cùng tọa độ. Thử di chuyển thật bằng `stream-test.mjs`, `sweep.mjs` và `causeway.mjs`.
+- `survey.mjs` đặt máy tại 19 vị trí tĩnh, kèm các ảnh khối và kiểm số vùng giữ lại. Các vị trí tĩnh bỏ qua chuyển động để so cùng tọa độ. Thử di chuyển thật bằng `stream-test.mjs`, `sweep.mjs` và `causeway.mjs`.
 - `fibre.mjs` chạy cùng thao tác phóng buồm trên hai trang ngoại tuyến. Trang đối chứng tắt riêng nhánh B-spline khi biên dịch shader. Bắt buộc trùng vị trí, hướng máy, lưới, số tam giác và các vùng đã tải trước khi so độ nhảy sáng và độ tương phản.
-- `strokes.mjs` so 21 vùng ở ba khoảng cách điểm ảnh. Hàm tương quan tính cả hướng tăng và giảm sáng. Đo thêm từng ô bằng cạnh Sobel trên độ sáng sRGB, ngưỡng 22, lọc cực đại, ghép một lần trong bán kính 4 px ở ảnh 3840, lệch hướng tối đa 30°. Điểm F1 phạt cả nét thiếu lẫn nét thừa. Cờ `--web` dùng ảnh RGB 1440 × 357 cùng góc chụp với `stream-test.mjs`, bán kính 2 px, bước 1, 2 và 5 px. Hai chế độ lấy trung bình diện tích khi thu nhỏ ảnh gen. Bóng đổ cũng có thể tạo cạnh. Không dùng chỉ số thay cho xem khối.
+- `strokes.mjs` so 26 vùng ở ba khoảng cách điểm ảnh. Hàm tương quan tính cả hướng tăng và giảm sáng. Đo thêm từng ô bằng cạnh Sobel trên độ sáng sRGB, ngưỡng 22, lọc cực đại, ghép một lần trong bán kính 4 px ở ảnh 3840, lệch hướng tối đa 30°. Điểm F1 phạt cả nét thiếu lẫn nét thừa. Cờ `--web` dùng ảnh RGB 1440 × 357 cùng góc chụp với `stream-test.mjs`, bán kính 2 px, bước 1, 2 và 5 px. Hai chế độ lấy trung bình diện tích khi thu nhỏ ảnh gen. Bóng đổ cũng có thể tạo cạnh. Không dùng chỉ số thay cho xem khối.
+
+### Ô 11 · Bờ đá, làng và bể nước
+
+`shelves.js` đặt nhà theo cao độ nền, chiều dài mái, độ dốc ngang và dọc, góc xoay riêng. Giữ nền ngang, thay tường hồi theo mép mái. Mỗi nhà dùng chung một lưới cho hai mặt và bảy hàng ngói so le mỗi bên. `travertine.js` tạo chân cầu, bệ nhà, 7 lòng bể và 9 cửa tràn. Trục Y thẳng đứng, đơn vị mét. Độ sâu hải đăng dựa trên giao tuyến của chân đá với mặt biển. Hình học phía sau, độ cao các bậc và tốc độ nước ra là ước lượng.
+
+`Glacier` dùng khoảng U từ 80 đến 81 cho lớp nước nông và 88 đến 89 cho dải nước tràn. Khoảng U từ 84 đến 85 trên `Rock` dành cho vân dọc thành bể và vách đá. Giữ hai đầu dải nước khi rút gọn. Hình lưới mô tả một thời điểm. Quỹ đạo tính theo gia tốc trọng trường 9,81 m/s². Mặt nước biển danh nghĩa tại y = 0.
+
+`foundation-test.mjs` lấy 25 lát thẳng đứng dưới phần lõi của mỗi bệ. Đo phần giao theo chiều cao với vách bên dưới trên bốn tổ hợp lưới. Dữ liệu bệ và vách được xuất ở tọa độ thế giới. Chưa kiểm tra độ chịu tải và phần chìa ra ngoài vùng đã đo.
+
+`spring-test.mjs` kiểm cạnh, diện tích và dấu thể tích của 7 thành bể, 7 khối nước, 53 dải tràn và 1 mỏm cỏ. Mỗi cửa lấy 9 mẫu quỹ đạo. Bài kiểm riêng đo đỉnh thực của mỗi dải với mặt nước ở hai đầu trên 4 tổ hợp LOD. Kiểm tra này chưa bao quát mọi va chạm dọc tia nước hoặc khả năng tự giao của từng khối.
 
 ## A01 · Tải vùng nhìn thấy
 
-Mở `Worlds-3D/A01-Kyanite-Review/index.html`. Trang này chạy độc lập trên máy, hỗ trợ cả file và HTTP. Ảnh đối chiếu ở `Worlds-3D/A01-Kyanite/index.html`. GLB và Blender giữ lưới gốc LOD0 để kiểm. Gói web lấy cảnh nền từ data.js, tải từng tệp trong chunks theo camera. Trình đọc GLB bên ngoài chỉ có vật liệu cơ sở. Các cảnh khác giữ quy trình trước.
+Mở `Worlds-3D/A01-Terraces-Review/index.html`. Trang này chạy độc lập trên máy, hỗ trợ cả file và HTTP. Ảnh đối chiếu ở `Worlds-3D/A01-Terraces/index.html`. GLB và Blender giữ lưới gốc LOD0 để kiểm. Gói web lấy cảnh nền từ data.js, tải từng tệp trong chunks theo camera. Trình đọc GLB bên ngoài chỉ có vật liệu cơ sở. Các cảnh khác giữ quy trình trước.
 
 Tạo một bản đối chứng và một bản phủ vân. Dùng bước kiểm Blender, sweep và tạo Detail.png ở trên cho bản phủ vân trước khi chạy build. Thư mục cha của portfolio chứa cả portfolio-planning và studio-work.
 
@@ -59,7 +71,7 @@ Tạo một bản đối chứng và một bản phủ vân. Dùng bước kiể
 $code = 'portfolio/tools/atelier'
 $base = 'studio-work/control/A01'
 $paint = 'studio-work/paint/A01'
-$out = 'studio-work/kyanite'
+$out = 'studio-work/terraces'
 $grid = 'portfolio-planning/phases/01-h-thi-t-k-i-n-nh-v-n-n-ch-y-3d/evidence/a01-grid'
 node "$code/river/pack.mjs" $base A01
 & $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$code/river/cycles.py" -- $base 1920 18 0

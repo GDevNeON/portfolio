@@ -15,7 +15,11 @@ const cameras=[
   ['side',[62.55,33.68,15.39],[56.22,33.56,4]],
   ['portal',[49.7,23.09,16.38],[56.79,23.4,8.16]],
   ['chute',[-21.18,10.76,-6.36],[-18.67,6.87,-22.52]],
-  ['towerlet',[34.26,13.63,-8.54],[40.21,11.24,-20]],
+  ['towerlet',[42.825,9.2875,-30.675],[50.2625,6.3,-45]],
+  ['cove',[36.32,9.96,-24.5],[49.85,4.29,-45]],
+  ['hamlet',[26.6,22.53,15.43],[38.85,17.17,5.12]],
+  ['spring',[29.26,11.36,-2.66],[40.3,6.47,-11.38]],
+  ['overflow',[37.45,8.46,-10.84],[40.76,5.83,-6.43]],
   ['fabric',[-24.37,29.69,59.4],[-20.12,29.54,54.7]],
   ['hollow',[-6.27,7.51,-6.86],[-7,7.24,-25.5]],
   ['trail',[10.18,14.48,3.15],[10.23,9.84,-4.49]],
@@ -71,7 +75,7 @@ try{
       stream.update(camera,distance,()=>{},true)
     },{eye,aim})
     await capture(name)
-    if(['drum','side','chute','fabric','portal','hollow','trail','upland','veins','spur','slope'].includes(name)){
+    if(['drum','side','chute','fabric','portal','hollow','trail','upland','veins','spur','slope','cove','hamlet','spring','overflow'].includes(name)){
       await page.locator('#clay').click()
       await capture(name+'-clay')
       await page.locator('#clay').click()

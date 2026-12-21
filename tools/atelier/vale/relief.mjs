@@ -84,7 +84,8 @@ section('lantern',1650,1725,65,81,masonry,[[42,1677,1704],[58,1670,1701],[70,166
 section('cupola',1590,1719,65,81,masonry,[[83,1658,1698],[90,1647,1704],[100,1636,1709],
   [110,1628,1712],[120,1621,1714],[129,1615,1714],[145,1611,1706],[160,1606,1701],[173,1602,1697]])
 section('basilica',1712,1810,66,87,masonry,[[151,1760,1810],[158,1738,1810],[168,1719,1810],[180,1712,1804]])
-section('lighthouse',1280,1360,82,121,[...masonry,'Glow'],[[350,1334,1339],[358,1334,1339],[366,1333,1338]])
+// The beacon now stands on a separate rock at 126 m. Include the old site, too.
+section('lighthouse',1280,1360,82,139,[...masonry,'Glow'],[[350,1334,1339],[358,1334,1339],[366,1333,1338]])
 section('waterfall',728,842,93,112,['Glacier','Foam'],[[371,779,806],[380,779,803],[390,778,785,790,802],
   [400,777,784,789,800],[409,777,799]])
 section('sail',100,245,21,28,['Cloth'],[[144,150,205]])
@@ -123,6 +124,36 @@ section('hillside',509,642,146,217,['Rock','Land'],[
   [270,509,642],[283,509,642],[296,509,642],[304,510,642],
   [314,517,526,538,566,577,642],[322,521,534,545,572,586,642],
   [331,525,532,550,564,590,641]])
+// Terrace gardens, cliffs and mineral pools in 11. Measure the isolated
+// stack only above the overlapping limestone, excluding the lighthouse.
+section('stack',1300,1365,92,139,['Rock','Leaves'],[
+  [373,1329,1339],[377,1329,1341],[381,1328,1343],[384,1327,1346],
+  [388,1325,1347],[391,1323,1348],[394,1321,1348],[397,1321,1349]])
+section('pools',1314,1405,75,112,['Foam','Glacier','Azure'],[
+  [394,1366,1373],[397,1366,1388],[400,1359,1387],[403,1359,1393],
+  [406,1351,1394],[409,1350,1390],[412,1352,1388],[415,1369,1389],
+  [419,1369,1391],[422,1365,1393],[425,1366,1395],[430,1372,1400],
+  [435,1354,1405],[440,1358,1405],[444,1343,1405],[449,1336,1405],[455,1338,1405]])
+// Only inspect the outer contour up to x=1376. The rock at the
+// front of the pools separates water from a lower moss-covered shelf.
+section('headland',1295,1376,77,117,['Rock','Grass','Leaves','Limestone','Glacier','Azure','Foam'],[
+  [406,1350,1376],[409,1335,1342,1350,1376],[412,1328,1376],
+  [415,1319,1376],[418,1312,1376],[423,1312,1376],[429,1314,1376],
+  [436,1316,1376],[442,1317,1376],[454,1319,1376]])
+// The foreground roof peaks stand at different heights on the slope.
+// Read the visible cobalt pitches only. Trees may occlude the eaves.
+section('tiles',1396,1480,60,83,['Azure'],[
+  [301,1465,1467],[305,1460,1470],[310,1453,1473],[314,1450,1467,1468,1475],
+  [318,1409,1419,1449,1462,1471,1476],[322,1409,1423,1440,1446,1449,1457,1474,1477],
+  [325,1408,1423,1437,1443,1449,1454],[328,1429,1434,1435,1440],
+  [332,1427,1435,1446,1454],[336,1439,1449],[339,1437,1443]])
+// Visible face of the stepping rock below the distant arch. Do not
+// include the village or the lighthouse shelf in the foreground.
+section('pier',1287,1401,142,192,['Rock','Masonry','Limestone','Leaves'],[
+  [288,1296,1326,1337,1394],[292,1298,1397],[297,1303,1396],
+  [302,1312,1391],[307,1320,1384],[313,1325,1380],[318,1326,1379],
+  [323,1327,1378],[329,1331,1377],[336,1335,1376],
+  [342,1340,1376],[347,1346,1369],[352,1347,1369],[357,1350,1368]])
 const groups={}
 for(const {group,hit,extra,missing} of checks){
   const v=groups[group]??={hit:0,extra:0,missing:0}
@@ -131,6 +162,6 @@ for(const {group,hit,extra,missing} of checks){
 }
 writeFileSync(join(out,'profiles.json'),JSON.stringify({hash,groups,checks},null,2)+'\n')
 console.table(groups)
-for(const [name,x,y,w,h] of [['blades',320,238,320,238],['tower',1560,0,360,366],['falls',640,238,320,238],['meadow',960,238,320,238],['sail',0,0,480,476],['coast',1200,202,400,274],['peaks',340,0,1150,302]]){
+for(const [name,x,y,w,h] of [['beacon',1280,238,320,238],['blades',320,238,320,238],['tower',1560,0,360,366],['falls',640,238,320,238],['meadow',960,238,320,238],['sail',0,0,480,476],['coast',1200,202,400,274],['peaks',340,0,1150,302]]){
   png(join(out,name+'-clay.png'),w*factor,h*factor,(i,j)=>clay(i+x*factor,j+y*factor))
 }

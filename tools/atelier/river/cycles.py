@@ -457,6 +457,15 @@ def material(kind,source):
                 put(stretch,0,chart.outputs[0]);put(stretch,1,(15.,108.,1.))
                 marked=remap(-580,-5300,noise(-880,-5300,stretch.outputs[0],1.08,3,.53,.24),.33,.69,.61,1.39)
                 paint=mix(780,1960,blade,paint,marked,'MULTIPLY')
+                cliff=op(-1360,-5930,'COMPARE',u,84.5)
+                cliff.node.inputs[2].default_value=.56
+                joint=node('ShaderNodeVectorMath',-1550,-6280)
+                joint.operation='MULTIPLY'
+                put(joint,0,pos)
+                put(joint,1,(2.9,3.7,.13))
+                cracks=noise(-1140,-6210,joint.outputs[0],1.91,4,.63,.17)
+                marked=remap(-790,-6170,cracks,.364,.655,.302,1.41)
+                paint=mix(770,2250,cliff,paint,marked,'MULTIPLY')
                 # Matte turf receives the cool open-sky fill. Limit the
                 # white grazing reflection to keep it out of the grooves.
                 put(bs,'Specular IOR Level',remap(640,-5130,bank,0.,1.,profile['specular'],.012))
@@ -479,6 +488,25 @@ def material(kind,source):
                 put(bs,'IOR',{'Crystal':1.49,'Glacier':1.33,'Azure':1.48,'Shell':1.4}[kind])
                 put(bs,'Transmission Weight',{'Crystal':.37,'Glacier':.16,'Azure':0.,'Shell':0.}[kind])
                 put(bs,'Normal',bump(570,-665,.38,.006 if kind=='Shell' else .003,grain))
+                if valley and kind=='Glacier' and settings.get('springWater'):
+                    # The horizontal pools hold a matte layer of suspended
+                    # carbonate. The falls retain their higher reflectance.
+                    chart=node('ShaderNodeUVMap',-1800,-4800)
+                    chart.uv_map='Unwrap'
+                    split=node('ShaderNodeSeparateXYZ',-1510,-4810)
+                    put(split,0,chart.outputs[0])
+                    lake=op(-1220,-4780,'COMPARE',split.outputs[0],80.5)
+                    lake.node.inputs[2].default_value=.55
+                    put(bs,'Specular IOR Level',remap(600,-4770,lake,0.,1.,profile['specular'],.024))
+                    put(bs,'Roughness',op(600,-4540,'ADD',rough,op(300,-4390,'MULTIPLY',lake,.137)))
+                    field=node('ShaderNodeVectorMath',-1170,-5150)
+                    field.operation='MULTIPLY'
+                    put(field,0,pos)
+                    put(field,1,(1.21,3.89,.62))
+                    ripples=noise(-915,-5060,field.outputs[0],5.3,3,.53,.22)
+                    marked=remap(-620,-5150,ripples,.32,.669,.36,1.54)
+                    previous=bs.inputs['Base Color'].links[0].from_socket
+                    put(bs,'Base Color',mix(680,-4970,lake,previous,marked,'MULTIPLY'))
             elif kind in ('Glow','Foam','Cloud'):
                 if kind=='Cloud':
                     billow=noise(-820,-2510,pos,.23,5,.61,.35)

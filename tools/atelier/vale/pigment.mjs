@@ -248,6 +248,13 @@ export function pigment(objects,control,archive,gain,scale=1){
     }
     // The underwater bed and sky may both have a strong cyan cast.
     if(kind==='Glacier'&&y>660&&x>1450&&x<1680&&b<g-10)allowed=0
+    // The tiny blue pitches sit in front of pale architecture. Do
+    // not bleach the roof when a reference gable is a pixel lower.
+    if(x>2770&&x<3026&&y>555&&y<722&&inv[i]>1/86&&inv[i]<1/62){
+      if(kind==='Azure'&&blue<30){allowed=0;strength[i]*=.08}
+      if(kind==='Plaster'&&blue>25){allowed=.04;strength[i]*=.32}
+      if(kind==='Rock'&&blue>32)allowed*=.12
+    }
     if(kind==='Cloth'&&x<820&&y>180&&red>25)allowed=1
     affinity[i]=allowed*clip((191-cast)/102,.22,1)*clip((199-value)/105,.17,1)
     confidence[i]=clip((182-value)/93,.19,1)*clip((157-cast)/95,.32,1)

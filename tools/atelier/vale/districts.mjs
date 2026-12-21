@@ -113,6 +113,23 @@ function reduce(g,kind,seam=false){
   // West trail and turf share vertices. Retain colour across the pale
   // groove as well as the silhouette when simplifying the far mesh.
   const u=g.attrs.TEXCOORD_0?.array[0]
+  if(kind==='Glacier'&&u>=88&&u<89){
+    // Lock the submerged ends of each filament, but allow the flight
+    // between them to simplify. Avoid opening the six-sided sections.
+    const p=g.attrs.POSITION.array,uv=g.attrs.TEXCOORD_0.array
+    const lock=new Uint8Array(p.length/3)
+    for(let i=0;i<lock.length;i++){
+      const t=uv[2*i+1]
+      if(t>.88||t<.12)lock[i]=1
+    }
+    const limit=Math.floor(g.index.length*.47/3)*3
+    const [idx]=opt.simplifyWithAttributes(Uint32Array.from(g.index),p,3,
+      g.attrs.COLOR_0.array,3,[.003,.003,.003],lock,limit,.021,[])
+    // The profile is small. Retain it if the solver pinches the outlet.
+    const closed=preserveShell(g,idx,[.003,.003,.003],limit,.021)
+    if(closed!==idx||idx.length>=g.index.length*.94)return g
+    return compact(g.attrs,idx)
+  }
   if(kind==='Rock'&&u>=72&&u<=73&&g.attrs.COLOR_0?.size===3){
     const weights=[.21,.22,.23],limit=Math.floor(g.index.length*.32/3)*3
     const [raw]=opt.simplifyWithAttributes(Uint32Array.from(g.index),g.attrs.POSITION.array,3,
@@ -125,9 +142,13 @@ function reduce(g,kind,seam=false){
   const error=land?.017:cloud?.11:kind==='Leaves'?.05:.032
   const [raw]=opt.simplify(Uint32Array.from(g.index),g.attrs.POSITION.array,3,limit,error,
     land?['LockBorder']:[])
-  // Western outcrops are modelled in world space. Shared, local-space
-  // stones retain their original instancing and reduction policy.
-  const shell=kind==='Rock'&&g.attrs.COLOR_0?.size===3&&g.attrs.POSITION.array[0]<-20
+  // Eastern spring beds, their narrow discharges and western rocks
+  // are in world space. Keep each closed in the coarse representation.
+  const x=g.attrs.POSITION.array[0],z=g.attrs.POSITION.array[2]
+  const coast=x>32&&x<59&&z>-34&&z<18
+  const shell=g.attrs.COLOR_0?.size===3&&(
+    (kind==='Rock'&&(x< -20||coast))||(kind==='Glacier'&&coast)
+  )
   const idx=shell?preserveShell(g,raw,[.005,.005,.005],limit,error):raw
   if(idx.length<12||idx.length>=g.index.length*.94)return g
   return compact(g.attrs,idx)

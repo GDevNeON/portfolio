@@ -140,8 +140,10 @@ export function terraces(){
     const a=j*tau/164
     const x=56+15.31*cos(a),z=3+16.67*sin(a),y=bed(x,z)
     if(y<2.1||z>13&&x>41&&x<54)continue
-    const s=r(1.41,3.19)
-    stoneAt(tone('#776276',r(.71,1.19)),[x,y*.38-1.21,z],[s,y*.58,s*.93],[.16,a,.22],6,j%7)
+    const s=r(1.41,3.19),c=tone('#776276',r(.71,1.19))
+    // Spring beds extend beneath the cliff. Keep the water surface clear.
+    if(x<46.4&&z<-.37)continue
+    stoneAt(c,[x,y*.38-1.21,z],[s,y*.58,s*.93],[.16,a,.22],6,j%7)
   }
   cumulus(34,7.22,9,1.92,'#fff6ed')
   cumulus(32.74,7.46,13.1,1.67,'#fff1ee')
