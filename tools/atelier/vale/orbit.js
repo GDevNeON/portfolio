@@ -9,6 +9,7 @@ import {FXAAPass} from 'three/addons/postprocessing/FXAAPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {scene} from '../realism/site.js'
 import {stillFrame} from './still.js'
+import {spindrift} from './spindrift.js'
 import {areaFalloff} from './surfaces.js'
 import {cloudGrid,cloudTrace,CloudPass} from './cumulus.js'
 
@@ -81,6 +82,7 @@ if(vapor&&stream){
     .replace('vec3(1.12,.89,1.63)+gas.y*vec3(8.3,5.8,6.1)',
       'vec3(.323,.163,.51)+gas.y*vec3(8.63,4.7,4.96)')
 }
+const spray=stream&&vapor&&info.gorgeMist?spindrift(vapor.material,info.halo,info.gorgeMist):undefined
 for(const o of lobes)o.visible=false
 const key=new T.DirectionalLight(0xffe8d0,info.energy??7.15)
 key.castShadow=true
@@ -338,7 +340,7 @@ globalThis.riverStudy.lighting={finish:info.finish,exposure:renderer.toneMapping
   sunlight:key.intensity,bloom:glow.strength,lamps:info.lights?.length??0,
   cloudDensity:info.cloudDensity,cloudScale:grid?.uniforms.cloudScale.value,
   paintSize:globalThis.riverStudy.paintSize,nearPages:stream?.stats.layers,
-  halo:info.halo?.length,cloudGrid:grid?.stats,bayLights:bounceLights.length||undefined}
+  halo:info.halo?.length,spray,cloudGrid:grid?.stats,bayLights:bounceLights.length||undefined}
 new ResizeObserver(fit).observe(frame)
 fit()
 reset()

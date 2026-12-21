@@ -651,6 +651,25 @@ export function compose(){
   }
   retreat()
   return {title:'Thung lũng hoàng kim',views:[{n:0,eye:[0,31,80],target:[0,26.6,20]}],
+    gorgeMist:{
+      // Three low lamp haloes become a single plume. The web renderer
+      // integrates the local medium. Cycles uses truncated, noisy lobes.
+      lamps:[13,37,38],web:[.28,1.17,.09,1.84],
+      lobes:[
+        [34.05,10.21,14.88,8.84,.33],
+        [35.12,15.28,15.98,1.14,1.61],
+        [35.64,14.25,14.65,2.6,.49],
+        [34.18,13.62,14.47,1.43,1.72],
+        [35.91,12.65,16.09,1.7,2.04],
+        [36.52,11.55,16.09,2.51,.92],
+        [31.47,11.19,17.47,3.36,.86],
+        [32.11,11.25,18.74,2.66,2.09],
+        [33.83,10.27,18.17,2.45,2.04],
+        [28.47,9.54,20.05,3.52,1.01],
+        [27.65,9.35,19.21,4.75,.69],
+        [33.37,13.13,15.63,1.04,2.98]
+      ]
+    },
     springWater:true,mineralBeds:true,canopyHeight:45.5,cloudDensity:.035,enamel:{reflection:.62,roughnessFloor:.326},
     sail:[-21.68,32.62,54],grid,lots,foliage:{tuftCount},water:{level:0,near:125,far:880,tint:[.001,.278,.384]},fov,aspect:1920/476,
     sun:sun.toArray(),near:.18,far:1600,mist:[72,1020],haze:.32,air:[.65,.61,1.27],

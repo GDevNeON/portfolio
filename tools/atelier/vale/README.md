@@ -25,9 +25,9 @@ node "$code/vale/proof.mjs" studio-work/review studio-work/browser
 
 Tham số cuối của cycles.py luôn là 0 cho A01–A09. Chỉ có camera gốc. build.mjs nhận thêm các thư mục đã kiểm tra để đóng gói nhiều cảnh cùng lúc. Thứ tự chọn theo mã. Các PNG nằm cùng thư mục với tệp Blender của từng cảnh. Trước khi đóng gói, chạy compare.ps1 với các ảnh PNG đặt chung một thư mục. Chép bảng so 2× vào từng thư mục nguồn dưới tên Detail.png.
 
-## A01 v70 · Kiểm tra hình khối và bề mặt
+## A01 v72 · Kiểm tra hình khối và bề mặt
 
-Mọi lệnh sau chạy ở thư mục chứa `portfolio` và `portfolio-planning`. Giữ bản v63 làm đối chứng. `kyanite.js` dựng sống đá cong, bờ phía tây và lối mòn chìm trong thảm cỏ. `windsong.js` dựng lá cuộn theo gân. Tọa độ UV dọc theo tinh thể nằm ở khoảng 64–65, trên bờ cỏ ở khoảng 72–73. Trình xem dùng chúng để xoay hướng vân, trình tạo LOD giữ tương phản màu ở lối mòn. `promontory.js` dựng khe đá, mỏm cỏ và đường phấn trên các mặt tam giác của `basin.js`. Cảnh này dùng `vault.js` cho tháp, `oak.js` cho các nhánh lớn, `ridges.js` cho đá dọc chân trời, `faults.js` cho vách và bọt ở chân thác. Thay vật thể, đèn, chất liệu hoặc camera đều cần dựng lại lượt đối chứng trước khi tính màu theo ảnh gen. Hệ số dùng cho v70 là 1.57. Dùng 18 mẫu ở cả hai lượt 1920 × 476. Mật độ mây và độ phản xạ ngói cùng băng được lưu trong dữ liệu GLB. WebGL lọc B-spline 4 × 4 khi phóng lớn, thử độ sâu trước khi trộn từng mẫu, giảm màu từ ảnh tham chiếu khi nhìn nghiêng. Nắng loang trên mái và gỗ theo hướng mặt trời tại mặt phẳng cao 45,5 m. Cycles và WebGL tạo hai mẫu nhiễu khác nhau. WebGL gom các đèn cục bộ không tạo bóng của A01 vào một vòng lặp để giảm mã shader biên dịch.
+Mọi lệnh sau chạy ở thư mục chứa `portfolio` và `portfolio-planning`. Giữ bản v70 làm đối chứng. `kyanite.js` dựng sống đá cong, bờ phía tây và lối mòn chìm trong thảm cỏ. `windsong.js` dựng lá cuộn theo gân. Tọa độ UV dọc theo tinh thể nằm ở khoảng 64–65, trên bờ cỏ ở khoảng 72–73. Trình xem dùng chúng để xoay hướng vân, trình tạo LOD giữ tương phản màu ở lối mòn. `promontory.js` dựng khe đá, mỏm cỏ và đường phấn trên các mặt tam giác của `basin.js`. Cảnh này dùng `vault.js` cho tháp, `oak.js` cho các nhánh lớn, `ridges.js` cho đá dọc chân trời, `faults.js` cho vách và bọt ở chân thác. Thay vật thể, đèn, chất liệu hoặc camera đều cần dựng lại lượt đối chứng trước khi tính màu theo ảnh gen. Hệ số dùng cho v72 là 1.57. Dùng 18 mẫu ở cả hai lượt 1920 × 476. Mật độ mây và độ phản xạ ngói cùng băng được lưu trong dữ liệu GLB. WebGL lọc B-spline 4 × 4 khi phóng lớn, thử độ sâu trước khi trộn từng mẫu, giảm màu từ ảnh tham chiếu khi nhìn nghiêng. Nắng loang trên mái và gỗ theo hướng mặt trời tại mặt phẳng cao 45,5 m. Cycles và WebGL tạo hai mẫu nhiễu khác nhau. WebGL gom các đèn cục bộ không tạo bóng của A01 vào một vòng lặp để giảm mã shader biên dịch.
 
 ```powershell
 node "$code/vale/relief.mjs" "$paint/A01.glb" "$out/shape"
@@ -61,9 +61,18 @@ node "$code/vale/strokes.mjs" $grid $oldWeb "$out/test/web.png" "$out/web-stroke
 
 `spring-test.mjs` kiểm cạnh, diện tích và dấu thể tích của 7 thành bể, 7 khối nước, 53 dải tràn và 1 mỏm cỏ. Mỗi cửa lấy 9 mẫu quỹ đạo. Bài kiểm riêng đo đỉnh thực của mỗi dải với mặt nước ở hai đầu trên 4 tổ hợp LOD. Kiểm tra này chưa bao quát mọi va chạm dọc tia nước hoặc khả năng tự giao của từng khối.
 
+`gorgeMist` trong `A01.js` thay quầng sáng của ba đèn sát bể. Cycles dùng 12 vùng tán xạ, cắt theo độ sâu mặt trước và biến đổi bán kính theo nhiễu tại điểm gần tia nhất. `spindrift.js` trên web gộp ba đỉnh sương thành một dải dọc vách. Chỉ lấy mẫu khi tia nhìn cắt thể tích trước vật chắn. Tối đa 20 mẫu dọc tia, dùng lại vân nhiễu 3D của mây. WebGL bỏ qua bước này ở lượt phản chiếu. Hai cách đều xấp xỉ hơi nước tĩnh. Cycles tăng độ nhám và giảm Specular IOR Level trên ngói lam vùng làng xuống 0,048 để giảm phản xạ trắng. Mái vòm lớn nằm ngoài vùng giảm bóng.
+
+`mist-test.mjs` dùng thư mục chứa `tiles.json`, `Original` và `Enhanced`. Hai ảnh nguồn phải trùng mã băm đã lưu. Tính trung bình diện tích tại 5.625 điểm ở ô 11 trong khung 1440 × 357. Ghi riêng sai số RGB, độ đồng hướng và biên độ thay đổi sáng tối, phần giao chia hợp của vùng sáng trên 207. Không suy độ khớp cả ô từ mẫu này.
+
+```powershell
+$tiles = 'Worlds-3D/A01-Spindrift'
+node "$code/vale/mist-test.mjs" $tiles $oldWeb $old3840 "$out/test/web.png" $new3840 "$out/mist.json"
+```
+
 ## A01 · Tải vùng nhìn thấy
 
-Mở `Worlds-3D/A01-Terraces-Review/index.html`. Trang này chạy độc lập trên máy, hỗ trợ cả file và HTTP. Ảnh đối chiếu ở `Worlds-3D/A01-Terraces/index.html`. GLB và Blender giữ lưới gốc LOD0 để kiểm. Gói web lấy cảnh nền từ data.js, tải từng tệp trong chunks theo camera. Trình đọc GLB bên ngoài chỉ có vật liệu cơ sở. Các cảnh khác giữ quy trình trước.
+Mở `Worlds-3D/A01-Spindrift-Review/index.html`. Trang này chạy độc lập trên máy, hỗ trợ cả file và HTTP. Ảnh đối chiếu ở `Worlds-3D/A01-Spindrift/index.html`. GLB và Blender giữ lưới gốc LOD0 để kiểm. Gói web lấy cảnh nền từ data.js, tải từng tệp trong chunks theo camera. Trình đọc GLB bên ngoài chỉ có vật liệu cơ sở. Các cảnh khác giữ quy trình trước.
 
 Tạo một bản đối chứng và một bản phủ vân. Dùng bước kiểm Blender, sweep và tạo Detail.png ở trên cho bản phủ vân trước khi chạy build. Thư mục cha của portfolio chứa cả portfolio-planning và studio-work.
 
@@ -71,7 +80,7 @@ Tạo một bản đối chứng và một bản phủ vân. Dùng bước kiể
 $code = 'portfolio/tools/atelier'
 $base = 'studio-work/control/A01'
 $paint = 'studio-work/paint/A01'
-$out = 'studio-work/terraces'
+$out = 'studio-work/spindrift'
 $grid = 'portfolio-planning/phases/01-h-thi-t-k-i-n-nh-v-n-n-ch-y-3d/evidence/a01-grid'
 node "$code/river/pack.mjs" $base A01
 & $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$code/river/cycles.py" -- $base 1920 18 0
@@ -110,7 +119,7 @@ node "$code/vale/verify.mjs" studio-work/review studio-work/browser studio-work/
 ```
 
 - `windsong.js` dựng tàu, cột buồm, dây, thêu và cờ. `basin.js` đặt địa hình, bờ và lối đi. `citadel.js` đặt sân, vòm, tháp, tầng đá và mây. `A01.js` bố trí toàn cảnh và đèn. `lighting.mjs` đặt phơi sáng, hệ số ánh sáng, sương và bloom.
-- Cycles dùng AgX Medium High Contrast, Fog Glow, màu và sương theo độ sâu, tối đa hai lần tán xạ trong mây. Hai bộ dựng xấp xỉ quầng tán xạ quanh các đèn đã chọn bằng phân bố Gaussian, giới hạn theo độ sâu tia nhìn. Đổi vị trí đèn trong mã rồi dựng lại để tâm quầng di chuyển theo. WebGL lấy mẫu trường mật độ 3D đến bề mặt gần nhất, kể cả khi phản chiếu từ nước. GLB chứa hình học và thông số. Xem ánh sáng và hậu kỳ trong trình xem đi kèm hoặc render tệp Blender bằng F12.
+- Cycles dùng AgX Medium High Contrast, Fog Glow, màu và sương theo độ sâu, tối đa hai lần tán xạ trong mây. Hai bộ dựng xấp xỉ quầng tán xạ quanh các đèn đã chọn bằng phân bố Gaussian, giới hạn theo độ sâu tia nhìn. Đổi vị trí đèn trong mã rồi dựng lại để tâm quầng di chuyển theo. Riêng hơi nước ở bể A01 dùng vị trí theo vách đá. WebGL lấy mẫu trường mật độ 3D đến bề mặt gần nhất, kể cả khi phản chiếu từ nước. GLB chứa hình học và thông số. Xem ánh sáng và hậu kỳ trong trình xem đi kèm hoặc render tệp Blender bằng F12.
 - Cảnh tĩnh. Hình dạng vải và lá thể hiện một thời điểm có gió. Quỹ đạo nước dùng gia tốc 9,81 m/s² và tiết diện thu hẹp theo tốc độ. Chuyển động camera được kiểm bằng 13 đường thử gồm ba hướng tới cột buồm, sân và trụ cầu. Các đường thử chỉ xác nhận khoảng hở dọc quãng đã đi.
 - Kết quả `--A01-only` chỉ có hiệu lực cho gói một cảnh. Bỏ cờ này để kiểm đủ chín cảnh.
 

@@ -119,6 +119,19 @@ for(const scene of index){
       assert.equal(b.lamps,data.lights.length)
       assert.equal(blender.halo,data.halo?.length)
       assert.equal(b.halo,blender.halo)
+      if(data.gorgeMist){
+        const {lamps,lobes,web}=data.gorgeMist
+        assert.equal(id,'A01')
+        assert.equal(blender.spray.lamps,lamps.length)
+        assert.equal(blender.spray.lobes,lobes.length)
+        assert.equal(blender.spray.total,data.halo.length-lamps.length+lobes.length)
+        assert.ok(Math.abs(blender.villageSpecular-.048)<1e-5)
+        if(baked.manifest){
+          assert.equal(b.spray.samples,20)
+          assert.equal(b.spray.lamps,lamps.length)
+          assert.deepEqual(b.spray.parameters,web)
+        }
+      }
     }
     if(data.pigment){
       assert.equal(id,'A01')

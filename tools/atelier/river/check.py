@@ -134,7 +134,15 @@ if doc['extras'].get('finish')=='mineral-1':
         assert not any(img.source=='FILE' and not img.packed_file for img in bpy.data.images)
         if info.get('halo'):
             group=next(n.node_tree for n in sc.world.node_tree.nodes if n.type=='GROUP' and n.node_tree.name.startswith('A01'))
-            assert sum(n.type=='MATH' and n.operation=='POWER' for n in group.nodes)==len(info['halo'])
+            count=len(info['halo'])
+            if info.get('gorgeMist'):
+                mist=info['gorgeMist']
+                assert len(mist['lamps'])==3 and len(mist['lobes'])==12
+                assert set(mist['lamps'])<={h[0] for h in info['halo']}
+                assert sum(n.type=='TEX_NOISE' for n in group.nodes)==len(mist['lobes'])
+                count+=len(mist['lobes'])-len(mist['lamps'])
+                report['spray']=dict(lamps=len(mist['lamps']),lobes=len(mist['lobes']),total=count)
+            assert sum(n.type=='MATH' and n.operation=='POWER' for n in group.nodes)==count
             report['halo']=len(info['halo'])
             for material in {obj.active_material for obj in meshes}:
                 if material.name.split('.')[0]=='Cloud':continue
@@ -159,6 +167,12 @@ if doc['extras'].get('finish')=='mineral-1':
             continue
         bs=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         assert bs.inputs['Coat Weight'].default_value==0.
+        if key=='Azure' and info.get('gorgeMist'):
+            s=bs.inputs['Specular IOR Level']
+            assert s.is_linked
+            control=s.links[0].from_node
+            assert control.type=='MAP_RANGE' and abs(control.inputs[4].default_value-.048)<1e-5
+            report['villageSpecular']=control.inputs[4].default_value
         if key!='River':
             assert bs.inputs['Roughness'].is_linked
             assert abs(bs.inputs['Specular IOR Level'].default_value-spec[key])<1e-5

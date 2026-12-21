@@ -203,15 +203,29 @@ with tempfile.TemporaryDirectory() as tmp:
 # Approximate single scattering in thin mist around local lights. Integrate a
 # Gaussian along the visible ray. The truncated linear CDF keeps the halo behind
 # nearer surfaces. Use the same sources and distances as the WebGL cloud pass.
+def halo_vector(x,y,mode,a,b):
+    n=node('ShaderNodeVectorMath',x,y)
+    n.operation=mode
+    put(n,0,a);put(n,'Scale' if mode=='SCALE' else 1,b)
+    return n.outputs['Value' if mode=='DOT_PRODUCT' else 'Vector']
+
+# The village roofs have a quieter glaze than the sunlit dome.
+def glaze(bs,pos):
+    q=halo_vector(-1800,-6870,'SUBTRACT',pos,xyz((39.42,19.82,5.27)))
+    loc=halo_vector(-1540,-6700,'MULTIPLY',q,(.207,.099,.186))
+    mask=remap(-1110,-6750,halo_vector(-1320,-6740,'DOT_PRODUCT',loc,loc),1.02,1.34,1.,0.)
+    source=bs.inputs['Base Color'].links[0].from_socket
+    roughness=bs.inputs['Roughness'].links[0].from_socket
+    put(bs,'Base Color',mix(723,-6350,mask,source,(1.04,1.091,1.084,1.),'MULTIPLY'))
+    put(bs,'Specular IOR Level',remap(535,-6850,mask,0.,1.,bs.inputs['Specular IOR Level'].default_value,.048))
+    put(bs,'Roughness',op(543,-6480,'ADD',roughness,op(290,-6540,'MULTIPLY',mask,.144)))
+
 def mist_light():
     global t
     t=bpy.data.node_groups.new('A01 · Illuminated air','ShaderNodeTree')
     t.interface.new_socket(name='Radiance',in_out='OUTPUT',socket_type='NodeSocketColor')
-    def vector(x,y,mode,a,b):
-        n=node('ShaderNodeVectorMath',x,y)
-        n.operation=mode
-        put(n,0,a);put(n,1,b)
-        return n.outputs['Value' if mode=='DOT_PRODUCT' else 'Vector']
+    vector=halo_vector
+    mist=settings.get('gorgeMist')
     origin=node('ShaderNodeVectorTransform',-1620,300)
     origin.vector_type='POINT'
     origin.convert_from='CAMERA'
@@ -220,6 +234,7 @@ def mist_light():
     path=node('ShaderNodeLightPath',-1620,-520)
     combined=(0.,0.,0.,1.)
     for i,(index,radius,red,green,blue) in enumerate(settings['halo']):
+        if mist and index in mist['lamps']:continue
         y=300-670*i
         lamp=xyz(settings['lights'][index])
         delta=vector(-1310,y,'SUBTRACT',origin.outputs[0],lamp)
@@ -234,6 +249,33 @@ def mist_light():
         density=op(-358,y,'POWER',math.e,exponent)
         beam=op(-95,y,'MULTIPLY',density,fraction)
         combined=mix(180,y,beam,combined,(red,green,blue,1.),'ADD')
+    if mist:
+        # Analytic integral of each truncated lobe. Displace density at
+        # closest approach in world space. Suppress occluded portions.
+        for k,(x,y,z,r,power) in enumerate(mist['lobes']):
+            b=-8500-k*1130
+            delta=halo_vector(-2420,b,'SUBTRACT',origin.outputs[0],xyz((x,y,z)))
+            ray=halo_vector(-2170,b-370,'DOT_PRODUCT',delta,inc)
+            offset=halo_vector(-1950,b-310,'SCALE',inc,ray)
+            closest=halo_vector(-1740,b,'SUBTRACT',delta,offset)
+            d2=halo_vector(-1470,b,'DOT_PRODUCT',closest,closest)
+            chord=op(-1840,b-585,'SUBTRACT',path.outputs['Ray Length'],ray)
+            front=remap(-1580,b-530,chord,-r,r,0.,1.)
+            back=remap(-1580,b-800,ray,-r,r,0.,1.)
+            fraction=op(-1270,b-610,'MULTIPLY',front,back)
+            slant=halo_vector(-1770,b-775,'CROSS_PRODUCT',closest,(.59,.09,.37))
+            wave=halo_vector(-1680,b-980,'SCALE',closest,.392)
+            warp=halo_vector(-1560,b-790,'ADD',slant,wave)
+            field=halo_vector(-1490,b-215,'MULTIPLY',warp,(2.61,1.83,1.89))
+            f=noise(-1240,b-180,field,.844,4,.666,.411)
+            radius=remap(-970,b-180,f,.336,.665,1.92,.421)
+            value=remap(-970,b-490,f,.369,.663,.175,1.72)
+            falloff=op(-938,b,'MULTIPLY',d2,-2./(r*r))
+            atten=op(-689,b,'MULTIPLY',falloff,radius)
+            density=op(-479,b,'POWER',math.e,atten)
+            weight=op(-493,b-344,'MULTIPLY',value,fraction)
+            amount=op(-245,b,'MULTIPLY',weight,density)
+            combined=mix(53,b,amount,combined,(power,.611*power,.535*power,1.),'ADD')
     masked=mix(460,30,path.outputs['Is Camera Ray'],(0.,0.,0.,1.),combined)
     put(node('NodeGroupOutput',740,30),0,masked)
     return t
@@ -627,6 +669,8 @@ def material(kind,source):
         put(bs,'Base Color',mix(983,1050,weight,colour,warmth,'ADD'))
     if settings.get('pigment') and kind not in ('Cloud','River','Glow','Foam','Copper'):
         brush_layers(bs)
+    if kind=='Azure' and settings.get('gorgeMist'):
+        glaze(bs,pos)
     if settings.get('halo'):
         # Camera-only air is not a mesh light. Do not build a light tree
         # for millions of otherwise non-emissive triangles.
