@@ -99,7 +99,7 @@ def make_sky(sc,o,borders):
     o['Atmosphere']='Continuous sky sphere with closed polar return'
     o.visible_shadow=False
 
-def close_site(sc,o,num):
+def close_site(sc,o,num,*,salt_gorge=False):
     m=o.data
     use=edges_used(m)
     if np.all(use==2): return 0
@@ -148,6 +148,13 @@ def close_site(sc,o,num):
     if ground is not None:
         depth[prominent]=np.minimum(ground,sizes[prominent,2]*.51)
         direction[prominent]=[0,0,-1]
+    if salt_gorge and numid not in ('12','00'):
+        # Thin mineral facets need shallow backs. Flare the host rock away
+        # from the skylight so the inner lip stays open all the way through.
+        depth*=.31 if numid in ('03','04','05','06','07') else .57
+        if numid=='07':
+            direction[:,0]=np.where(mid[:,0]<1.55,-.68,.87)
+            direction[:,2]=.34
     if num==6 and numid in ('09','10') and len(keys)>50:
         # Meadow blades are curved across the wind, not parallel strips.
         phase=mid[:,0]*47+mid[:,1]*23

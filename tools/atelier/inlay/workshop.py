@@ -1,4 +1,4 @@
-"""A01. Work in metres, with the existing perspective survey for landmarks.
+"""Atelier. Work in metres, with the existing perspective survey for landmarks.
 No artwork inputs. Keep the mesh, pigment layer and object identity of each group.
 """
 import bpy
@@ -13,17 +13,20 @@ scene=bpy.context.scene
 cam=scene.camera
 eye=cam.location.copy()
 orient=cam.matrix_world.to_3x3()
-focal=cam.data.lens*476/cam.data.sensor_height
-assert abs(focal-1240)<.001 and cam.data.type=='PERSP'
+salt=scene.render.resolution_y==1200 and scene.render.resolution_x==600
+edition='A02' if salt else 'A01'
+cx,cy=(300,600) if salt else (960,238)
+focal=cam.data.lens*2*cy/cam.data.sensor_height
+assert abs(focal-(940 if salt else 1240))<.001 and cam.data.type=='PERSP'
 groups={o.name.split(' ')[0]:o for o in scene.objects if o.name[0].isdigit()}
-assert len(groups)==35 and all(o.matrix_world.is_identity for o in groups.values())
+assert len(groups)==(20 if salt else 35) and all(o.matrix_world.is_identity for o in groups.values())
 rng=Random(836216)
 r=rng.uniform
 pick=rng.choice
 up=V((0,0,1))
 toward=orient @ V((0,0,1))
 def pos(x,y,d):
-    return eye+orient @ V(((x-960)*d/focal,(238-y)*d/focal,-d))
+    return eye+orient @ V(((x-cx)*d/focal,(cy-y)*d/focal,-d))
 
 def ground(x,y,h):
     v=pos(x,y,1)-eye
@@ -31,7 +34,7 @@ def ground(x,y,h):
 
 def survey(v):
     u=(v-eye) @ orient
-    return 960-focal*u.x/u.z, 238+focal*u.y/u.z,-u.z
+    return cx-focal*u.x/u.z, cy+focal*u.y/u.z,-u.z
 
 def hit(group,x,y):
     success,p,n,i=groups[group].ray_cast(eye,(pos(x,y,1)-eye).normalized())
@@ -157,9 +160,9 @@ class Carving:
         m.polygons.foreach_set('loop_start',np.concatenate((start,newstarts)))
         m.update(calc_edges=True)
         assert len(m.polygons)==f0+len(counts)
-        self.obj['A01 | carved forms']=self.obj.get('A01 | carved forms',0)+self.count
-        if 'A01 | source vertices' not in self.obj:
-            self.obj['A01 | source vertices']=n0
-            self.obj['A01 | source faces']=f0
+        self.obj[edition+' | carved forms']=self.obj.get(edition+' | carved forms',0)+self.count
+        if edition+' | source vertices' not in self.obj:
+            self.obj[edition+' | source vertices']=n0
+            self.obj[edition+' | source faces']=f0
         print(self.key,self.count,len(self.v),len(self.f),flush=True)
         self.v.clear();self.c.clear();self.f.clear()

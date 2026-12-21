@@ -11,7 +11,13 @@ root=Path(args[0]).resolve()
 src=Path(args[1]).resolve()
 def digest(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-assert digest(src)=='7f89da4d8d8cf4c91f3026cd41471eeada304d53f60857e5a2e7248d5558ae6d'
+sources={
+    'A01':'7f89da4d8d8cf4c91f3026cd41471eeada304d53f60857e5a2e7248d5558ae6d',
+    'A02':'ab6bae9a43ef2bea990a26037eabeedf77931b991892aba671571a4eb3506606',
+}
+edition=src.stem
+assert digest(src)==sources[edition]
+is_salt=edition=='A02'
 def state():
     sc=bpy.context.scene
     return {o.name:dict(kind=o.type,transform=[list(i) for i in o.matrix_world],
@@ -31,7 +37,7 @@ def geometry():
 bpy.ops.wm.open_mainfile(filepath=str(src),load_ui=False,use_scripts=False)
 original=state()
 base=geometry()
-export_space.write(root,'A01',('front','offset'))
+export_space.write(root,edition,('front','offset'))
 from survey import record
 import numpy as np
 assert state()==original, [name for name in original if state().get(name)!=original[name]]
@@ -40,9 +46,9 @@ assert not any(n.type=='TEX_IMAGE' for m in bpy.data.materials if m.node_tree fo
 assert not any(n.type=='IMAGE' for n in sc.compositing_node_group.nodes)
 assert not any(o.constraints for o in sc.objects)
 rows=record()
-manifest=json.loads((root/'A01.mesh.json').read_text())
-assert len(manifest['objects'])==len(rows)==42
-assert len(manifest['fog'])==4
+manifest=json.loads((root/f'{edition}.mesh.json').read_text())
+assert len(manifest['objects'])==len(rows)==(27 if is_salt else 42)
+assert len(manifest['fog'])==(1 if is_salt else 4)
 for name,row in rows.items():
     o=sc.objects[name]
     count=base[name]['vertices']
@@ -51,7 +57,7 @@ for name,row in rows.items():
     row['sourceVertices']=count
     row['sourceFaces']=base[name]['faces']
     row['originalPositionsRetained']=base[name]['hash']==hashlib.sha256(positions.tobytes()).hexdigest()
-    row['forms']=o.get('A01 | carved forms',0)
+    row['forms']=o.get(edition+' | carved forms',0)
     assert not row['boundaryEdges'] and not row['nonManifoldEdges'],(name,row)
     assert row['triangles']==next(e['triangles'] for e in manifest['objects'] if e['name']==name)
 result=dict(originalSha256=digest(src),editionSha256=manifest['blendHash'],meshSha256=manifest['geometryHash'],
@@ -61,7 +67,13 @@ result=dict(originalSha256=digest(src),editionSha256=manifest['blendHash'],meshS
             groupsWithOriginalPositions=sum(int(r['originalPositionsRetained']) for r in rows.values()),
             atmosphericVolumes=len(manifest['fog']),objects=rows)
 regraded=[n.split()[0] for n,r in rows.items() if not r['originalPositionsRetained']]
-assert set(regraded) in (set(),{'07','08','09','10','23'}),regraded
+if is_salt:
+    assert regraded==['01'],regraded
+    seam=next(o for o in sc.objects if o.name.startswith('01 '))
+    assert seam['Repaired mineral ridges']==40
+    result['repairedRidges']=40
+else:
+    assert set(regraded) in (set(),{'07','08','09','10','23'}),regraded
 result['regraded']=regraded
 # Bound the full rail with the box between the eyes and the sphere enclosing
 # the near plane in any orientation. Check it against every triangle box.
@@ -86,7 +98,7 @@ print('Verified',result['triangles'],result['forms'],result['groupsWithOriginalP
 (root/'verified.json').write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
 if '--offset' in args:
     sc.camera=sc.objects['Inspection | offset']
-    sc.render.filepath=str(root/'A01-offset.png')
+    sc.render.filepath=str(root/f'{edition}-offset.png')
     sc.render.resolution_percentage=100
     sc.cycles.samples=16
     bpy.ops.render.render(write_still=True)

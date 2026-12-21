@@ -9,6 +9,10 @@ import {createHash} from 'node:crypto'
 const [folder, results] = process.argv.slice(2).map(p=>path.resolve(p))
 await fs.mkdir(results,{recursive:true})
 const report=JSON.parse(await fs.readFile(path.join(folder,'verified.json'),'utf8'))
+const edition=report.repairedRidges ? 'A02' : 'A01'
+const [width,height,targets]=edition==='A02'
+  ? [600,1200,[['crown',318,237],['rift',373,578],['traveller',361,878],['toe',284,768]]]
+  : [1920,476,[['tower',1645,239],['village',1450,344],['bridges',936,352],['veins',466,294]]]
 const browser=await chromium.launch({executablePath:browserPath(),headless:true})
 const issues=[], captures=[], external=[]
 try {
@@ -35,13 +39,13 @@ try {
   }
   await snap('web',true)
   const file=async k=>path.basename(fileURLToPath(await pg.locator('#'+k).evaluate(a=>a.href)))
-  assert.equal(await file('final'),'A01.png')
-  assert.equal(await file('source'),'A01.jpg')
-  assert.equal(await file('detail'),'A01.png')
+  assert.equal(await file('final'),edition+'.png')
+  assert.equal(await file('source'),edition+'.jpg')
+  assert.equal(await file('detail'),edition+'.png')
   await canvas.focus()
   await snap('front')
   await pg.locator('[data-angle=offset]').click()
-  assert.equal(await file('final'),'A01-offset.png')
+  assert.equal(await file('final'),edition+'-offset.png')
   await snap('offset')
   await pg.locator('#clay').click()
   assert.equal(await pg.locator('#finish').isDisabled(),true)
@@ -55,9 +59,9 @@ try {
   }
   await canvas.press('0')
   const rect=await canvas.boundingBox()
-  for(const [tag,x,y] of [['tower',1645,239],['village',1450,344],['bridges',936,352],['veins',466,294]]){
+  for(const [tag,x,y] of targets){
     await canvas.press('0'); await flush()
-    const u=rect.x+rect.width*x/1920,v=rect.y+rect.height*y/476
+    const u=rect.x+rect.width*x/width,v=rect.y+rect.height*y/height
     await pg.mouse.move(u,v)
     for(let i=0;i<4;i++){await pg.mouse.wheel(0,-355);await flush()}
     await snap(tag)

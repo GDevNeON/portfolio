@@ -10,17 +10,18 @@ import { build } from 'esbuild'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const app = path.resolve(here, '../..')
 const root = path.resolve(process.argv[2] || path.join(app, '../Worlds-3D'))
-const atelierA01 = process.argv[3] === '--atelier-a01'
+const edition = ({'--atelier-a01':'A01','--atelier-a02':'A02'})[process.argv[3]]
+const title = edition === 'A02' ? 'Hang pha lê muối' : 'Thung lũng hoàng kim'
 const out = path.join(root, 'offline')
 const sha = data => createHash('sha256').update(data).digest('hex')
 const sources = JSON.parse(await readFile(path.join(app, 'src/foundation/config/source-manifest.json'), 'utf8')).sources
 assert.equal(new Set(sources.map(row => row.sourceId)).size, 9)
 await mkdir(out, { recursive: true })
 for (const {sourceId:id, filename, sha256} of sources) {
-  if (atelierA01 && id !== 'A01') continue
+  if (edition && id !== edition) continue
   assert.match(id, /^A0[1-9]$/)
   const descriptor = JSON.parse(await readFile(path.join(root, id+'.mesh.json'), 'utf8'))
-  if (atelierA01) assert.deepEqual(Object.keys(descriptor.cameras), ['front','offset'])
+  if (edition) assert.deepEqual(Object.keys(descriptor.cameras), ['front','offset'])
   const bytes = await readFile(path.join(root, id+'.mesh'))
   const jpg = await readFile(path.join(app, 'public/foundation/review/sources', filename))
   assert.equal(sha(jpg), sha256)
@@ -44,10 +45,10 @@ await build({
   bundle:true, format:'iife', platform:'browser', minify:true, legalComments:'inline',
 })
 let template = await readFile(path.join(here,'index.html'), 'utf8')
-if (atelierA01) {
-  template = template.replace('<html lang="vi">','<html lang="vi" data-atelier="A01">')
-    .replace(/Không gian 3D/g,'Atelier · Thung lũng hoàng kim')
-    .replace(/<select [^>]*id="scene">[^]*?<\/select>/, '<span id="scene">A01</span>')
+if (edition) {
+  template = template.replace('<html lang="vi">','<html lang="vi" data-atelier="'+edition+'">')
+    .replace(/Không gian 3D/g,'Atelier · '+title)
+    .replace(/<select [^>]*id="scene">[^]*?<\/select>/, '<span id="scene">'+edition+'</span>')
     .replace('data-angle="side"', 'data-angle="offset"').replace('Góc bên','Góc lệch')
     .replace(/<button data-angle="rear"[^<]+<\/button>/, '')
     .replace('Chi tiết 2×','So 12 ô')

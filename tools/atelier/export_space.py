@@ -57,7 +57,7 @@ def write(root,scene,angles=('front','side','rear')):
         focus=Vector(center)
         if 'offset' in angles:
             front=sc.camera
-            focus=front.matrix_world @ Vector((0,0,-205))
+            focus=front.matrix_world @ Vector((0,0,-22 if scene=="A02" else -205))
         if key=='side' and scene=='A02':focus=Vector((1.36,21.7,.91))
         if key=='rear' and scene=='A02':focus=Vector((0,21,2))
         if scene=='A01' and key=='side':focus=Vector((-78,633,38))
@@ -85,8 +85,8 @@ def write(root,scene,angles=('front','side','rear')):
                 packed=np.zeros((len(normals),4),dtype=np.int8)
                 packed[:,:3]=np.rint(np.clip(normals,-1,1)*127)
                 mat=o.data.materials[0]
-                index[-1].update(normals=stream.tell(),roughness=float(mat.get('A01 | roughness',.77)),
-                                 water=bool(mat.get('A01 | water')),rock=bool(mat.get('A01 | rock')))
+                index[-1].update(normals=stream.tell(),roughness=float(mat.get(scene+' | roughness',.77)),
+                                 water=bool(mat.get(scene+' | water')),rock=bool(mat.get(scene+' | rock')))
                 stream.write(packed.tobytes())
     # Export optical properties of the actual Cycles volumes, including
     # their orientation. No source image or pre-rendered sky is sampled.

@@ -10,8 +10,10 @@ const world = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera()
 camera.up.set(0,0,1)
 const selection = new URLSearchParams(location.search)
-const singleAtelier = document.documentElement.dataset.atelier === 'A01'
-const id = !singleAtelier && /^A0[1-9]$/.test(selection.get('scene')) ? selection.get('scene') : 'A01'
+const edition = document.documentElement.dataset.atelier
+const singleAtelier = edition === 'A01' || edition === 'A02'
+const gorge = edition === 'A02'
+const id = !singleAtelier && /^A0[1-9]$/.test(selection.get('scene')) ? selection.get('scene') : (singleAtelier ? edition : 'A01')
 selector.value = id
 const offline = singleAtelier || location.protocol === 'file:'
 $('#source').href = (offline ? 'offline/' : '/') + id + '.jpg'
@@ -262,9 +264,11 @@ function castSun(){
   const size=3072
   const map=new THREE.WebGLRenderTarget(size,size)
   map.depthTexture=new THREE.DepthTexture(size,size,THREE.UnsignedIntType)
-  const lamp=new THREE.OrthographicCamera(-246,246,197,-197,.5,1120)
-  const center=new THREE.Vector3(0,230,5)
-  lamp.position.copy(center).addScaledVector(new THREE.Vector3(-.56,-.31,.76).normalize(),540)
+  const lamp=gorge ? new THREE.OrthographicCamera(-45,45,56,-56,.5,200)
+    : new THREE.OrthographicCamera(-246,246,197,-197,.5,1120)
+  const center=gorge ? new THREE.Vector3(0,43,16) : new THREE.Vector3(0,230,5)
+  const key=gorge ? new THREE.Vector3(.16,.25,1) : new THREE.Vector3(-.56,-.31,.76)
+  lamp.position.copy(center).addScaledVector(key.normalize(),gorge ? 100 : 540)
   lamp.up.set(0,0,1)
   lamp.lookAt(center)
   lamp.updateMatrixWorld()
@@ -286,7 +290,7 @@ function castSun(){
 }
 function paint(sky,amount=1) {
   return new THREE.ShaderMaterial({
-    defines:singleAtelier ? {ATELIER_DAY:1} : {},
+    defines:singleAtelier ? {ATELIER_DAY:1,SALT_GORGE:Number(gorge)} : {},
     side:amount<1?THREE.FrontSide:THREE.DoubleSide,
     transparent:amount<1,
     depthWrite:amount===1,
@@ -324,7 +328,8 @@ function paint(sky,amount=1) {
       uniform sampler2D keyDepth;
       uniform vec3 surface;
       float sunVisibility(vec3 p,vec3 n){
-        vec3 s=(keyView*vec4(p+n*.121,1.)).xyz*.5+.5;
+        float bias=SALT_GORGE==1?.015:.121;
+        vec3 s=(keyView*vec4(p+n*bias,1.)).xyz*.5+.5;
         vec2 edge=min(s.xy,1.-s.xy);
         if(min(edge.x,edge.y)<0.||s.z<0.||s.z>1.)return 1.;
         float v=0.;
@@ -373,7 +378,7 @@ function paint(sky,amount=1) {
           vec3 unit=normalize(smoothNormal+vec3(1.e-6));
           if(dot(unit,n)<0.)unit=-unit;
           n=normalize(mix(n,unit,smoothstep(.81,.985,dot(n,unit))));
-          sun=normalize(vec3(-.56,-.31,.76));
+          sun=normalize(SALT_GORGE==1 ? vec3(.16,.25,1.) : vec3(-.56,-.31,.76));
           float wet=surface.z*(1.-smoothstep(.01,2.23,pos.z+9.65-.00803*pos.y));
           float rough=clamp(surface.x-.38*wet+.19*(fine-.5),.12,.95);
           if(surface.y>.5){
@@ -389,6 +394,12 @@ function paint(sky,amount=1) {
           shade=.17*ink+.82*dye*(.82+.28*grain+.08*fine)*(ambient+diffuse*vec3(1.32,1.13,.94));
           shade+=(.025+.053*wet)*gloss+vec3(.03,.038,.062)*grazing;
           if(surface.y>.5)shade=mix(shade,vec3(.62,.78,.95),.22*grazing)+.115*gloss;
+          #if SALT_GORGE
+          vec3 bounce=vec3(.64,.76,.87)+.22*n.z;
+          vec3 keyLight=diffuse*vec3(1.04,.91,.77);
+          shade=ink*(.70+.30*(bounce+keyLight))*(.86+.22*grain+.065*fine);
+          if(surface.x<.35)shade+=.094*gloss+vec3(.042,.074,.083)*grazing;
+          #endif
         }
         #endif
         if(clay>.5){
@@ -462,8 +473,8 @@ async function load() {
       g.setAttribute('unitNormal',new THREE.BufferAttribute(new Int8Array(bytes.buffer,row.normals,4*points),4,true))
       o.material.uniforms.clay=clayUniform
       o.material.uniforms.surface.value.set(row.roughness,Number(row.water),Number(row.rock))
-      if(row.name.startsWith('02 '))o.material.uniforms.air.value=1
-      o.userData.caster=!row.sky && !haze && !row.name.startsWith('02 ') && !row.name.startsWith('Relief |')
+      if(!gorge && row.name.startsWith('02 '))o.material.uniforms.air.value=1
+      o.userData.caster=!row.sky && !haze && (gorge || !row.name.startsWith('02 ')) && !row.name.startsWith('Relief |')
     }
     world.add(o)
     count+=triangles
