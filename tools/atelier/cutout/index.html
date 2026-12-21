@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>A01 · Thung lũng hoàng kim</title>
+  <link rel="stylesheet" href="spectral.css">
+  <link rel="stylesheet" href="cutout.css">
+  <script defer src="relief.js"></script>
+  <script defer src="relief-view.js"></script>
+  <script defer src="controls.js"></script>
+</head>
+<body>
+<header>
+  <h1><span>A01</span> Thung lũng hoàng kim</h1>
+  <nav aria-label="Chế độ xem">
+    <button id="scene" aria-pressed="true">Parallax</button>
+    <button id="source" aria-pressed="false">Ảnh gốc</button>
+    <button id="pair" aria-pressed="false">Đối chiếu</button>
+  </nav>
+</header>
+<button id="overview" hidden aria-label="Toàn cảnh. Chọn điểm muốn xem, hoặc dùng phím mũi tên" title="Chọn vị trí trên toàn cảnh"><span></span></button>
+<main>
+  <div id="stage" tabindex="0" role="group" aria-label="Cảnh A01. Dùng phím mũi tên để di chuyển, cộng trừ để thu phóng, phím 0 về góc gốc.">
+    <canvas aria-label="Dãy núi lam, vòm đá trên sông ngọc và lâu đài dưới vòm cây"></canvas>
+    <div id="photo" hidden><img src="Original.jpg" alt="Ảnh gốc A01" draggable="false"></div>
+    <label id="wipe" hidden>
+      <input id="split" aria-label="Vị trí vạch so sánh, ảnh gốc bên trái" type="range" min="0" max="100" value="50">
+      <span aria-hidden="true"></span>
+    </label>
+  </div>
+  <p id="notice" role="status">Đang mở cảnh…</p>
+</main>
+<footer>
+  <div class="group playback">
+    <button id="play" class="primary"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10 5 17Z"/></svg><span>Xem chuyển động</span></button>
+    <button id="reset">Góc gốc</button>
+  </div>
+  <p id="hint">Kéo để đổi góc · Cuộn để phóng</p>
+  <div class="group tools">
+    <select id="region" aria-label="Chọn vùng ảnh">
+      <option value="">Chọn vùng</option>
+      <option>01 · Dải lụa</option><option>02 · Vách đón nắng</option>
+      <option>03 · Thành trắng</option><option>04 · Chân trời</option>
+      <option>05 · Núi xa</option><option>06 · Mái lam</option>
+      <option>07 · Cánh buồm</option><option>08 · Lá đồng</option>
+      <option>09 · Thác nước</option><option>10 · Đồng cỏ</option>
+      <option>11 · Vòm đá</option><option>12 · Sân thành</option>
+    </select>
+    <div class="zoom">
+      <button id="minus" aria-label="Thu nhỏ" title="Thu nhỏ">−</button>
+      <output id="scale" aria-label="Tỉ lệ phóng">1×</output>
+      <button id="plus" aria-label="Phóng to" title="Phóng to">+</button>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
