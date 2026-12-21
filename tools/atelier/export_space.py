@@ -32,17 +32,17 @@ def geometry(o):
     tri=column(m.loop_triangles,'vertices',3,np.int32)
     return pts,ink,tri
 
-def write(root,scene):
+def write(root,scene,angles=('front','side','rear')):
     path=root/(scene+'.blend')
-    bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False)
+    bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False,use_scripts=False)
     sc=bpy.context.scene
     cameras={}
-    for key in ('front','side','rear'):
+    for key in angles:
         cam=sc.camera if key=='front' else sc.objects['Inspection | '+key]
         dummy=cam.data
-        ratio=sc.render.resolution_x/sc.render.resolution_y if key=='front' else 1.6
+        ratio=sc.render.resolution_x/sc.render.resolution_y if key in ('front','offset') else 1.6
         # Store camera frustum and orientation exactly, including lens shifts.
-        if key=='front':
+        if key in ('front','offset'):
             corners=dummy.view_frame(scene=sc)
             bounds=[[v.x/-v.z,v.y/-v.z] for v in corners]
         else:
@@ -55,6 +55,9 @@ def write(root,scene):
             (0,3,1.6),(-3,5,1),(-1.2,15.7,2.5),(-3,7,3.4)
         ][int(scene[-1])-1]
         focus=Vector(center)
+        if 'offset' in angles:
+            front=sc.camera
+            focus=front.matrix_world @ Vector((0,0,-205))
         if key=='side' and scene=='A02':focus=Vector((1.36,21.7,.91))
         if key=='rear' and scene=='A02':focus=Vector((0,21,2))
         if scene=='A01' and key=='side':focus=Vector((-78,633,38))
@@ -74,6 +77,17 @@ def write(root,scene):
             index.append(dict(name=o.name,start=stream.tell(),points=len(pts),
                 triangles=len(tri),sky=bool(o.get('Atmosphere')),ink=o.data.color_attributes[0].name))
             for a in (pts,ink,tri):stream.write(a.tobytes())
+            if 'offset' in angles:
+                # Preserve the 16-byte position/pigment layout of the original
+                # buffers. An optional signed, packed normal follows the indices.
+                normals=column(o.data.vertices,'normal',3)
+                assert np.isfinite(normals).all()
+                packed=np.zeros((len(normals),4),dtype=np.int8)
+                packed[:,:3]=np.rint(np.clip(normals,-1,1)*127)
+                mat=o.data.materials[0]
+                index[-1].update(normals=stream.tell(),roughness=float(mat.get('A01 | roughness',.77)),
+                                 water=bool(mat.get('A01 | water')),rock=bool(mat.get('A01 | rock')))
+                stream.write(packed.tobytes())
     # Export optical properties of the actual Cycles volumes, including
     # their orientation. No source image or pre-rendered sky is sampled.
     fog=[]
@@ -96,6 +110,7 @@ def write(root,scene):
     path.with_suffix('.mesh.json').write_text(json.dumps(record),encoding='utf8')
     print(scene,len(index),file.stat().st_size,flush=True)
 
-args=sys.argv[sys.argv.index('--')+1:]
-root=Path(args[0]).resolve()
-for scene in args[1:]:write(root,scene)
+if __name__=='__main__':
+    args=sys.argv[sys.argv.index('--')+1:]
+    root=Path(args[0]).resolve()
+    for scene in args[1:]:write(root,scene)

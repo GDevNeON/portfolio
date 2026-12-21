@@ -1301,8 +1301,9 @@ def world(i,src,dest,mode):
                 boundariesBefore=sum(before.values()),boundariesAfter=0)
     (dest/(name+'.json')).write_text(json.dumps(meta,indent=2),encoding='utf8')
 
-args=sys.argv[sys.argv.index('--')+1:]
-dest=Path(args[1]).resolve()
-dest.mkdir(exist_ok=True,parents=True)
-for number in args[3:]:
-    world(int(number),Path(args[0]).resolve(),dest,args[2])
+if __name__=='__main__':
+    args=sys.argv[sys.argv.index('--')+1:]
+    dest=Path(args[1]).resolve()
+    dest.mkdir(exist_ok=True,parents=True)
+    for number in args[3:]:
+        world(int(number),Path(args[0]).resolve(),dest,args[2])

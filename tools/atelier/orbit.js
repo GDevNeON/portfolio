@@ -10,17 +10,23 @@ const world = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera()
 camera.up.set(0,0,1)
 const selection = new URLSearchParams(location.search)
-const id = /^A0[1-9]$/.test(selection.get('scene')) ? selection.get('scene') : 'A01'
+const singleAtelier = document.documentElement.dataset.atelier === 'A01'
+const id = !singleAtelier && /^A0[1-9]$/.test(selection.get('scene')) ? selection.get('scene') : 'A01'
 selector.value = id
-const offline = location.protocol === 'file:'
+const offline = singleAtelier || location.protocol === 'file:'
 $('#source').href = (offline ? 'offline/' : '/') + id + '.jpg'
 $('#detail').href = 'detail/' + id + '.png'
 $('#final').href = id + '.png'
 selector.onchange = () => location.assign(new URL('?scene=' + selector.value, location.href))
 const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' })
 renderer.setClearColor(0x171716)
-renderer.setPixelRatio(Math.min(1.55,Math.max(devicePixelRatio,innerWidth<1550 ? 1.35 : 1)))
+renderer.setPixelRatio(Math.min(singleAtelier ? 2 : 1.55,Math.max(devicePixelRatio,singleAtelier ? 1.58 : innerWidth<1550 ? 1.35 : 1)))
 const controls = new OrbitControls(camera, canvas)
+if (singleAtelier) {
+  controls.zoomToCursor=true
+  controls.rotateSpeed=.31
+  controls.zoomSpeed=.72
+}
 controls.enableDamping = false
 controls.screenSpacePanning = true
 const presets = Array.from(document.querySelectorAll('[data-angle]'))
@@ -57,7 +63,7 @@ function optics({fog=[],grade={}}) {
   const screen=new THREE.OrthographicCamera(-1,1,1,-1,0,1)
   const material=new THREE.ShaderMaterial({
     depthTest:false,depthWrite:false,
-    defines:{BANKS:fog.length},
+    defines:{BANKS:fog.length,ATELIER_FILM:singleAtelier ? 1 : 0},
     uniforms:{
       picture:{value:target.texture},depthMap:{value:depth},pixel:{value:pixel},
       toWorld:{value:camera.matrixWorld},unproject:{value:camera.projectionMatrixInverse},
@@ -122,7 +128,11 @@ function optics({fog=[],grade={}}) {
         vec3 axis=vec3(pixel,0.);
         vec3 adjacent=.25*(texture2D(picture,st+axis.xz).rgb+texture2D(picture,st-axis.xz).rgb+
            texture2D(picture,st+axis.zy).rgb+texture2D(picture,st-axis.zy).rgb);
-        raw=mix(raw,adjacent,.24*smoothstep(.12,.78,length(raw-adjacent)));
+        #if ATELIER_FILM
+            raw=mix(raw,adjacent,.46*smoothstep(.13,.64,length(raw-adjacent)));
+            #else
+            raw=mix(raw,adjacent,.24*smoothstep(.12,.78,length(raw-adjacent)));
+            #endif
         vec3 radiance=throughMist(raw,z);
         vec3 glow=vec3(0.);
         float occlusion=0.;
@@ -142,7 +152,16 @@ function optics({fog=[],grade={}}) {
         radiance*=1.-.019*occlusion;
         radiance+=grading.w*glow/22.;
         float peak=max(radiance.r,max(radiance.g,radiance.b));
+        #if ATELIER_FILM
+        // Preserve chroma in the mids, roll bright areas into a pale shoulder.
+        radiance=max(vec3(0.),radiance*grading.y);
+        float luma=dot(radiance,vec3(.2126,.7152,.0722));
+        radiance=mix(vec3(luma),radiance,1.01);
+        radiance=1.32*radiance/(1.+.64*radiance);
+        radiance=mix(radiance,vec3(.94,.93,.96),.23*smoothstep(.57,1.42,luma));
+        #else
         radiance=max(vec3(0.),mix(vec3(peak),radiance,grading.x)*grading.y);
+        #endif
         gl_FragColor=vec4(radiance,1.);
         #include <colorspace_fragment>
       }`,
@@ -174,7 +193,7 @@ function draw() {
 function fit() {
   if (!view) return
   const w = stage.clientWidth, h = stage.clientHeight
-  const aspect = preset ? view.aspect : w/h
+  const aspect = preset || singleAtelier ? view.aspect : w/h
   const width = Math.min(w,h*aspect)
   renderer.setSize(Math.round(width),Math.round(width/aspect))
   const {left,right,top,bottom,near,far}=view
@@ -232,26 +251,65 @@ canvas.addEventListener('keydown',event=>{
   event.preventDefault()
   unlock()
   const delta=camera.position.clone().sub(controls.target)
-  const angle=(key==='ArrowLeft'||key==='ArrowUp'?1:-1)*.08
+  const angle=(key==='ArrowLeft'||key==='ArrowUp'?1:-1)*(singleAtelier ? .025 : .08)
   if (key==='+' || key==='=' || key==='-') delta.multiplyScalar(key==='-'?1.12:1/1.12)
   else delta.applyAxisAngle(key==='ArrowLeft'||key==='ArrowRight'?camera.up:
     new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion),angle)
   camera.position.copy(controls.target).add(delta)
   controls.update()
 })
+function castSun(){
+  const size=3072
+  const map=new THREE.WebGLRenderTarget(size,size)
+  map.depthTexture=new THREE.DepthTexture(size,size,THREE.UnsignedIntType)
+  const lamp=new THREE.OrthographicCamera(-246,246,197,-197,.5,1120)
+  const center=new THREE.Vector3(0,230,5)
+  lamp.position.copy(center).addScaledVector(new THREE.Vector3(-.56,-.31,.76).normalize(),540)
+  lamp.up.set(0,0,1)
+  lamp.lookAt(center)
+  lamp.updateMatrixWorld()
+  const solids=world.children.filter(o=>o.userData.caster)
+  const depth=new THREE.MeshDepthMaterial({side:THREE.DoubleSide})
+  world.overrideMaterial=depth
+  for(const o of world.children)o.visible=solids.includes(o)
+  renderer.setRenderTarget(map)
+  renderer.render(world,lamp)
+  renderer.setRenderTarget(null)
+  world.overrideMaterial=null
+  for(const o of world.children){
+    o.visible=true
+    const u=o.material.uniforms
+    u.keyDepth.value=map.depthTexture
+    u.keyView.value.multiplyMatrices(lamp.projectionMatrix,lamp.matrixWorldInverse)
+  }
+  depth.dispose()
+}
 function paint(sky,amount=1) {
   return new THREE.ShaderMaterial({
+    defines:singleAtelier ? {ATELIER_DAY:1} : {},
     side:amount<1?THREE.FrontSide:THREE.DoubleSide,
     transparent:amount<1,
     depthWrite:amount===1,
     uniforms:{air:{value:sky?1:0},alpha:{value:amount},clay:clayUniform,
+      keyView:{value:new THREE.Matrix4()},keyDepth:{value:null},surface:{value:new THREE.Vector3(.77,0,0)},
       grainSize:{value:({A01:.19,A02:1.5,A03:2,A04:2.7,A05:.7})[id]??3.8}},
     vertexShader:`
       attribute vec4 pigment;
+      #ifdef ATELIER_DAY
+      attribute vec4 unitNormal;
+      centroid varying vec3 smoothNormal;
+      #endif
       varying vec3 pos;
+      #ifdef ATELIER_DAY
+      centroid varying vec3 ink;
+      #else
       varying vec3 ink;
+      #endif
       void main(){
         pos=position;
+        #ifdef ATELIER_DAY
+        smoothNormal=unitNormal.xyz;
+        #endif
         ink=4.*pigment.rgb*pigment.rgb;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
@@ -260,8 +318,29 @@ function paint(sky,amount=1) {
       uniform float clay;
       uniform float alpha;
       uniform float grainSize;
+      #ifdef ATELIER_DAY
+      centroid varying vec3 smoothNormal;
+      uniform mat4 keyView;
+      uniform sampler2D keyDepth;
+      uniform vec3 surface;
+      float sunVisibility(vec3 p,vec3 n){
+        vec3 s=(keyView*vec4(p+n*.121,1.)).xyz*.5+.5;
+        vec2 edge=min(s.xy,1.-s.xy);
+        if(min(edge.x,edge.y)<0.||s.z<0.||s.z>1.)return 1.;
+        float v=0.;
+        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+          vec2 uv=s.xy+vec2(float(i),float(j))/3072.;
+          v+=step(s.z-.00024,texture2D(keyDepth,uv).r);
+        }
+        return mix(1.,v/9.,smoothstep(.0,.055,min(edge.x,edge.y)));
+      }
+      #endif
       varying vec3 pos;
+      #ifdef ATELIER_DAY
+      centroid varying vec3 ink;
+      #else
       varying vec3 ink;
+      #endif
       float hash(vec3 p){
         p=fract(p*.1031);
         p+=dot(p,p.yzx+33.33);
@@ -276,15 +355,42 @@ function paint(sky,amount=1) {
       }
       void main(){
         vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
+        #ifdef ATELIER_DAY
+        if(!(dot(n,n)>.1))n=normalize(smoothNormal+vec3(.00001));
+        #endif
         vec3 sun=normalize(vec3(-.66,-.27,.81));
         float light=dot(n,sun)*.5+.5;
-        float rim=pow(1.-abs(dot(n,normalize(cameraPosition-pos))),3.);
+        float rim=pow(1.-min(1.,abs(dot(n,normalize(cameraPosition-pos)))),3.);
         float grain=noise3(pos*grainSize*vec3(1.,1.,2.1));
         float fine=noise3(pos*grainSize*7.);
         float value=.935+.089*grain+.041*fine;
         vec3 albedo=value*ink*mix(vec3(.69,.75,.89),vec3(1.28,1.19,1.09),light)+vec3(.018,.024,.042)*rim;
         float density=alpha<1.?alpha*(.67+.68*grain)*(1.-.91*rim):1.;
         vec3 shade=mix(albedo,ink,air);
+        #ifdef ATELIER_DAY
+        if(air<.5 && alpha>.99){
+          vec3 view=normalize(cameraPosition-pos);
+          vec3 unit=normalize(smoothNormal+vec3(1.e-6));
+          if(dot(unit,n)<0.)unit=-unit;
+          n=normalize(mix(n,unit,smoothstep(.81,.985,dot(n,unit))));
+          sun=normalize(vec3(-.56,-.31,.76));
+          float wet=surface.z*(1.-smoothstep(.01,2.23,pos.z+9.65-.00803*pos.y));
+          float rough=clamp(surface.x-.38*wet+.19*(fine-.5),.12,.95);
+          if(surface.y>.5){
+            n=normalize(n+vec3(.032*sin(pos.x*2.+pos.y),.072*sin(pos.y*3.+fine*5.),0.));
+          }
+          float vis=sunVisibility(pos,n);
+          float diffuse=max(0.,dot(n,sun))*vis;
+          float grazing=pow(1.-clamp(dot(n,view),0.,1.),5.);
+          float gloss=pow(max(0.,dot(n,normalize(view+sun))),2./(rough*rough))*vis;
+          vec3 dye=ink*(.77*pow(max(.012,dot(ink,vec3(.2126,.7152,.0722))),-.205));
+          dye*=mix(vec3(1.),vec3(.31,.54,.57),wet);
+          vec3 ambient=mix(vec3(.33,.38,.54),vec3(.7,.79,.99),.5+.5*n.z);
+          shade=.17*ink+.82*dye*(.82+.28*grain+.08*fine)*(ambient+diffuse*vec3(1.32,1.13,.94));
+          shade+=(.025+.053*wet)*gloss+vec3(.03,.038,.062)*grazing;
+          if(surface.y>.5)shade=mix(shade,vec3(.62,.78,.95),.22*grazing)+.115*gloss;
+        }
+        #endif
         if(clay>.5){
           vec3 lit=vec3(.107,.126,.159)+vec3(.584,.546,.474)*max(0.,dot(n,sun))
             +vec3(.086,.118,.155)*max(0.,n.z)+rim*vec3(.087,.095,.11);
@@ -347,12 +453,22 @@ async function load() {
       (id==='A05' && /^(03 |19 |44 )/.test(row.name))
     const cloud=(id==='A04' && /^(0[3456789][a-z]? )/.test(row.name)) ||
       (id==='A08' && row.name.includes('Vapor'))
-    const o=new THREE.Mesh(g,row.sky?sky:haze?mist:cloud?vapour:body)
+    const material=row.sky?sky:haze?mist:cloud?vapour:body
+    const o=new THREE.Mesh(g,singleAtelier ? material.clone() : material)
     o.name=row.name
     o.userData.sky=row.sky
+    if (singleAtelier){
+      if(haze)o.material.side=THREE.DoubleSide
+      g.setAttribute('unitNormal',new THREE.BufferAttribute(new Int8Array(bytes.buffer,row.normals,4*points),4,true))
+      o.material.uniforms.clay=clayUniform
+      o.material.uniforms.surface.value.set(row.roughness,Number(row.water),Number(row.rock))
+      if(row.name.startsWith('02 '))o.material.uniforms.air.value=1
+      o.userData.caster=!row.sky && !haze && !row.name.startsWith('02 ') && !row.name.startsWith('Relief |')
+    }
     world.add(o)
     count+=triangles
   }
+  if(singleAtelier)castSun()
   post=optics(descriptor)
   meta=descriptor
   $('#metrics').textContent=id+' · '+count.toLocaleString('vi-VN')+' tam giác'
@@ -363,7 +479,7 @@ canvas.addEventListener('webglcontextlost',()=>{
   notice.hidden=false
   notice.textContent='Trình duyệt mất kết nối với GPU. Hãy mở lại cảnh.'
 })
-canvas.addEventListener('webglcontextrestored',()=>{ notice.hidden=true; draw() })
+canvas.addEventListener('webglcontextrestored',()=>{ if(singleAtelier && meta)castSun(); notice.hidden=true; draw() })
 load().catch(()=>{
   notice.hidden=false
   notice.textContent='Chưa mở được dữ liệu 3D. Tải lại trang hoặc xem bản Cycles.'

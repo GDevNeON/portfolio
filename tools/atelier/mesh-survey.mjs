@@ -36,10 +36,12 @@ function examine(bytes,o,eye){
   return {name:o.name,sky:o.sky,triangles:o.triangles,collapsed,thin,thinAreaPct:pct(thinArea),
     edgeOn:radial,edgeOnAreaPct:pct(radialArea),maxEdge:rnd(maxLength),bounds:[low.map(rnd),high.map(rnd)]}
 }
-const [, ,input,output]=process.argv
+const [, ,input,output,only]=process.argv
+if(only) assert.match(only,/^A0[1-9]$/)
 const rows=[]
 for(let k=1;k<=9;k++){
   const id='A0'+k
+  if(only && only!==id)continue
   const root=path.join(input,id+'.mesh')
   const index=JSON.parse(await readFile(root+'.json','utf8'))
   const data=await readFile(root)
