@@ -1,4 +1,4 @@
-// Offline review only. Reference pixels are never passed to the renderer.
+// Offline comparison. Only the Mira edition bakes source pigments to mesh vertices.
 import { chromium } from 'playwright'
 import { browserPath } from '../../../scripts/foundation-paths.mjs'
 import { createHash } from 'node:crypto'
@@ -25,6 +25,7 @@ const offset=await load('A02-offset.png',600)
 const reference='offline/A02.jpg'
 assert.equal(await sha(reference),'f4ddf31e4df79b8d0853bf0d95ddc823323b135fe9abae1dbe9d56718fcdb327')
 const verification=JSON.parse(await fs.readFile(file('verified.json')))
+const mira=Boolean(verification.miraRevision)
 const review=JSON.parse(await fs.readFile(browserReport))
 const survey=JSON.parse(await fs.readFile(file('survey.json'))).rows[0]
 assert.equal(verification.editionSha256,await sha('A02.blend'))
@@ -80,7 +81,7 @@ const html='<!doctype html><meta charset="utf-8"><style>'+
   'main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 30px}section{display:grid;grid-template-columns:400px 400px;gap:0 6px}'+
   'h2{grid-column:1/-1;font:22px/52px Segoe UI,sans-serif;color:#efc488}div{position:relative;overflow:hidden;width:400px;height:600px}'+
   'img{position:absolute;width:1200px;height:2400px}</style><header><h1>A02 · Hang tinh thể</h1>'+
-  '<span>Mỗi cặp　　Trái　Ảnh gốc phóng 2×　　 Phải　Atelier · Cycles 1200 × 2400</span></header><main>'+cards.join('')+'</main>'
+  '<span>Mỗi cặp　　Trái　Ảnh gốc phóng 2×　　 Phải　'+(mira?'Mira-Scene + Blender':'Atelier')+' · Cycles 1200 × 2400</span></header><main>'+cards.join('')+'</main>'
 const browser=await chromium.launch({executablePath:browserPath(),headless:true})
 try{
   const pg=await browser.newPage({viewport:{width:2542,height:640},offline:true})
@@ -93,4 +94,4 @@ try{
 const hashes={}
 for(const name of ['A02.blend','A02.mesh','A02.mesh.json','A02.png','A02-offset.png','A02-2400.png',
     'detail/A02.png','index.html','offline/A02.js','offline/viewer.js',reference])hashes[name]=await sha(name)
-await fs.writeFile(file('delivery.json'),JSON.stringify({hashes,shifts,records,referenceUse:'Side by side only'},null,2)+'\n')
+await fs.writeFile(file('delivery.json'),JSON.stringify({hashes,shifts,records,referenceUse:mira?'Baked vertex pigment and side by side comparison':'Side by side only'},null,2)+'\n')

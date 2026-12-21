@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto'
 const [folder, results] = process.argv.slice(2).map(p=>path.resolve(p))
 await fs.mkdir(results,{recursive:true})
 const report=JSON.parse(await fs.readFile(path.join(folder,'verified.json'),'utf8'))
-const edition=report.repairedRidges ? 'A02' : 'A01'
+const edition=report.scene ?? (report.repairedRidges ? 'A02' : 'A01')
 const [width,height,targets]=edition==='A02'
   ? [600,1200,[['crown',318,237],['rift',373,578],['traveller',361,878],['toe',284,768]]]
   : [1920,476,[['tower',1645,239],['village',1450,344],['bridges',936,352],['veins',466,294]]]

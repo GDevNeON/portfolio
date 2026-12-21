@@ -1,0 +1,7 @@
+# Pin CPU inference and scene placement to the versions used by the study.
+numpy==2.5.5
+scipy==1.18.1
+trimesh==5.2.5
+pillow==13.0.0
+tqdm==4.70.2
+onnxruntime==1.32.0

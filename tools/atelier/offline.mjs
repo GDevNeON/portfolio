@@ -11,6 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const app = path.resolve(here, '../..')
 const root = path.resolve(process.argv[2] || path.join(app, '../Worlds-3D'))
 const edition = ({'--atelier-a01':'A01','--atelier-a02':'A02'})[process.argv[3]]
+const mira = edition === 'A02' && process.argv.includes('--mira')
 const title = edition === 'A02' ? 'Hang pha lê muối' : 'Thung lũng hoàng kim'
 const out = path.join(root, 'offline')
 const sha = data => createHash('sha256').update(data).digest('hex')
@@ -47,7 +48,7 @@ await build({
 let template = await readFile(path.join(here,'index.html'), 'utf8')
 if (edition) {
   template = template.replace('<html lang="vi">','<html lang="vi" data-atelier="'+edition+'">')
-    .replace(/Không gian 3D/g,'Atelier · '+title)
+    .replace(/Không gian 3D/g,(mira ? 'Mira · ' : 'Atelier · ')+title)
     .replace(/<select [^>]*id="scene">[^]*?<\/select>/, '<span id="scene">'+edition+'</span>')
     .replace('data-angle="side"', 'data-angle="offset"').replace('Góc bên','Góc lệch')
     .replace(/<button data-angle="rear"[^<]+<\/button>/, '')
