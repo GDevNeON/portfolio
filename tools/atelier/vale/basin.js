@@ -77,7 +77,7 @@ export function bed(x,z){
   return y
 }
 const hues=['#334764','#817786','#b69575','#f6cc00','#b5cf00','#8d7620','#345729','#377d87'].map(color)
-export function landscape(){
+export function landscape(onSurface){
   const line=(low,mid,high,end)=>{
     const q=[]
     for(let x=low;x<end;){
@@ -108,11 +108,11 @@ export function landscape(){
     c.lerp(hues[5],ease((cut-.29)*1.5)*.65)
     c.lerp(hues[1],ease((slope-1.55-.22*patch)*.73))
     c.lerp(hues[2],ease((slope-1.08)*2)*.37*ease(.49+.82*cut))
-    const trail=ease((.79-abs(x-road(z))+.28*cut)/.53)*ease((z+110)/7)*ease((37-z)/5)
+    const trail=ease((.79-abs(x-road(z))+.28*cut)/.53)*ease((-z-92)/7)*ease((z+110)/7)
     // Exposed summer turf. Preserve the winding chalk track and rock walls.
     const field=ease((x+25)/13)*ease((35-x)/12)*ease((z+111)/28)*ease((36-z)/22)*ease((y-7)/3)*(1-ease((slope-.28)*2))
     c.lerp(color('#e8d603'),field*(.59-.22*cut))
-    c.multiplyScalar(1+.28*field)
+    c.multiplyScalar(1+.14*field)
     c.lerp(color('#fff1c1'),trail)
     c.lerp(color('#405273'),ease((-x-32+cut*9)/13)*.94)
     c.lerp(color('#38475e'),.74*ease((-x-23+cut*5)/15)*ease((z+190)/37))
@@ -125,7 +125,7 @@ export function landscape(){
     c.multiplyScalar(1-.85*ease((x-42)/8)*ease((z-11)/7))
     if(x>0&&x<40&&z>-141&&slope<1.8){
       c.multiplyScalar(trail>.73?1.68:.65)
-      if(trail<.5){c.b*=.13;c.r*=1.014;c.g*=1.165}
+      if(trail<.5){c.b*=.045;c.r*=1.16;c.g*=.94}
     }
     if(z< -148&&y>6)c.lerp(hues[4],.56*ease((-z-148)/41))
     if(x< -28&&z>-89)c.multiplyScalar(.51)
@@ -135,6 +135,11 @@ export function landscape(){
     const bands=.5+.5*sin(y*3.01+.062*x+.14*z+2.2*patch)
     c.lerp(color('#283547'),spur*(.45+.37*bands))
     c.multiplyScalar(1-.51*spur)
+    const upland=ease((-x-31)/12)*ease((x+69)/17)*ease((-z-70)/32)*ease((z+190)/39)
+    c.lerp(color('#646432'),upland*.72*ease((.86-slope)*2))
+    const valley=ease((x+33)/24)*ease((102-x)/12)*ease((-z-146)/58)
+    c.lerp(color('#5a6596'),valley*(.23+.49*ease(slope-.46)))
+    c.multiplyScalar(1-.33*valley)
     c.lerp(hues[0],1-ease((y-1.8)/5.9))
     c.lerp(hues[7],1-ease((y+1.3)/2.6))
     c.multiplyScalar(.615+.261*noise(x*1.1,z*1.27)+.086*cut)
@@ -157,5 +162,20 @@ export function landscape(){
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
     add(g,land)
   }
+  // The cell diagonal runs from (i,j) to (i+1,j+1). Match its linear
+  // interpolation so the road stays grounded over folded turf.
+  const cell=(a,p)=>{
+    let l=0,u=a.length-1
+    while(l+1<u){
+      const k=(l+u)>>1
+      if(p<a[k])u=k
+      else l=k
+    }
+    return [l,(p-a[l])/(a[u]-a[l])]
+  }
+  onSurface?.((x,z)=>{
+    const [i,u]=cell(xs,x),[j,v]=cell(zs,z),k=j*w+i
+    return (1-max(u,v))*ys[k]+min(u,v)*ys[k+w+1]+abs(u-v)*ys[u>v?k+1:k+w]
+  })
   return {xSamples:w,zSamples:h,triangles:2*(w-1)*(h-1),maxLocalStep:.548}
 }

@@ -8,6 +8,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {FXAAPass} from 'three/addons/postprocessing/FXAAPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {scene} from '../realism/site.js'
+import {stillFrame} from './still.js'
 import {areaFalloff} from './surfaces.js'
 import {cloudGrid,cloudTrace,CloudPass} from './cumulus.js'
 
@@ -241,14 +242,26 @@ if(valley){
 composer.addPass(output)
 // Filter high-contrast rigging and thin leaf edges in display space.
 // MSAA alone does not smooth the shading within each triangle.
-if(stream)composer.addPass(new FXAAPass())
+if(stream){
+  // The post-process attachment has only mip level zero. FXAA terminates
+  // its edge walk at different pixels, so implicit derivatives inside
+  // that loop are undefined on some Direct3D drivers.
+  const fxaa=new FXAAPass()
+  fxaa.material.fragmentShader=fxaa.material.fragmentShader.replace(
+    'texture( tex2D, uv )','textureLod( tex2D, uv, 0. )')
+  composer.addPass(fxaa)
+}
+const still=stream&&stillFrame(renderer,camera,composer,stream)
+if(still)globalThis.riverStudy.still=still.metrics
 let pending=false,resetting=false
 function schedule(){
+  still?.cancel()
   if(pending)return
   pending=true
   requestAnimationFrame(()=>{
     pending=false
     composer.render()
+    still?.schedule($('#clay').getAttribute('aria-pressed')==='true')
     $('#loading')?.remove()
     canvas.dataset.ready=id
   })
@@ -265,7 +278,10 @@ function redrawChunk(geometryChanged){
   schedule()
 }
 function refresh(reset=false){
-  if(reset)focus=null
+  if(reset){
+    focus=null
+    still?.reset()
+  }
   stream?.update(camera,controls.getDistance(),redrawChunk,reset,focus)
   schedule()
 }

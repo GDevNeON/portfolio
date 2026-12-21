@@ -61,6 +61,7 @@ export function pagePool(){
 // LOD swaps preserve node identity, materials, instance buffers and clay mode.
 export function streamScene(rows,meshes,pool,motion,limits){
   const slots=new Map(meshes.map(o=>[o.userData.slot,o]))
+  const windborne=meshes.reduce((n,o)=>n+(o.userData.windborne?o.count:0),0)
   const active=new Map(),loading=new Set(),failed=new Set()
   // Never cull landmarks or seam-bearing terrain/water by distance. Only
   // small, isolated decoration batches can fall below the projected cutoff.
@@ -148,7 +149,9 @@ export function streamScene(rows,meshes,pool,motion,limits){
     let changed=false
     culled=0
     for(const {obj,centre,distance} of decorations){
-      const visible=centre.distanceTo(eye)<distance*(!reset&&obj.visible?1.1:1)
+      const d=centre.distanceTo(eye)
+      const visible=d<distance*(!reset&&obj.visible?1.1:1)&&
+        (!obj.userData.windborne||d>(obj.visible?6.8:7.6))
       if(visible!==obj.visible){obj.visible=visible;changed=true}
       if(!visible)culled++
     }
@@ -231,7 +234,7 @@ export function streamScene(rows,meshes,pool,motion,limits){
     get stats(){
       const resident=[...active.keys()]
       return {...metrics,culled,triangles:resident.reduce((n,r)=>n+(r.extra||0),0),
-        resident:resident.map(r=>r.id),busy:scheduled||queue.length>0||loading.size>0,
+        windborne,resident:resident.map(r=>r.id),busy:scheduled||queue.length>0||loading.size>0,
         maxCells,maxExtra,layers,total:rows.length}
     }
   }

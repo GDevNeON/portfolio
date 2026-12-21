@@ -118,7 +118,7 @@ function hamlet(){
   }
 }
 function cliffGardens(){
-  for(const [x,z,s] of [[18,-19,1.32],[26,-63,1.67],[23,-9,2.2],[5,-8,.93],[-28,-12,1.36]]){
+  for(const [x,z,s] of [[15.02,.92,.72],[26,-63,1.67],[23,-9,2.2],[17.8,-5.5,.45],[-28,-12,1.36]]){
     const h=bed(x,z)
     for(let j=0;j<6;j++){
       const a=j*2.399,r=s*.42
@@ -131,13 +131,14 @@ function cliffGardens(){
     ledge(x,z,8.72+.66*cos(j*5),1.46,1.88,j)
   }
   for(let j=0;j<18;j++){
-    const x=-15.54+.47*j
+    const x=-15.54+.386*j
     ledge(x,-18+sin(j*4)*1.02,6.41+.75*cos(j*5),1.42,1.18,j,'#998c88')
   }
   for(let j=0;j<21;j++){
-    const x=-39+1.56*j
-    ledge(x,-109+sin(j*4)*3.41,11+2*cos(j*5),3.72,2.55,j,'#968888')
-    bush(j%3?'#884578':'#6d7828',[x,11+2*cos(j*5),-109+sin(j*4)*3.41],2.48,j,false,.38)
+    const x=-35.94+1.097*j,z=-109+sin(j*4)*3.41
+    const h=6.68+.34*cos(j*5)+.085*(x+32)+1.08*Math.exp(-((x+30)**2)/11)
+    ledge(x,z,h,2.47,2.16,j,'#92877f')
+    bush(j%3?'#7f436b':'#849229',[x,h+.34,z],1.67+.29*sin(j),j,false,.38)
   }
   for(let j=0;j<27;j++){
     const x=-67+j*1.52,z=-188+8*sin(j*.51)
@@ -232,7 +233,7 @@ export function shelves(){
     if((i+1)%4===0)stoneAt('#827744',[x,h+.12,z],[1.37,.31,.91],[.02,i,.04],3,i%4)
   }
   // Spring water accumulates between limestone rims before crossing the lip.
-  for(const [x,z,y,w,d] of [[-18.85,-27.84,9.38,2.61,4.26],[-23,-108,6.5,12,7.2],[40.57,-14,7.21,2.84,5.4],[39,-6,5.76,3.26,4.6],[37.31,1,4.32,3.86,4.18]]){
+  for(const [x,z,y,w,d] of [[-18.85,-27.84,9.38,2.61,4.26],[-24.64,-108,6.5,9.16,7.2],[40.57,-14,7.21,2.84,5.4],[39,-6,5.76,3.26,4.6],[37.31,1,4.32,3.86,4.18]]){
     const surface=shape('pool',()=>loft(8,46,(t,a,pole,i)=>{
       const h=[-.4,-.36,-.19,-.065,-.012,0,0,0,0][i]
       const s=[0,.75,.95,1,1,.91,.71,.44,0][i]*(1+.051*sin(5*a)+.036*sin(7*a))
@@ -265,13 +266,18 @@ export function shelves(){
   }
   // A shallow scour basin catches the jets. Streaks of foam follow the
   // impact rings downstream rather than drawing a second vertical waterfall.
-  const apron=shape('plunge',()=>loft(10,58,(t,a,pole,i)=>{
-    const s=[0,.88,.99,1,.99,.86,.68,.55,.32,.17,0][i]*(1+.04*sin(5*a)+.057*cos(7*a))
-    const foam=fb(9*s*cos(a),15*s*sin(a))
-    return [s*cos(a),[0,.21,.79,.999,1,1,1,1,1,1,1][i]+.009*foam,s*sin(a),
-      tone(i<3?'#183955':i<6?'#2697cb':'#43e6eb',.67+.66*foam)]
+  const apron=shape('plunge',()=>loft(33,78,(t,a,pole,i)=>{
+    const r=i<4?[0,.88,.99,1][i]:(33-i)/30
+    const s=r*(1+.04*sin(5*a)+.057*cos(7*a))
+    const x=s*cos(a),z=s*sin(a),foam=fb(9*x,15*z)
+    const wave=Math.hypot(x*11.2,z*13.92+10.9)
+    const crest=Math.exp(-.28*wave)*sin(9.13*wave+foam)
+    const swirl=fb(7*x,24*z+.94*sin(8*x)+.61*foam)
+    const y=i<4?[0,.21,.79,.962][i]:1+.013*swirl+.008*crest+.004*sin(22*z+7*x)
+    const c=i<3?'#183955':i<9?'#12a5dd':'#2addde'
+    return [x,y,z,tone(c,.72+.43*swirl+.22*foam+.28*crest)]
   }))
-  cast(apron,'Glacier','#19627b',[-18.9,-.31,-10.28],[11.2,4.35,13.92])
+  cast(apron,'Glacier','#097d91',[-18.9,-.31,-10.28],[11.2,4.35,13.92])
   for(let j=0;j<22;j++){
     const pts=[]
     for(let k=0;k<=8;k++){
@@ -296,15 +302,20 @@ export function shelves(){
   // Weathered shoulder above the upper cascade, with flecks of ochre
   // and low scrub interrupting the rock face.
   for(let j=0;j<38;j++){
-    const a=j*2.399,x=-26+13.4*cos(a),z=-104.2+6.1*sin(a)
-    const h=6.79+1.13*fb(x*.67,z*.21)
-    if(sin(a)>.1&&(Math.abs(x+18)<2.4||Math.abs(x+29)<2.8))continue
-    ledge(x,z,h,2.32,2.07,j,j%3?'#887178':'#c5ac49')
-    bush(j%3?'#778326':'#803967',[x,h+1.58,z],2.59+.81*cos(j*4),j,false,.38)
+    const a=j*2.399,bank=-26+13.4*cos(a)
+    if(sin(a)>.1&&(Math.abs(bank+18)<2.4||Math.abs(bank+29)<2.8))continue
+    const x=-24.95+(10.23-1.55*Math.max(0,sin(a)))*cos(a),z=-104.2+6.1*sin(a)
+    const h=6.39+.67*fb(x*.67,z*.21)
+    if(cos(a)<-.72||cos(a)>.78){
+      const size=cos(a)<0?5.21:3.76
+      stoneAt('#89787c',[x,h-.24,z],[size,.79,2.33],[.12,.03,.02],3,j%6)
+    }
+    ledge(x,z,h,1.88,1.76,j,j%3?'#887178':'#c5ac49')
+    bush(j%3?'#778326':'#803967',[x,h+.56,z],1.74+.36*cos(j*4),j,false,.38)
   }
   for(let j=0;j<18;j++){
     const x=-18+j*.94,z=-26+1.8*sin(3*j)
-    stoneAt('#cfdf0e',[x,10.2-.008*(x+9)**2,z],[1.21,.5,1.87],[.05,j,.08],2,j%6)
+    stoneAt('#cfdf0e',[x,10.96-.015*(x+9)**2,z],[1.22,.32,1.87],[.05,j,.08],2,j%6)
   }
   // Fans of fractured slate shield the foot of the upper falls.
   // Leave the two spillways clear and stagger the heights across the ledge.
@@ -312,9 +323,10 @@ export function shelves(){
     const x=-42+j*1.66,z=-98.7+2.49*cos(1.5*j)
     if(j<3||Math.abs(x+18)<3.27||Math.abs(x+29)<3.12)continue
     const h=2.82+1.52*cos(j*.8)
-    ledge(x,z,h,2.51,2.16,j,'#94858a')
-    ledge(x-.78,z+1.62,h*.58,1.65,2.01,j+3,'#817382')
-    if(j%3)bush(j%4?'#808224':'#964348',[x,h+.25,z],1.41,j,false,.38)
+    const toe=Math.min(-15.8,Math.max(-33,x))
+    ledge(toe,z,h,2.21,2.16,j,'#94858a')
+    ledge(toe-.78,z+1.62,h*.58,1.65,2.01,j+3,'#817382')
+    if(j%3)bush(j%4?'#808224':'#964348',[toe,h+.25,z],1.41,j,false,.38)
   }
   // Coarse gravel and broken grass clumps at the downstream waterline.
   for(let j=0;j<29;j++){

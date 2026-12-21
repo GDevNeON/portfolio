@@ -65,9 +65,18 @@ function leafCoordinates(g){
   for(let i=0;i<n;i++)uv.set([3,0,2,.51,3,.51,4,.51,3,1],i*10)
   g.attrs.TEXCOORD_0={array:uv,size:2}
 }
-function reduce(g,kind){
+function reduce(g,kind,seam=false){
   if(!g.index||g.index.length<180||kind==='River')return g
   const land=kind==='Land',cloud=kind==='Cloud'
+  if(seam){
+    // Preserve the two rut bottoms and crown at every transect, including
+    // switchbacks where a shortcut across the centre cuts into the hill.
+    const locked=new Uint8Array(g.attrs.POSITION.array.length/3)
+    for(let k=0;k<locked.length;k+=10)for(const col of [3,5,7])locked[k+col]=1
+    const [idx]=opt.simplifyWithAttributes(Uint32Array.from(g.index),g.attrs.POSITION.array,3,
+      g.attrs.NORMAL.array,3,[.003,.003,.003],locked,Math.floor(g.index.length*.6/3)*3,.002,['LockBorder'])
+    return idx.length>=g.index.length*.94?g:compact(g.attrs,idx)
+  }
   const target=cloud?.09:land?.17:kind==='Leaves'?.26:.33
   const [idx]=opt.simplify(Uint32Array.from(g.index),g.attrs.POSITION.array,3,
     Math.max(36,Math.floor(g.index.length*target/3)*3),land?.017:cloud?.11:kind==='Leaves'?.05:.032,
@@ -119,6 +128,34 @@ export async function districtPackage(input,folder,dest){
     return {array:new C(b.buffer,b.byteOffset,b.length/C.BYTES_PER_ELEMENT),size:widths[a.type]}
   }
   const read=src=>Object.fromEntries(Object.entries(src).map(([key,i])=>[key,get(i)]))
+  // Mark the ground directly under the chalk ribbon before cutting Land
+  // into districts. A one-cell apron covers the full 0.548 m grid diagonal.
+  // The ribbon is authored in world space and has an across-track UV seam.
+  const supports=new Set(),track=new Set()
+  const cell=(x,z)=>x+4096*z
+  for(const mesh of original.meshes){
+    const {attributes:a,material}=mesh.primitives[0]
+    if(doc.materials[material].name!=='Limestone'||a.COLOR_0===undefined||a.TEXCOORD_0===undefined)continue
+    const p=get(a.POSITION).array,uv=get(a.TEXCOORD_0).array
+    if(p.length<60||p.length%30||uv[0]>=-.5||uv[18]<=.5)continue
+    track.add(a.POSITION)
+    for(let i=0;i<p.length;i+=3){
+      const x=Math.floor(p[i]),z=Math.floor(p[i+2])
+      for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)supports.add(cell(x+u,z+v))
+    }
+  }
+  function groundProxy(g){
+    if(!supports.size)return reduce(g,'Land')
+    const p=g.attrs.POSITION.array,locked=new Uint8Array(p.length/3)
+    let n=0
+    for(let j=0;j<locked.length;j++)if(supports.has(cell(Math.floor(p[3*j]),Math.floor(p[3*j+2])))){
+      locked[j]=1;n++
+    }
+    if(!n)return reduce(g,'Land')
+    const [idx]=opt.simplifyWithAttributes(Uint32Array.from(g.index),p,3,g.attrs.NORMAL.array,3,
+      [.003,.003,.003],locked,Math.max(36,Math.floor(g.index.length*.17/3)*3),.017,['LockBorder'])
+    return idx.length>=g.index.length*.94?g:compact(g.attrs,idx)
+  }
   const written=new WeakMap()
   function accessor({array,size}){
     if(written.has(array))return written.get(array)
@@ -174,11 +211,11 @@ export async function districtPackage(input,folder,dest){
       }
       for(const starts of tiles.values()){
         const part=compact(g.attrs,starts.flatMap(k=>[g.index[k],g.index[k+1],g.index[k+2]]))
-        emit(part,reduce(part,kind),material,null,new Box3().setFromArray(part.attrs.POSITION.array))
+        emit(part,groundProxy(part),material,null,new Box3().setFromArray(part.attrs.POSITION.array))
       }
       continue
     }
-    const proxy=reduce(g,kind),box=new Box3().setFromArray(verts)
+    const proxy=reduce(g,kind,track.has(attributes.POSITION)),box=new Box3().setFromArray(verts)
     const inst=node.extensions?.[ext]?.attributes
     if(!inst){emit(g,proxy,material,null,box);continue}
     const instances=read(inst),{TRANSLATION:t,ROTATION:r,SCALE:s}=instances

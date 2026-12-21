@@ -12,29 +12,37 @@ const clip=(x,a,b)=>Math.min(b,Math.max(a,x))
 const sha=b=>createHash('sha256').update(b).digest('hex')
 
 // The archived twelve paintings and Cycles control are RGB8 non-interlaced PNGs.
-export function rgb(file,w,h,hash){
+export function rgb(file,w,h,hash,canvas=false){
   const f=readFileSync(file),data=[]
   if(hash)assert.equal(sha(f),hash.toLowerCase(),file)
   assert.equal(f.readUInt32BE(16),w)
   assert.equal(f.readUInt32BE(20),h)
-  assert.deepEqual([...f.subarray(24,29)],[8,2,0,0,0])
+  const channels=canvas&&f[25]===6?4:3
+  assert.deepEqual([...f.subarray(24,29)],[8,channels===4?6:2,0,0,0])
   for(let p=8;p+12<=f.length;){
     const size=f.readUInt32BE(p)
     if(f.toString('ascii',p+4,p+8)==='IDAT')data.push(f.subarray(p+8,p+8+size))
     p+=size+12
   }
-  const stride=3*w,src=inflateSync(Buffer.concat(data),{maxOutputLength:(stride+1)*h})
+  const stride=channels*w,src=inflateSync(Buffer.concat(data),{maxOutputLength:(stride+1)*h})
   assert.equal(src.length,(stride+1)*h)
   const dest=Buffer.alloc(stride*h)
   for(let y=0;y<h;y++){
     const k=(stride+1)*y,mode=src[k]
     assert.ok(mode<=4)
     for(let x=0;x<stride;x++){
-      const i=y*stride+x,a=x>=3?dest[i-3]:0,b=y?dest[i-stride]:0,c=y&&x>=3?dest[i-stride-3]:0
+      const i=y*stride+x,a=x>=channels?dest[i-channels]:0,b=y?dest[i-stride]:0,c=y&&x>=channels?dest[i-stride-channels]:0
       const da=Math.abs(b-c),db=Math.abs(a-c),dc=Math.abs(a+b-2*c)
       const paeth=da<=db&&da<=dc?a:db<=dc?b:c
       dest[i]=src[k+x+1]+(mode===0?0:mode===1?a:mode===2?b:mode===3?(a+b)>>1:paeth)
     }
+  }
+  if(channels===4){
+    for(let i=0;i<w*h;i++){
+      assert.equal(dest[i*4+3],255,'Expected opaque WebGL canvas')
+      for(let j=0;j<3;j++)dest[i*3+j]=dest[i*4+j]
+    }
+    return dest.subarray(0,w*h*3)
   }
   return dest
 }
@@ -216,6 +224,11 @@ export function pigment(objects,control,archive,gain,scale=1){
     if(kind==='Cloth'&&x<900&&red<12)allowed=0
     if(kind==='Timber'&&x<940)strength[i]*=.46
     if(kind==='Land'&&leaf>38&&red<49)allowed=1
+    // Ochre lichen and turf are continuous on the new undercut shelf.
+    // Reject airborne orange petals and keep blue water off its rim.
+    if(kind==='Rock'&&x>975&&x<1490&&y>685&&leaf>15&&red<47&&cyan<10){
+      allowed=.96
+    }
     if(kind==='Leaves'&&x>2770&&y>492&&leaf<13)allowed*=.22
     if(y>723&&x>3210&&kind==='Limestone'&&leaf>18)allowed*=.17
     // Prevent a dark shadow in a different place from leaving a false
@@ -262,7 +275,7 @@ export function pigment(objects,control,archive,gain,scale=1){
       const mineral=kind==='Land'||kind==='Glacier'||kind==='Rock'
       // Resolve the broken bright rims of ice without transplanting a
       // second set of embroidered shadows onto the real sail.
-      const detail=kind==='Glacier'?3.78:mineral?3.39:kind==='Bark'?3.64:kind==='Cloth'?1.92:2.98
+      const detail=kind==='Glacier'?4.04:mineral?3.67:kind==='Bark'?3.64:kind==='Cloth'?1.92:2.98
       const chroma=kind==='Azure'?.46:kind==='Glacier'?.63:kind==='Rock'?.76:.92
       const target=targetLuma[i]
       const keyL=clip(Math.log2((target+34)/(baseLuma[i]+34)),-1.02,1.02)
@@ -271,12 +284,14 @@ export function pigment(objects,control,archive,gain,scale=1){
       let value=tone*chroma+keyL*(1-chroma)*local
       // In the open meadow a blue fill from the sky desaturates ochre.
       // Remove that cast only on sunlit grass matched to a yellow swatch.
-      if(kind==='Land'&&c===2&&ref[3*i+1]-ref[3*i+2]>62&&ref[3*i]>154)value-=.104*local
+      if(kind==='Land'&&ref[3*i+1]-ref[3*i+2]>62&&ref[3*i]>154){
+        value+=local*(c===2?-.246:c===1?.066:.018)
+      }
       if(kind==='Cloth'&&ref[3*i]-ref[3*i+1]>28)value-=c===1?.057:.016
       // Suppress displaced marks on backs of slate and white archivolts
       // where observed ink does not follow the underlying surface.
       const sharp=kind==='Azure'||kind==='Limestone'||kind==='Plaster'
-      const power=sharp?.92:kind==='Bark'?1.13:1
+      const power=sharp?.92:kind==='Bark'?1.13:kind==='Land'?1.14:kind==='Rock'?1.09:1
       const adjustment=strength[i]*gain*power*(3.08*value+detail*fine-.94*local*relief)
       // 1/21 EV steps keep colour banding low and repeated deltas compressible.
       atlas[offset[i]+c]=clip(128+2*Math.round(21*adjustment),2,254)

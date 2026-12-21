@@ -16,6 +16,21 @@ const field=`
     return mix(mix(mix(poreHash(i),poreHash(i+d.xyy),q.x),mix(poreHash(i+d.yxy),poreHash(i+d.xxy),q.x),q.y),
       mix(mix(poreHash(i+d.yyx),poreHash(i+d.xyx),q.x),mix(poreHash(i+d.yxx),poreHash(i+d.xxx),q.x),q.y),q.z)-.5;
   }
+  // A tapered mark in the tangent plane. Random offset, length, curvature
+  // and value share a cell seed. Integrate its edges over the pixel width.
+  float dash(vec2 p,float seed){
+    vec2 bw=fwidth(p);
+    float support=1.-smoothstep(.29,1.18,max(bw.x,bw.y));
+    vec2 cell=floor(p),q=fract(p)-.5;
+    float s=poreHash(vec3(cell,seed));
+    float h=poreHash(vec3(cell,seed+4.11));
+    q.y+=.37*(h-.5)+q.x*(s-.5)*.53+q.x*q.x*.3;
+    float w=clamp(.033+.062*h-.48*q.x*q.x,.001,.14);
+    float aa=clamp(.47*bw.y+.19*bw.x,.014,.31);
+    float coverage=(1.-smoothstep(w-aa,w+aa,abs(q.y)))*
+      (1.-smoothstep(.21+.093*s,.45,abs(q.x)));
+    return (s-.41)*coverage*support;
+  }
   float grainAt(vec3 p){
     return pore(p)*(1.-smoothstep(.42,1.7,length(fwidth(p))));
   }
@@ -28,7 +43,7 @@ export function areaFalloff(shader,lights,diffuseOnly=false,compact=false){
   const begin=ShaderChunk.lights_fragment_begin
   const hook='getPointLightInfo( pointLight, geometryPosition, directLight );'
   if(!begin.includes(hook))throw Error('Unexpected Three point-light shader')
-  // The streamed valley has no point-light shadow samplers. Its 39 lamps
+  // The streamed valley has no point-light shadow samplers. Its lamps
   // share one dynamic loop so the WebGL compiler need not instantiate an
   // entire copy of the specular BRDF for every light on every material.
   // The directional shadow and all other light types retain Three's code.
@@ -186,6 +201,7 @@ const pageGLSL=`
 `
 export function surfaceFinish(mat,kind,info,paint){
   const foldedLeaf=!!paint?.pages&&kind==='Leaves'
+  const chalk=!!paint?.pages&&kind==='Limestone'
   const painted=paint&&!['Cloud','River','Glow','Foam','Copper'].includes(kind)
   const {variation,specular}=mat.userData
   if(!Number.isFinite(variation+specular))throw Error('Missing surface profile for '+kind)
@@ -204,10 +220,10 @@ export function surfaceFinish(mat,kind,info,paint){
   if(glow)mat.emissive.setRGB(glow,glow,glow)
   mat.customProgramCacheKey=()=>kind+(painted?(paint.pages?'-paged':'-painted'):'-mineral')
   mat.onBeforeCompile=shader=>{
-    const leafUV=foldedLeaf?'varying vec2 veinUV;\n':''
+    const leafUV=foldedLeaf||chalk?'varying vec2 veinUV;\n':''
     shader.vertexShader=leafUV+'varying vec3 worldPigment;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',`#include <begin_vertex>
-        ${foldedLeaf?'veinUV=uv;':''}
+        ${foldedLeaf||chalk?'veinUV=uv;':''}
         vec4 pointPigment=vec4(position,1.);
         #ifdef USE_INSTANCING
           pointPigment=instanceMatrix*pointPigment;
@@ -228,13 +244,21 @@ export function surfaceFinish(mat,kind,info,paint){
         vec3 worldFacing=inverseTransformDirection(normalize(vNormal),viewMatrix);
         float footprint=smoothstep(.09,.48,abs(dot(fromStudy,worldFacing)));
         float ratio=distance(cameraPosition,worldPigment)/max(1.,distance(vec3(0.,31.,80.),worldPigment));
-        float broadInk=mix(.49,1.,smoothstep(.065,.48,ratio));
+        // Near, grazing views expose a very small footprint in the original
+        // study. Let the local brush relief take over from stretched marks.
+        float broadInk=mix(${kind==='Land'||kind==='Rock'?'.28':'.49'},1.,smoothstep(.065,.48,ratio));
         // Keep the base surface visible from the side. The measured hue
         // loses confidence as the view diverges from the reference ray.
         float agreement=dot(fromStudy,normalize(cameraPosition-worldPigment));
         float oblique=mix(.23,1.,smoothstep(.36,.96,agreement));
         float visibility=mix(.14,1.,footprint)*broadInk*oblique*${kind==='Cloth'?'.79':kind==='Azure'?'1.09':'1.'};
-        diffuseColor.rgb*=exp2(pigmentAt(worldPigment)*visibility);
+        vec3 ev=pigmentAt(worldPigment)*visibility;
+        ${kind==='Rock'?`
+          // Damp coloured spill at raised joints in shadow.
+          vec3 grey=vec3(dot(ev,vec3(.2126,.7152,.0722)));
+          ev=mix(grey,ev,mix(.59,.88,smoothstep(.14,.81,ratio)));
+        `:''}
+        diffuseColor.rgb*=exp2(ev);
       `:painted?'diffuseColor.rgb*=pigmentAt(worldPigment);':''}
       vec3 pigmentP=worldPigment*${scale.toFixed(3)};
       ${wood?'pigmentP*=vec3(2.12,.21,2.12);':''}
@@ -310,6 +334,19 @@ export function surfaceFinish(mat,kind,info,paint){
         surfaceHeight+=.19*fleck-.18*crease;
         diffuseColor.rgb*=1.-.24*crease+.17*fleck;
         diffuseColor.rgb+=vec3(.024,.04,.062)*max(0.,grain)*fan;
+        ${kind==='Rock'?`
+        // Mica seams crossing the vertical joints in the bedded stone.
+        // Select layers by height, with an inclination common to adjacent
+        // blocks. Truncate each stroke at a local fracture.
+        float plane=p.y+.081*p.x-.173*p.z+.14*broad+.033*grain;
+        float slip=grainAt(vec3(p.x*.87,p.z*.81,plane*8.3));
+        vec2 face=vec2(p.x+.54*p.z,plane+.08*slip);
+        float edge=dash(face*vec2(1.68,6.9),3.14)+.72*dash(face*vec2(4.3,19.3)+.6,8.2);
+        float exposure=smoothstep(-.27,.23,slip+.31*grain)*(1.-fan);
+        float light=max(0.,edge);
+        surfaceHeight+=.22*edge*exposure+.18*slip;
+        diffuseColor.rgb*=1.+.21*slip+.74*edge*exposure;
+        diffuseColor.rgb+=vec3(.026,.018,.014)*light*exposure;`:''}
       `:''}
       ${paint?.pages&&(kind==='Azure'||kind==='Plaster'||kind==='Limestone')?`
         // Hand-laid glaze and small plaster chips on all sides of the drum.
@@ -357,8 +394,37 @@ export function surfaceFinish(mat,kind,info,paint){
       ${paint?.pages&&kind==='Land'?`
         float meadow=smoothstep(6.,10.,worldPigment.y)*(1.-smoothstep(19.,34.,worldPigment.y))*
             (1.-smoothstep(24.,44.,abs(worldPigment.x)))*smoothstep(-111.,-66.,worldPigment.z);
-        float ochre=smoothstep(.21,.49,diffuseColor.g-diffuseColor.b);
-        diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,1.24,.73)*(.96+.41*grain),meadow*ochre);
+        float ochre=smoothstep(.018,.129,diffuseColor.g-diffuseColor.b);
+        // Stagger the short strokes downwind. Cover turf only and let
+        // each octave vanish as soon as it falls below a pixel.
+        vec3 turf=worldPigment;
+        float across=turf.z-.18*turf.x+.275*broad+.015*grain;
+        float stem=grainAt(vec3(turf.x*4.8,across*29.,turf.y*5.1));
+        float tip=grainAt(vec3(turf.x*13.5,across*65.,turf.y*12.4));
+        vec2 slopeUV=vec2(turf.x+.31*turf.z,across);
+        float stroke=dash(slopeUV*vec2(2.91,8.6),.83)+dash(slopeUV*vec2(4.4,13.3)+.39,6.6);
+        stroke+=.79*dash(slopeUV*vec2(6.7,23.1)+.178,1.64);
+        float blade=.68*stem+.46*tip+1.46*stroke;
+        float grassZone=meadow*ochre;
+        diffuseColor.rgb*=mix(vec3(1.),vec3(1.11,1.15,.39)*max(.28,.94+.39*grain+.89*blade),grassZone);
+        diffuseColor.rgb+=grassZone*vec3(.156,.104,.012)*max(0.,blade);
+        surfaceHeight+=grassZone*.29*blade;
+      `:''}
+      ${chalk?`
+        // Split chalk, a broken dark border and grass growing into the
+        // shoulder. The path UV records chainage and signed lateral offset.
+        vec3 track=worldPigment;
+        float way=step(-102.,track.z)*step(track.z,-.6)*step(-2.,track.x)*step(track.x,24.)*
+          step(7.,track.y)*step(track.y,13.);
+        vec2 chalkUV=veinUV.yx*vec2(1.83,1.);
+        float chips=grainAt(vec3(16.*chalkUV.x,29.*chalkUV.y,track.y));
+        float scratch=dash(chalkUV*vec2(3.5,14.),1.58)+dash(chalkUV*vec2(7.3,26.),4.23);
+        float lateral=abs(veinUV.x)+.078*grain+.146*chips+.086*scratch;
+        float margin=smoothstep(.317,.491,lateral);
+        float roadside=way*margin;
+        diffuseColor.rgb*=1.+way*clamp(chips*.61+scratch*.89+grain*.23,-.45,.51);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.295,.213,.004)*max(.21,.96+grain*.49+chips*.62+scratch*.91),roadside);
+        surfaceHeight+=way*(.19*chips+.33*scratch);
       `:''}
       #ifdef USE_ROUGHNESSMAP
         roughnessFactor=mix(roughness,roughnessFactor,.23);
@@ -369,11 +435,26 @@ export function surfaceFinish(mat,kind,info,paint){
       ${kind==='Copper'?'metalnessFactor*=1.-patina;':''}
     `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
+      ${chalk?`
+        vec3 shoulder=normalize(mat3(viewMatrix)*vec3(-.09*grain,1.,.29*broad));
+        normal=normalize(mix(normal,shoulder,.82*roadside));
+      `:''}
       vec3 tangX=dFdx(-vViewPosition),tangY=dFdy(-vViewPosition);
       vec3 slopeX=cross(tangY,normal),slopeY=cross(normal,tangX);
       float orient=dot(tangX,slopeX);
       vec2 rise=vec2(dFdx(surfaceHeight)*length(tangX),dFdy(surfaceHeight)*length(tangY));
       vec3 slope=sign(orient)*(slopeX*rise.x+slopeY*rise.y)/max(1.e-10,abs(orient));
+      ${paint?.pages&&kind==='Rock'?`
+        // Let fractured planes read through the interpolated normals while
+        // keeping the softened shoulders of vein and mineral deposits.
+        vec3 facet=cross(tangX,tangY);
+        float area=dot(facet,facet);
+        if(area>1.e-20){
+          facet*=inversesqrt(area);
+          float d=dot(facet,normal);
+          normal=normalize(mix(normal,facet*sign(d),.29*smoothstep(.15,.84,abs(d))));
+        }
+      `:''}
       normal=normalize(normal-clamp(slope,vec3(-.75),vec3(.75))*${(paint?.pages?relief*.64:relief).toFixed(4)});
     `).replace('#include <lights_physical_fragment>',`
       #include <lights_physical_fragment>

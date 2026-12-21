@@ -27,12 +27,18 @@ try{
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))))
     await page.waitForFunction(()=>!globalThis.riverStudy.stream?.stats.busy,null,{timeout:120000})
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))))
-    const sample=await page.evaluate(()=>{
-      const {camera,hash,info,stream}=globalThis.riverStudy
+    // The last LOD swap can schedule a shadow refresh 110 ms later.
+    // Resolve and collect metrics in the same frame, after that refresh.
+    const sample=await (await page.waitForFunction(()=>{
+      const {camera,hash,info,stream,still}=globalThis.riverStudy
+      const state=stream?.stats
+      if(state?.busy||still?.busy)return false
+      const clay=document.querySelector('#clay').getAttribute('aria-pressed')==='true'
+      if(still&&!clay&&state.resident.some(x=>x.startsWith('paint-'))&&still.samples!==4)return false
       const c=document.querySelector('canvas'),gl=c.getContext('webgl2')
-      return {hash,eye:camera.position.toArray(),base:info.baseTriangles??info.triangles,
-        canvas:[c.width,c.height],lost:gl.isContextLost(),code:gl.getError(),...stream?.stats}
-    })
+      return {hash,still:still&&{...still},eye:camera.position.toArray(),base:info.baseTriangles??info.triangles,
+        canvas:[c.width,c.height],lost:gl.isContextLost(),code:gl.getError(),...state}
+    },null,{timeout:120000})).jsonValue()
     assert.ok(!sample.lost&&!sample.code)
     if(mode!=='baseline'){
       assert.equal(sample.errors,0)
@@ -90,7 +96,14 @@ try{
     assert.equal(shots[0].resident.filter(x=>x.startsWith('paint')).length,0)
     assert.ok(shots[0].fetched<shots[0].total/3)
     assert.ok(shots.some(s=>s.triangles>0))
-    assert.ok(shots.find(s=>s.name==='falls').resident.includes('paint-8'))
+    const falls=shots.find(s=>s.name==='falls')
+    assert.ok(falls.resident.includes('paint-8'))
+    if(falls.windborne!==undefined){
+      assert.equal(falls.windborne,29)
+      assert.ok(falls.eye[2]<60,'Camera stopped at the foreground leaves')
+      assert.equal(falls.still.samples,4)
+      assert.equal(shots.find(s=>s.name==='reset').still.bytes,0)
+    }
     assert.ok(shots.find(s=>s.name==='sail').resident.includes('paint-6'))
     assert.ok(shots.find(s=>s.name==='tower').resident.includes('paint-5'))
     assert.ok(shots.some(s=>s.resident.some(id=>id.startsWith('paint'))))

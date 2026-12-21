@@ -63,6 +63,11 @@ async function shot(control){
   async function settle(){
     await page.waitForFunction(()=>!globalThis.riverStudy.stream.stats.busy,null,{timeout:120000})
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
+    await page.waitForFunction(()=>{
+      const {still,stream}=globalThis.riverStudy
+      return !still||(!still.busy&&!stream.stats.busy&&
+        (!stream.stats.resident.some(id=>id.startsWith('paint-'))||still.samples===4))
+    },null,{timeout:120000})
   }
   await settle()
   await page.mouse.move(b.x+.127*b.width,b.y+.601*b.height)

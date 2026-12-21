@@ -17,6 +17,10 @@ const cameras=[
   ['chute',[-21.18,10.76,-6.36],[-18.67,6.87,-22.52]],
   ['towerlet',[34.26,13.63,-8.54],[40.21,11.24,-20]],
   ['fabric',[-24.37,29.69,59.4],[-20.12,29.54,54.7]],
+  ['hollow',[-6.27,7.51,-6.86],[-7,7.24,-25.5]],
+  ['trail',[10.18,14.48,3.15],[10.23,9.84,-4.49]],
+  ['upland',[11,20,-17],[18,10.6,-49]],
+  ['island',[-22.57,15,-63],[-24.65,6,-106.36]],
   ['valley',[-3,39,63],[-16.87,16.76,-30]]
 ]
 const browser=await chromium.launch({headless:true,executablePath:browserPath(),args:['--disable-background-networking','--no-first-run','--enable-unsafe-swiftshader']})
@@ -30,15 +34,18 @@ try{
   await page.waitForFunction(()=>document.querySelector('canvas').dataset.ready==='A01',null,{timeout:180000})
   async function capture(name){
     await page.waitForFunction(()=>!globalThis.riverStudy.stream.stats.busy,null,{timeout:120000})
-    const metrics=await page.evaluate(async()=>{
-      const {hash,camera,stream}=globalThis.riverStudy
-      const gl=document.querySelector('canvas').getContext('webgl2')
+    await page.evaluate(async()=>{
       const clay=document.querySelector('#clay')
       // Two consecutive toggles coalesce into a single render with the same
       // materials, after all on-demand geometry and textures have settled.
       clay.click();clay.click()
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
-      return {hash,eye:camera.position.toArray(),direction:camera.getWorldDirection(camera.position.clone()).toArray(),
+    })
+    await page.waitForFunction(()=>!globalThis.riverStudy.still?.busy&&!globalThis.riverStudy.stream.stats.busy,null,{timeout:120000})
+    const metrics=await page.evaluate(()=>{
+      const {hash,camera,stream,still}=globalThis.riverStudy
+      const clay=document.querySelector('#clay'),gl=document.querySelector('canvas').getContext('webgl2')
+      return {hash,still,eye:camera.position.toArray(),direction:camera.getWorldDirection(camera.position.clone()).toArray(),
         clay:clay.getAttribute('aria-pressed'),lost:gl.isContextLost(),error:gl.getError(),...stream.stats}
     })
     assert.ok(!metrics.lost&&!metrics.error&&!metrics.errors)
@@ -61,7 +68,7 @@ try{
       stream.update(camera,distance,()=>{},true)
     },{eye,aim})
     await capture(name)
-    if(['drum','side','chute','fabric','portal'].includes(name)){
+    if(['drum','side','chute','fabric','portal','hollow','trail','upland'].includes(name)){
       await page.locator('#clay').click()
       await capture(name+'-clay')
       await page.locator('#clay').click()

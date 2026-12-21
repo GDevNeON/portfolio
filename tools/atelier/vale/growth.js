@@ -82,7 +82,7 @@ function tuft(j,flowers){
     return faces(p,cs,ix)
   })
 }
-export function meadow(ground,count,loc,colors,flowers=false){
+export function meadow(ground,count,loc,colors,flowers=false,cleared){
   let accepted=0
   for(let i=0;i<count;i++){
     const [x,z,s]=loc(i),y=ground(x,z)
@@ -91,7 +91,9 @@ export function meadow(ground,count,loc,colors,flowers=false){
     if(!Number.isFinite(xh+zh)||max(Math.abs(xh-y),Math.abs(zh-y))>s*.31)continue
     const d=fb(x*.34,z*.21)
     const c=color(colors[0]).lerp(color(colors[1]),min(1,max(0,.48+.63*d+r(-.15,.15))))
-    cast(tuft(i%5,flowers),'Grass',c,[x,y-s*.14,z],[s,s,s],
+    const blades=tuft(i%5,flowers)
+    if(cleared?.(x,z))continue
+    cast(blades,'Grass',c,[x,y-s*.14,z],[s,s,s],
       [-Math.atan2(zh-y,s*.49),0,Math.atan2(xh-y,s*.49)])
     accepted++
   }

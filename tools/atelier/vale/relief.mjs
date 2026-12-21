@@ -68,7 +68,7 @@ function section(group,starts,ends,lo,hi,types,rows){
     for(let x=starts*factor;x<ends*factor;x++){
       const u=(x+.5)/factor,i=index(u,y),d=depth(i)
       target.push(ranges.some((l,k)=>k%2===0&&u>=l&&u<ranges[k+1]))
-      visible.push(d>lo&&d<hi&&types.includes(name(i)))
+      visible.push(d>lo&&d<hi&&(!types||types.includes(name(i))))
     }
     const span=mask=>{
       const a=mask.indexOf(true),b=mask.lastIndexOf(true)
@@ -93,6 +93,17 @@ section('sail',100,382,21,28,['Cloth'],[[174,159,220],
 section('channel',650,752,103,247,['River','Foam'],[[308,714,752],[316,706,752],[327,680,752],[336,676,752]])
 section('farFan',1240,1510,299,620,['Glacier','Rock'],[[35,1370,1425],[69,1331,1432,1463,1474],[99,1326,1477],[145,1304,1493],[172,1290,1475]])
 section('branch',1720,1870,40,69,['Bark'],[[23,1720,1748,1859,1870],[37,1720,1798,1867,1870],[54,1747,1864],[66,1784,1870]])
+// Through the near overhang, rays reach rock or water beyond its back face.
+// Keep the distant island separate from the city cliff behind it.
+section('opening',870,920,111,180,null,[[364,887,901],[370,883,903],[378,884,907],
+  [388,887,907],[398,890,909],[406,893,910],[414,894,905]])
+section('island',739,931,168,201,['Rock','Leaves','Bark','Glacier','Foam','Grass'],[
+  [261,879,885],[268,851,859,873,887],[275,839,901],[281,790,906],[286,774,906],
+  [292,757,907],[298,748,904],[306,754,898],[316,773,888],[324,775,887]])
+section('trail',1066,1127,110,150,['Limestone'],[[300,1082,1089],[303,1087,1094],[307,1081,1088],
+  [314,1107,1114],[318,1104,1111],[322,1091,1100],[326,1089,1099],[331,1096,1106],[335,1098,1108]])
+section('boulder',1096,1175,71,91,['Rock'],[[399,1130,1137],[403,1121,1146],[410,1116,1147],
+  [415,1114,1155],[420,1114,1158],[425,1116,1157],[429,1126,1150]])
 const groups={}
 for(const {group,hit,extra,missing} of checks){
   const v=groups[group]??={hit:0,extra:0,missing:0}
@@ -101,6 +112,6 @@ for(const {group,hit,extra,missing} of checks){
 }
 writeFileSync(join(out,'profiles.json'),JSON.stringify({hash,groups,checks},null,2)+'\n')
 console.table(groups)
-for(const [name,x,y,w,h] of [['tower',1560,0,360,366],['falls',640,238,320,238],['sail',0,0,480,476],['coast',1200,202,400,274],['peaks',340,0,1150,302]]){
+for(const [name,x,y,w,h] of [['tower',1560,0,360,366],['falls',640,238,320,238],['meadow',960,238,320,238],['sail',0,0,480,476],['coast',1200,202,400,274],['peaks',340,0,1150,302]]){
   png(join(out,name+'-clay.png'),w*factor,h*factor,(i,j)=>clay(i+x*factor,j+y*factor))
 }

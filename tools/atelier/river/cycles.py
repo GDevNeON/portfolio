@@ -139,10 +139,18 @@ if 'zenith' in settings:
         # Fine high-altitude cloud streets follow the wind in angular space.
         high=node('ShaderNodeVectorMath',-1530,-1270)
         high.operation='MULTIPLY'
-        put(high,0,coord)
+        # Shear cirrus along the prevailing wind, in world direction space.
+        if settings.get('canopyHeight'):
+            flow=node('ShaderNodeCombineXYZ',-1880,-1270)
+            put(flow,0,axis.outputs[0])
+            put(flow,1,axis.outputs[1])
+            put(flow,2,op(-2170,-1380,'SUBTRACT',axis.outputs[2],op(-2430,-1360,'MULTIPLY',axis.outputs[0],.194)))
+            put(high,0,flow.outputs[0])
+        else:
+            put(high,0,coord)
         put(high,1,(2.9,2.6,28.))
         high_noise=noise(-1170,-1270,high.outputs[0],12.2,5,.64,.19)
-        wisps=remap(-880,-1290,high_noise,.45,.68,0.,.195)
+        wisps=remap(-880,-1290,high_noise,.49,.695,0.,.27) if settings.get('canopyHeight') else remap(-880,-1290,high_noise,.45,.68,0.,.195)
         domelight=mix(-480,-1220,wisps,domelight,(4.68,2.32,4.79,1.))
     put(bg,0,domelight);put(bg,1,settings.get('skylight',.67))
     if finish and name in ('A01','A03','A04','A07','A09'):

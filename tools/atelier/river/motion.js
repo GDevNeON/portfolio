@@ -6,6 +6,7 @@ import {Box3,Vector3,Matrix4,Triangle} from 'three'
 export function navigation(meshes,{floor=0,limit=95,radius:minimum=.42}={}){
   const objects=[],cache=new Map(),v=new Vector3(),matrix=new Matrix4()
   for(const mesh of meshes){
+    if(mesh.userData.windborne)continue
     mesh.updateWorldMatrix(true,false)
     const g=mesh.geometry
     let blocks=cache.get(g)

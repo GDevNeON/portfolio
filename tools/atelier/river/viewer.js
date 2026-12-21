@@ -141,6 +141,16 @@ async function load(){
   const normals=water?.material.normalMap
   if(normals)normals.wrapT=normals.wrapS=T.RepeatWrapping
   const limits=info.id?{floor:info.water?info.water.level??0:-Infinity,limit:390,radius:info.near*2}:undefined
+  // The separate foreground spray of samaras moves in air. It should
+  // not stop a camera 15 metres from its starting point. Attached oak
+  // foliage, rigging, masonry and every terrain collider remain solid.
+  if(manifest&&info.id==='A01'){
+    for(const o of meshes){
+      if(o.material.name!=='Leaves'||!o.isInstancedMesh)continue
+      o.computeBoundingBox()
+      if(o.boundingBox.min.z>60&&o.boundingBox.max.z<69)o.userData.windborne=true
+    }
+  }
   const motion=navigation(meshes,limits)
   const stream=manifest?streamScene(manifest,meshes,paint.pages,motion,limits):null
   globalThis.riverStudy={hash,baseHash,stream,paintSize:paint?.image.width,info:{...info,views:info.views.filter(view=>views.includes(view.n))},
