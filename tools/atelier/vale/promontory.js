@@ -39,7 +39,7 @@ export function seaArch(){
 
 // The grass shelf in front of the chute tapers at the upstream end. Its
 // cap overhangs the darker jointed beds. The toe continues below water.
-export function westShelf(){
+export function westShelf(sculpt){
   const outline=[[-17.38,6.5],[-18.6,7.2],[-19.4,6.93],[-20.97,8.32],[-21.73,8.64],[-23.47,8.16],
     [-23.29,9.02],[-25.83,10.28],[-26.91,9.54],[-28.9,8.9],[-30.39,9.41],[-35.39,8.2],
     [-38.51,7.82],[-40.41,5.8],[-41.39,2.19],[-38.32,-2.12],[-35.84,-3.7],[-33.2,-7.83],
@@ -63,7 +63,7 @@ export function westShelf(){
     const y=k<12?[-3,-2,-.06,1.25,2.4,4.53,6.94,7.54,8.42,h-.93,h-.55,h-.17][k]+q:h
     const col=k<11?tone(k===10?'#8e806d':k===8?'#433b4c':'#50516a',.77+.32*sin(a*14)+q):
       k===11?tone('#b8a225',.75+.3*cos(i)):sod(x,z)
-    return [x,y,z,col]
+    return [x,sculpt(x,y,z),z,col]
   })
   cast(wall,'Rock','#ffffff',[0,0,0])
   for(let j=0;j<n;j++){

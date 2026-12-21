@@ -65,6 +65,39 @@ function leafCoordinates(g){
   for(let i=0;i<n;i++)uv.set([3,0,2,.51,3,.51,4,.51,3,1],i*10)
   g.attrs.TEXCOORD_0={array:uv,size:2}
 }
+// A legal collapse on its own may pinch two neighbouring ridges into
+// one four-face edge. Protect only the original one-ring of the bad edge
+// and retry at the same triangle target. Leave existing open sheets alone.
+function preserveShell(g,indices,weights,target,error){
+  const p=g.attrs.POSITION.array,n=p.length/3
+  const defects=ix=>{
+    const edges=new Map()
+    for(let i=0;i<ix.length;i+=3)for(let j=0;j<3;j++){
+      const a=ix[i+j],b=ix[i+(j+1)%3]
+      const key=Math.min(a,b)*n+Math.max(a,b)
+      edges.set(key,(edges.get(key)??0)+1)
+    }
+    const bad=new Set()
+    for(const [key,count] of edges)if(count!==2){
+      bad.add(Math.floor(key/n));bad.add(key%n)
+    }
+    return bad
+  }
+  let bad=defects(indices)
+  if(!bad.size||defects(g.index).size)return indices
+  const original=Uint32Array.from(g.index),lock=new Uint8Array(n)
+  for(let pass=0;pass<3&&bad.size;pass++){
+    for(let i=0;i<original.length;i+=3){
+      const a=original[i],b=original[i+1],c=original[i+2]
+      if(bad.has(a)||bad.has(b)||bad.has(c))lock[a]=lock[b]=lock[c]=1
+    }
+    const [retry]=opt.simplifyWithAttributes(original,p,3,g.attrs.COLOR_0.array,3,
+      weights,lock,target,error,[])
+    indices=retry
+    bad=defects(retry)
+  }
+  return bad.size?g.index:indices
+}
 function reduce(g,kind,seam=false){
   if(!g.index||g.index.length<180||kind==='River')return g
   const land=kind==='Land',cloud=kind==='Cloud'
@@ -77,10 +110,25 @@ function reduce(g,kind,seam=false){
       g.attrs.NORMAL.array,3,[.003,.003,.003],locked,Math.floor(g.index.length*.6/3)*3,.002,['LockBorder'])
     return idx.length>=g.index.length*.94?g:compact(g.attrs,idx)
   }
+  // West trail and turf share vertices. Retain colour across the pale
+  // groove as well as the silhouette when simplifying the far mesh.
+  const u=g.attrs.TEXCOORD_0?.array[0]
+  if(kind==='Rock'&&u>=72&&u<=73&&g.attrs.COLOR_0?.size===3){
+    const weights=[.21,.22,.23],limit=Math.floor(g.index.length*.32/3)*3
+    const [raw]=opt.simplifyWithAttributes(Uint32Array.from(g.index),g.attrs.POSITION.array,3,
+      g.attrs.COLOR_0.array,3,weights,null,limit,.009,[])
+    const idx=preserveShell(g,raw,weights,limit,.009)
+    return idx.length>=g.index.length*.94?g:compact(g.attrs,idx)
+  }
   const target=cloud?.09:land?.17:kind==='Leaves'?.26:.33
-  const [idx]=opt.simplify(Uint32Array.from(g.index),g.attrs.POSITION.array,3,
-    Math.max(36,Math.floor(g.index.length*target/3)*3),land?.017:cloud?.11:kind==='Leaves'?.05:.032,
+  const limit=Math.max(36,Math.floor(g.index.length*target/3)*3)
+  const error=land?.017:cloud?.11:kind==='Leaves'?.05:.032
+  const [raw]=opt.simplify(Uint32Array.from(g.index),g.attrs.POSITION.array,3,limit,error,
     land?['LockBorder']:[])
+  // Western outcrops are modelled in world space. Shared, local-space
+  // stones retain their original instancing and reduction policy.
+  const shell=kind==='Rock'&&g.attrs.COLOR_0?.size===3&&g.attrs.POSITION.array[0]<-20
+  const idx=shell?preserveShell(g,raw,[.005,.005,.005],limit,error):raw
   if(idx.length<12||idx.length>=g.index.length*.94)return g
   return compact(g.attrs,idx)
 }

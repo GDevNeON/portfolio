@@ -220,10 +220,11 @@ export function surfaceFinish(mat,kind,info,paint){
   if(glow)mat.emissive.setRGB(glow,glow,glow)
   mat.customProgramCacheKey=()=>kind+(painted?(paint.pages?'-paged':'-painted'):'-mineral')
   mat.onBeforeCompile=shader=>{
-    const leafUV=foldedLeaf||chalk?'varying vec2 veinUV;\n':''
+    const chart=foldedLeaf||chalk||(paint?.pages&&kind==='Rock')
+    const leafUV=chart?'varying vec2 veinUV;\n':''
     shader.vertexShader=leafUV+'varying vec3 worldPigment;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',`#include <begin_vertex>
-        ${foldedLeaf||chalk?'veinUV=uv;':''}
+        ${chart?'veinUV=uv;':''}
         vec4 pointPigment=vec4(position,1.);
         #ifdef USE_INSTANCING
           pointPigment=instanceMatrix*pointPigment;
@@ -335,6 +336,20 @@ export function surfaceFinish(mat,kind,info,paint){
         diffuseColor.rgb*=1.-.24*crease+.17*fleck;
         diffuseColor.rgb+=vec3(.024,.04,.062)*max(0.,grain)*fan;
         ${kind==='Rock'?`
+        // Follow the chart down each folded blade. The ramp crosses the
+        // spine twice, so neither side has a longitudinal seam. Fade the
+        // individual fibres before a screen pixel spans their whole width.
+        float mineral=1.-step(.55,abs(veinUV.x-64.5));
+        float moor=1.-step(.55,abs(veinUV.x-72.5));
+        vec2 ridge=vec2(veinUV.x-64.,veinUV.y);
+        ridge.y+=.032*broad+.006*grain;
+        vec2 across=vec2(p.x-.31*p.z,p.z+.23*p.x+.09*broad);
+        vec2 strokeUV=mix(ridge*vec2(15.,76.),across*vec2(2.7,10.4),moor);
+        float flake=dash(strokeUV,.84)+.71*dash(strokeUV*vec2(3.4,2.3)+.29,4.06);
+        float track=(mineral+moor)*flake;
+        diffuseColor.rgb*=1.+.68*track;
+        diffuseColor.rgb+=max(0.,track)*mix(vec3(.079,.137,.201),vec3(.075,.066,.022),moor);
+        surfaceHeight+=.29*track;
         // Mica seams crossing the vertical joints in the bedded stone.
         // Select layers by height, with an inclination common to adjacent
         // blocks. Truncate each stroke at a local fracture.
@@ -342,10 +357,10 @@ export function surfaceFinish(mat,kind,info,paint){
         float slip=grainAt(vec3(p.x*.87,p.z*.81,plane*8.3));
         vec2 face=vec2(p.x+.54*p.z,plane+.08*slip);
         float edge=dash(face*vec2(1.68,6.9),3.14)+.72*dash(face*vec2(4.3,19.3)+.6,8.2);
-        float exposure=smoothstep(-.27,.23,slip+.31*grain)*(1.-fan);
+        float exposure=smoothstep(-.27,.23,slip+.31*grain)*(1.-fan)*(1.-mineral-moor);
         float light=max(0.,edge);
-        surfaceHeight+=.22*edge*exposure+.18*slip;
-        diffuseColor.rgb*=1.+.21*slip+.74*edge*exposure;
+        surfaceHeight+=.22*edge*exposure+.18*slip*(1.-mineral-moor);
+        diffuseColor.rgb*=1.+.21*slip*(1.-mineral-moor)+.74*edge*exposure;
         diffuseColor.rgb+=vec3(.026,.018,.014)*light*exposure;`:''}
       `:''}
       ${paint?.pages&&(kind==='Azure'||kind==='Plaster'||kind==='Limestone')?`

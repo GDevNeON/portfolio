@@ -229,6 +229,14 @@ export function pigment(objects,control,archive,gain,scale=1){
     if(kind==='Rock'&&x>975&&x<1490&&y>685&&leaf>15&&red<47&&cyan<10){
       allowed=.96
     }
+    // The cyan root lies in the rock, below an orange leaf at a depth of
+    // just 15 m. Do not bake a second copy of that leaf into the striations.
+    // The hillside behind it stays in cool shadow even on the tilted beds.
+    if(kind==='Rock'&&x>802&&x<1380&&y>450&&inv[i]>1/217&&inv[i]<1/56){
+      if(red>27){allowed=0;strength[i]*=.11}
+      else if(blue>9&&cyan<106&&base[k+2]>base[k]-14)allowed=.97
+      else if(leaf>6&&red<19&&y>706)allowed=.95
+    }
     if(kind==='Leaves'&&x>2770&&y>492&&leaf<13)allowed*=.22
     if(y>723&&x>3210&&kind==='Limestone'&&leaf>18)allowed*=.17
     // Prevent a dark shadow in a different place from leaving a false
@@ -286,6 +294,13 @@ export function pigment(objects,control,archive,gain,scale=1){
       // Remove that cast only on sunlit grass matched to a yellow swatch.
       if(kind==='Land'&&ref[3*i+1]-ref[3*i+2]>62&&ref[3*i]>154){
         value+=local*(c===2?-.246:c===1?.066:.018)
+      }
+      const west=kind==='Rock'&&inv[i]>1/217&&inv[i]<1/56&&(i%W)>817*scale&&(i%W)<1372*scale&&i/W>450*scale
+      if(west){
+        // Preserve the cool value of the flank under the warm sky. The
+        // correction tapers away at the crest, and never paints pure black.
+        const shadow=clip((baseLuma[i]-target-5)/53,0,1)*clip((138-target)/66,0,1)
+        value-=shadow*local*(c===0?.176:c===1?.122:.093)
       }
       if(kind==='Cloth'&&ref[3*i]-ref[3*i+1]>28)value-=c===1?.057:.016
       // Suppress displaced marks on backs of slate and white archivolts

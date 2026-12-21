@@ -77,7 +77,7 @@ export function bed(x,z){
   return y
 }
 const hues=['#334764','#817786','#b69575','#f6cc00','#b5cf00','#8d7620','#345729','#377d87'].map(color)
-export function landscape(onSurface){
+export function landscape(onSurface,sculpt){
   const line=(low,mid,high,end)=>{
     const q=[]
     for(let x=low;x<end;){
@@ -93,7 +93,10 @@ export function landscape(onSurface){
   const ys=new Float32Array(w*h)
   const values=new Float32Array(w*h*3)
   const grads=new Float32Array(w*h*3)
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++)ys[j*w+i]=bed(xs[i],zs[j])
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const y=bed(xs[i],zs[j])
+    ys[j*w+i]=sculpt?sculpt(xs[i],y,zs[j]):y
+  }
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const x=xs[i],z=zs[j],index=j*w+i,y=ys[index]
     const l=max(0,i-1),r=min(i+1,w-1),b=max(0,j-1),t=min(j+1,h-1)

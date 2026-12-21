@@ -1,4 +1,4 @@
-import {faces,cast,shape,tone,rod,wire,oval,loft,sin,cos,PI,tau,r} from './form.js'
+import {T,v,faces,cast,shape,tone,rod,wire,oval,loft,sin,cos,PI,tau,r} from './form.js'
 
 // The hull is 11 m long. The forward spar is stepped below the gunwale.
 // All cloth and embroidery use the same billowed surface, including the hems.
@@ -217,6 +217,52 @@ function vessel(){
   mast([-22.19,31.26,49.25],[2.75,-13.6,-1.02],.84,true)
   for(const head of [p,[-22.19,31.26,49.25]])rod('Timber',rope,head,prow[1],.019)
 }
+// Wind-bent leaf stems and ends at different depths in front of the
+// western rock fan. The underside rolls towards the light at the tip.
+const gust=[
+  [[-8.53,29.36,64.54],[-7.48,28.72,64.59]],
+  [[-6.87,28.69,65.93],[-6.33,28.46,65.95]],
+  [[-6.29,28.42,65.65],[-6,28.47,65.65]],
+  [[-6,27.81,65.39],[-5.58,27.87,65.39]],
+  [[-5.62,27.98,64.56],[-5.27,27.42,64.6]],
+  [[-7.21,28.38,64.95],[-7.01,28.33,64.96]],
+  [[-6.92,28.16,65.07],[-6.76,28.14,65.07]]
+]
+function toss(leaf,i){
+  const [base,end]=gust[i]
+  const delta=v(...end).sub(v(...base)),height=delta.length()/Math.hypot(1,.25)
+  const d=delta.normalize(),w=d.clone().cross(v(.41,.16,1)).normalize()
+  const normal=w.clone().cross(d)
+  const turn=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(w,d,normal))
+  turn.multiply(new T.Quaternion().setFromAxisAngle(v(1,0,0),-Math.atan(.25)))
+  turn.multiply(new T.Quaternion().setFromAxisAngle(v(0,1,.25).normalize(),.34*cos(i*2.4)))
+  cast(leaf,'Leaves',i%3?'#ffb334':'#ee9933',base,[height*.94,height,height],turn)
+}
+// The foremost samara folds around the midrib. Sweep the upper and
+// lower skins together, rolling the margins back along the curved spine.
+function copperLeaf(){
+  const vein=[[-8.5182,29.3386,64.5404,0],
+    [-8.339,29.3369,64.5094,0.036],
+    [-8.1341,29.2763,64.5341,0.084],
+    [-8.0007,29.171,64.5724,0.1373],
+    [-7.8854,29.0372,64.6428,0.1783],
+    [-7.7683,28.9324,64.7206,0.1596],
+    [-7.6548,28.8279,64.6782,0.094],
+    [-7.4822,28.7154,64.5861,0]]
+  const origin=v(...vein[0]),spine=new T.CatmullRomCurve3(vein.map(p=>v(...p).sub(origin)))
+  const g=loft(28,14,(t,a,pole)=>{
+    const u=t*(vein.length-1),i=Math.min(Math.floor(u),vein.length-2)
+    const w=vein[i][3]+(vein[i+1][3]-vein[i][3])*(u-i)
+    const p=spine.getPoint(t),d=spine.getTangent(t)
+    const n=v().crossVectors(v(.47,.13,1),d).normalize(),b=n.clone().cross(d)
+    const side=cos(a),r=w*(1+.042*sin(27*t+2*a))
+    const ridge=.064*Math.exp(-side*side*14)
+    p.addScaledVector(n,r*side).addScaledVector(b,w*(.086*sin(a)-.42*side*side+ridge+.17*side*sin(8*t)))
+    const c=tone('#ffc356',.96+.25*side+.24*ridge-.13*t)
+    return [...p,c]
+  })
+  cast(g,'Leaves','#ffffff',origin.toArray())
+}
 function foliage(){
   const geometry=shape('maple-samara',()=>loft(14,10,(t,a,pole)=>{
     const w=pole?0:sin(t*PI)**.82
@@ -229,7 +275,10 @@ function foliage(){
     // The nearest leaf crosses the gap before the water instead of
     // blotting out the impact of the west spillway.
     if(i===16){pos[0]-=.496;pos[1]-=.211}
-    cast(geometry,'Leaves',i===5?'#fffff7':i%3?'#ffae39':'#ffb319',pos,[h,h,h],[.32,r(0,tau),r(.65,2.34)])
+    const rotation=[.32,r(0,tau),r(.65,2.34)]
+    if(i===0)copperLeaf()
+    else if(i<gust.length)toss(geometry,i)
+    else cast(geometry,'Leaves',i%3?'#ffae39':'#ffb319',pos,[h,h,h],rotation)
   }
 }
 export function windsong(){

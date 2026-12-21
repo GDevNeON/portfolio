@@ -21,6 +21,9 @@ const cameras=[
   ['trail',[10.18,14.48,3.15],[10.23,9.84,-4.49]],
   ['upland',[11,20,-17],[18,10.6,-49]],
   ['island',[-22.57,15,-63],[-24.65,6,-106.36]],
+  ['veins',[-39,13.61,-9.27],[-58.35,10.51,-35.84]],
+  ['spur',[-31.45,14.25,14.41],[-31.32,10.43,5.72]],
+  ['slope',[-29,21.8,-51],[-52,9.2,-32]],
   ['valley',[-3,39,63],[-16.87,16.76,-30]]
 ]
 const browser=await chromium.launch({headless:true,executablePath:browserPath(),args:['--disable-background-networking','--no-first-run','--enable-unsafe-swiftshader']})
@@ -68,7 +71,7 @@ try{
       stream.update(camera,distance,()=>{},true)
     },{eye,aim})
     await capture(name)
-    if(['drum','side','chute','fabric','portal','hollow','trail','upland'].includes(name)){
+    if(['drum','side','chute','fabric','portal','hollow','trail','upland','veins','spur','slope'].includes(name)){
       await page.locator('#clay').click()
       await capture(name+'-clay')
       await page.locator('#clay').click()

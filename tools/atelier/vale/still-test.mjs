@@ -46,7 +46,8 @@ try{
   await wait()
   const rows=[]
   for(const [name,x,z,delta,rect] of [['sail',.127,.601,-2050,[132,26,301,79]],
-    ['tower',.873,.291,-3130,[210,30,1260,332]],['falls',.413,.79,-2290,[105,22,1310,338]]]){
+    ['tower',.873,.291,-3130,[210,30,1260,332]],['falls',.413,.79,-2290,[105,22,1310,338]],
+    ['veins',.247,.702,-3230,[330,40,1110,317]],['spur',.299,.91,-2870,[350,40,1090,317]]]){
     await page.locator('#reset').click()
     await page.mouse.move(bounds.x+x*bounds.width,bounds.y+z*bounds.height)
     await page.mouse.wheel(0,delta)
@@ -77,6 +78,7 @@ try{
     assert.equal(requests.length,count,'Idle refinement must not request more chunks')
     assert.deepEqual(initial,final)
     assert.ok(still.samples===4&&!still.busy&&!error&&!lost)
+    if(name==='veins'||name==='spur')assert.ok(initial.resident.includes('paint-7'))
     const read=async(suffix,uri)=>{
       const file=path.join(out,name+'-'+suffix+'.png')
       await writeFile(file,Buffer.from(uri.split(',')[1],'base64'))

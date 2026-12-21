@@ -349,7 +349,7 @@ export function shelves(){
     for(let i=0;i<=174;i++){
       const z=-116+.67*i,x=-36+side*.26+.052*z+2.72*sin(.19*z)
       const h=bed(x,z)
-      if(h<7||i===174){
+      if(h<7||z>=-32||i===174){
         if(points.length>4)wire('Limestone','#ab9981',points,.051,4)
         points=[]
       }else points.push([x,h+.038,z])

@@ -1,4 +1,5 @@
 import {seaArch,fins,footpath,schist,worn,westShelf} from './promontory.js'
+import {kyanite,erode,retreat} from './kyanite.js'
 import {ridges,headland} from './ridges.js'
 import {billow} from './clouds.js'
 import {oak,crown,upperFork} from './oak.js'
@@ -45,20 +46,15 @@ function peaks(){
       -(1.26-.8*t+r(-.14,.14)),k>0?0:PI,j%8,j%4?'#49789f':'#b5c4d1')
   }
   for(let j=0;j<24;j++){
-    const a=j/24,w=r(2.1,5.3)
-    const y=r(-3,3),h=r(6,12)+a*11,tilt=-.9+a*.22+r(-.14,.19),spin=PI+r(-.31,.26)
-    if(j%3===0)spire([-45-a*6,y,-46-a*21],[w*.66,h,w*.91],tilt,spin,j%6,'#465578')
+    // Retain the random sequence for the rocks further back.
+    r();r();r();r();r()
   }
   // The lower part of the fan comes to rest in the folded western bank.
   for(let j=0;j<13;j++){
     const u=j/12
     spire([-55-21*u,.1,-128-25*u],[3.06+u*2.44,19+u*31,4.64],-.87-.22*u,PI+.12*cos(j),j%6,'#39516b')
   }
-  // Thin, sweeping wedges in front of the dark western ridge.
-  for(let j=0;j<7;j++){
-    const u=j/6
-    spire([-47-u*4,1.45,-38-u*3],[3.09,16+9*u,3.8],-.32-.61*u,PI,j,'#566888')
-  }
+  kyanite()
   headland()
   for(let j=0;j<12;j++){
     const u=j/11
@@ -440,9 +436,9 @@ function cataract(x,z,height,dir,level=0){
   }
 }
 export function compose(){
-  const grid=landscape(footpath)
+  const grid=landscape(footpath,erode)
   schist()
-  westShelf()
+  westShelf(erode)
   peaks()
   windsong()
   const lots=town(-41,6.69,-211,31)
@@ -653,6 +649,7 @@ export function compose(){
     const x=24+.325*i,z=-52+2.43*sin(i*2.14),y=bed(x,z)
     if(y>9)bush(i%4?'#e5b329':'#805627',[x,y+.28,z],.71+.35*cos(3*i),i,false,.38)
   }
+  retreat()
   return {title:'Thung lũng hoàng kim',views:[{n:0,eye:[0,31,80],target:[0,26.6,20]}],
     canopyHeight:45.5,cloudDensity:.035,enamel:{reflection:.62,roughnessFloor:.326},
     sail:[-21.68,32.62,54],grid,lots,foliage:{tuftCount},water:{level:0,near:125,far:880,tint:[.001,.278,.384]},fov,aspect:1920/476,
@@ -661,7 +658,7 @@ export function compose(){
     // Point-light index, mist radius in metres, peak scattered radiance.
     halo:[[9,41,2.98,.97,1.27],[10,39,2.67,.82,1.21],[23,81,.28,.23,.68],
       [26,4.55,.69,.38,.33],[17,4.1,.48,.27,.39],[13,4.31,.75,.46,.42],[37,3.26,.84,.61,.51],[38,2.09,.98,.71,.63],
-      [2,14,.12,.14,.35],[25,16,.105,.19,.26],[5,44,.11,.08,.1]],
+      [2,14,.12,.14,.35],[25,16,.105,.19,.26],[5,44,.11,.08,.1],[41,5.2,.009,.146,.174]],
     lights:[[45,26,9,9970,1,.78,.48,4.1],[53,22.33,16,1700,.29,.47,1,1.7],
       [-42,29,-201,421000,.77,.66,1,10],[9,22,-24,47500,1,1,.003,9],[-115,71,-217,327000,.56,.82,1,26],
       [83,30,-105,146000,1,.68,.38,13],[32,11,-21,1200,.95,.66,.46,10],
@@ -682,6 +679,7 @@ export function compose(){
       [56,25,21,3710,.61,.79,1,5.6],[51.34,42,17.9,6320,1,.78,.35,3.16],
       [36,17,14,1620,.7,1,.88,3.8],
       [35.68,12.37,15.8,610,1,.76,.63,3.14],[28.72,11.31,18.9,910,1,.77,.65,2.8],
-      [-24,15,-98,21200,.74,.86,1,5.87],[-22,14,1,10300,.97,1,.085,6.86]],
+      [-24,15,-98,21200,.74,.86,1,5.87],[-22,14,1,10300,.97,1,.085,6.86],
+      [-47.2,4.43,-24.91,2780,.007,.79,.96,3.15]],
   }
 }
