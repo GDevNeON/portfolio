@@ -10,9 +10,10 @@ import { build } from 'esbuild'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const app = path.resolve(here, '../..')
 const root = path.resolve(process.argv[2] || path.join(app, '../Worlds-3D'))
-const edition = ({'--atelier-a01':'A01','--atelier-a02':'A02'})[process.argv[3]]
-const mira = edition === 'A02' && process.argv.includes('--mira')
-const title = edition === 'A02' ? 'Hang pha lê muối' : 'Thung lũng hoàng kim'
+const edition = /^--atelier-a0[1-9]$/.test(process.argv[3]) ? process.argv[3].slice(-3).toUpperCase() : undefined
+const mira = edition && process.argv.includes('--mira')
+const title = ({A01:'Thung lũng hoàng kim',A02:'Hang pha lê muối',A03:'Gió trên vực',A04:'Bờ biển',
+  A05:'Khách qua thung lũng',A06:'Người bảo hộ',A07:'Thành phố trên mây',A08:'Quỹ đạo pha lê',A09:'Thành cổ giữa trời'})[edition]
 const out = path.join(root, 'offline')
 const sha = data => createHash('sha256').update(data).digest('hex')
 const sources = JSON.parse(await readFile(path.join(app, 'src/foundation/config/source-manifest.json'), 'utf8')).sources

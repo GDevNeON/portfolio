@@ -11,7 +11,7 @@ const camera = new THREE.PerspectiveCamera()
 camera.up.set(0,0,1)
 const selection = new URLSearchParams(location.search)
 const edition = document.documentElement.dataset.atelier
-const singleAtelier = edition === 'A01' || edition === 'A02'
+const singleAtelier = /^A0[1-9]$/.test(edition)
 const gorge = edition === 'A02'
 const id = !singleAtelier && /^A0[1-9]$/.test(selection.get('scene')) ? selection.get('scene') : (singleAtelier ? edition : 'A01')
 selector.value = id

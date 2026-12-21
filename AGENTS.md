@@ -1,5 +1,9 @@
 # Project execution rules
 
+## Phase 1 scene work
+
+Before rebuilding any scene, read [the Mira-Scene and Blender guide](tools/atelier/mira/AGENT-GUIDE.md). Check the active scene and provisional approvals in `../portfolio-planning/HANDOFF.json`. Preserve approved editions. Stop at the review point Long sets for the current scene or batch.
+
 ## Mandatory UI/UX skills
 
 User instruction, 2026-11-14 (Asia/Saigon): every UI/UX workflow must use all three skills:

@@ -57,7 +57,8 @@ def write(root,scene,angles=('front','side','rear')):
         focus=Vector(center)
         if 'offset' in angles:
             front=sc.camera
-            focus=front.matrix_world @ Vector((0,0,-22 if scene=="A02" else -205))
+            offset_focus={'A01':205,'A02':22,'A03':23.5,'A04':16,'A05':28,'A06':18,'A07':32,'A08':35,'A09':28}
+            focus=front.matrix_world @ Vector((0,0,-offset_focus[scene]))
         if key=='side' and scene=='A02':focus=Vector((1.36,21.7,.91))
         if key=='rear' and scene=='A02':focus=Vector((0,21,2))
         if scene=='A01' and key=='side':focus=Vector((-78,633,38))

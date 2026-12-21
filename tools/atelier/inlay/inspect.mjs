@@ -10,9 +10,19 @@ const [folder, results] = process.argv.slice(2).map(p=>path.resolve(p))
 await fs.mkdir(results,{recursive:true})
 const report=JSON.parse(await fs.readFile(path.join(folder,'verified.json'),'utf8'))
 const edition=report.scene ?? (report.repairedRidges ? 'A02' : 'A01')
-const [width,height,targets]=edition==='A02'
+const locations={
+  A04:[1153,2048,[['cloud',561,626],['cat',566,1682],['mist',244,1214],['quay',816,1756]]],
+  A05:[1199,518,[['travellers',214,421],['visitor',577,132],['valley',462,376],['ferns',1010,425]]],
+  A06:[1200,675,[['ring',628,237],['visitor',558,564],['wing',262,124],['grass',892,584]]],
+  A07:[1920,1063,[['dome',795,340],['rider',1640,859],['clouds',320,766],['lanterns',622,546]]],
+  A08:[1920,831,[['orb',848,268],['falls',420,369],['slope',1530,248],['garden',1040,669]]],
+  A09:[1920,943,[['tower',762,278],['quay',510,667],['road',1234,825],['inn',1630,733]]]
+}
+const [width,height,targets]=locations[edition] ?? (edition==='A03'
+  ? [1000,1333,[['falls',529,425],['rift',562,822],['traveller',491,678],['heath',610,1118]]]
+  : edition==='A02'
   ? [600,1200,[['crown',318,237],['rift',373,578],['traveller',361,878],['toe',284,768]]]
-  : [1920,476,[['tower',1645,239],['village',1450,344],['bridges',936,352],['veins',466,294]]]
+  : [1920,476,[['tower',1645,239],['village',1450,344],['bridges',936,352],['veins',466,294]]])
 const browser=await chromium.launch({executablePath:browserPath(),headless:true})
 const issues=[], captures=[], external=[]
 try {
