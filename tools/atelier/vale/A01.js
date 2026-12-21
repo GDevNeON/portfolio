@@ -651,7 +651,7 @@ export function compose(){
   }
   retreat()
   return {title:'Thung lũng hoàng kim',views:[{n:0,eye:[0,31,80],target:[0,26.6,20]}],
-    canopyHeight:45.5,cloudDensity:.035,enamel:{reflection:.62,roughnessFloor:.326},
+    mineralBeds:true,canopyHeight:45.5,cloudDensity:.035,enamel:{reflection:.62,roughnessFloor:.326},
     sail:[-21.68,32.62,54],grid,lots,foliage:{tuftCount},water:{level:0,near:125,far:880,tint:[.001,.278,.384]},fov,aspect:1920/476,
     sun:sun.toArray(),near:.18,far:1600,mist:[72,1020],haze:.32,air:[.65,.61,1.27],
     horizon:[7.42,2.47,5.79],zenith:[.76,.39,2.69],cloud:[12.6,7.83,10.55],skylight:.481,skyHeight:.097,skySign:1,cloudStrength:.19,

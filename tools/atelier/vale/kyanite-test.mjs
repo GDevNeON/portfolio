@@ -3,7 +3,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
-import {Vector3,Box3} from 'three'
+import {Vector3,Box3,Matrix4,Quaternion} from 'three'
 import assert from 'node:assert/strict'
 const [file,out,manifest]=process.argv.slice(2)
 const sha=b=>createHash('sha256').update(b).digest('hex')
@@ -86,6 +86,28 @@ function check(data){
     const C=({5123:Uint16Array,5125:Uint32Array,5126:Float32Array})[a.componentType]
     return new C(data.buffer,data.byteOffset+28+n+b.byteOffset,b.byteLength/C.BYTES_PER_ELEMENT)
   }
+  // Water level y=0. Check the carved inlet on the seaward side, where
+  // previously the parent crags moved but chips could remain in mid-air.
+  const m=new Matrix4(),position=new Vector3(),q=new Quaternion(),s=new Vector3(),point=new Vector3()
+  const loose=[]
+  let tested=0
+  for(const node of doc.nodes){
+    const ext=node.extensions?.EXT_mesh_gpu_instancing?.attributes
+    if(!ext)continue
+    const {attributes,material}=doc.meshes[node.mesh].primitives[0]
+    if(doc.materials[material].name!=='Rock')continue
+    const t=view(ext.TRANSLATION),r=view(ext.ROTATION),scale=view(ext.SCALE)
+    const vertices=view(attributes.POSITION)
+    for(let i=0;i<t.length/3;i++){
+      const x=t[3*i],z=t[3*i+2]
+      if(x<-54||x>=-39||z<-30||z>26)continue
+      m.compose(position.fromArray(t,3*i),q.fromArray(r,4*i),s.fromArray(scale,3*i))
+      let low=Infinity
+      for(let k=0;k<vertices.length;k+=3)low=Math.min(low,point.fromArray(vertices,k).applyMatrix4(m).y)
+      if(low>0)loose.push({x,z,low})
+      tested++
+    }
+  }
   const parts=[]
   for(const mesh of doc.meshes){
     const {attributes,material,indices}=mesh.primitives[0]
@@ -102,7 +124,7 @@ function check(data){
   }
   const count=parts.length,faces=parts.reduce((n,p)=>n+p.faces,0)
   const issues=parts.filter(p=>p.open||p.zeroArea||p.volume<=0||p.low>=0||p.high<=0).length
-  return {hash:sha(data),count,faces,issues,parts}
+  return {hash:sha(data),count,faces,issues,shingle:{tested,loose},parts}
 }
 const result={full:check(readFileSync(file))}
 if(manifest){
@@ -123,4 +145,6 @@ for(const level of [result.full,result.base].filter(Boolean)){
   console.table(level.parts)
   assert.equal(level.count,26)
   assert.equal(level.issues,0)
+  assert.ok(level.shingle.tested>0)
+  if(!process.argv.includes('--report'))assert.deepEqual(level.shingle.loose,[])
 }

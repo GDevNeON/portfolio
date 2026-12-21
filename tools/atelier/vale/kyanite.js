@@ -9,7 +9,7 @@ const veins=[
   ['#4c5471',[-51.44,-3.06,-41.83,0],[-55.29,3.19,-47.3,2.59],[-63.49,9.25,-49.75,3.33],[-68.86,15.36,-51.2,2.79],[-75.41,20.19,-55.57,3.31],[-81.78,27.11,-60.09,0]],
   ['#414e69',[-49.96,-1.61,-39.93,0],[-50.45,4.66,-39.39,2.3],[-58.22,8.56,-40.68,2.45],[-63.39,13.84,-41.07,2.97],[-67.29,17.59,-42.34,1.95],[-73.11,19.7,-46.51,0]],
   ['#455574',[-51.72,-2.81,-42.85,0],[-51.15,4.48,-41.38,1.69],[-56.04,10.74,-37.83,1.51],[-58.68,15.14,-38.15,1.51],[-61.33,18.68,-39.42,1.14],[-64.02,20.62,-40.56,0]],
-  ['#3f5870',[-47.83,-1.12,-30.95,0],[-49.89,3.78,-33.31,1.7],[-54.75,6.97,-34.55,1.35],[-61.74,9.17,-34.71,2.09],[-66.18,11.78,-36.91,1.87],[-68.88,14.01,-38.07,1.01],[-70.86,14.5,-39.11,0]],
+  ['#3f5870',[-47.83,-1.12,-30.95,0],[-49.89,3.78,-33.31,1.7],[-54.75,6.97,-34.55,1.35],[-61.74,8.94,-34.71,1.89],[-66.18,11.07,-36.91,1.94],[-68.88,13.63,-38.07,1.04],[-71.03,14.32,-39.11,0]],
   ['#3c546c',[-52.19,-3.1,-37.82,0],[-49.57,3.32,-36.28,1.12],[-50.62,7.78,-33.6,1.1],[-53.92,10.63,-32.81,0.84],[-55.61,12.08,-32.92,0]],
   ['#445d74',[-53.22,-4.29,-44.75,0],[-51.33,2.37,-44.24,1.47],[-50.96,7.72,-39.62,0.9],[-53.65,11.42,-39.89,0.9],[-56.49,12.53,-41.97,0]],
   ['#354b64',[-52.32,-2.14,-40.9,0],[-49.33,2.66,-41.25,1.3],[-48.78,6.32,-39.51,0.9],[-50.16,10.19,-38.79,0]],
@@ -94,9 +94,12 @@ export function retreat(){
       const x=m.elements[12],z=m.elements[14]
       if(x>=-26||x<=-54||z<=-34||z>=37)continue
       const y=bed(x,z)
-      const sink=erode(x,y,z)-y
-      if(!sink)continue
-      m.elements[13]+=sink
+      const floor=erode(x,y,z)
+      // A few pieces of shingle were seeded beside the parent crag. The
+      // crag moved but its chips sampled a different original bed. Ground
+      // their centres independently if the cut now reaches open water.
+      const exposed=x<at(z)-1.1&&floor<0
+      m.elements[13]=Math.min(m.elements[13]+floor-y,exposed?floor:Infinity)
       o.setMatrixAt(i,m)
     }
   }
@@ -112,12 +115,19 @@ export function retreat(){
     const h=pole?-2:edge?y+.24*fb(.4*x,z):high(x,z)
     const patch=fb(x*.39,z*.46),grain=.69*fb(.83*x,.27*z)+.31*fb(.92*x,.57*z)
     const c=(!pole&&i>=5&&i<=25)?color('#404530').lerp(color('#9a993d'),.44+.47*patch+.3*grain)
-      .lerp(color('#d6b52f'),ease((x+32)/5)*.57):color('#494455').multiplyScalar(.61+.34*cos(3.69*z+i))
+      .lerp(color('#d6b52f'),ease((x+32)/5)*.61):color('#494455').multiplyScalar(.61+.34*cos(3.69*z+i))
     return [x,h,z,tone(c,.79+.36*grain)]
   })
   const shelf=cutLane(turf),uv=shelf.attributes.uv
-  for(let j=0;j<uv.count;j++)uv.setX(j,uv.getX(j)+72)
-  cast(shelf,'Rock','#777c61',[0,0,0])
+  const pigment=shelf.attributes.color
+  for(let j=0;j<uv.count;j++){
+    uv.setX(j,uv.getX(j)+72)
+    const x=shelf.attributes.position.getX(j),z=shelf.attributes.position.getZ(j)
+    const shade=ease((x+32+.47*fb(x,z))/5)
+    const c=color('#69786e').lerp(color('#e9d641'),shade)
+    pigment.setXYZ(j,c.r*pigment.getX(j),c.g*pigment.getY(j),c.b*pigment.getZ(j))
+  }
+  cast(shelf,'Rock','#ffffff',[0,0,0])
   scree()
 }
 
@@ -133,15 +143,17 @@ function strata(){
     const rock=fb(.22*x,.68*z),patch=fb(.13*x,.11*z)
     const top=-.82+u*16.8+.094*(x+77)+1.31*patch+.39*rock+fold*.32
     const recess=Math.abs(z+102+.35*(x+75)+3.8*sin(.38*x)+rock)
-    const seam=Math.max(ease(1.4-recess),ease(1-Math.abs(recess-11.6)))
+    const seam=Math.max(ease(1.8-recess),ease(1.41-Math.abs(recess-11.6)))
     const rim=ease((x+75+.051*(z+91)+3.4*patch+rock)/23)
     const h=(top-.61*seam+.41*fb(.03*x,.73*z))*(1-.97*rim)-1.26*rim
     const y=pole||j===0?-5.8:j===1?-5.1:j===2?-3.5:j===32?h-.86:j===33?Math.min(h-1.12,1.78):j===34?-4.6:h
-    const turf=color('#303753').lerp(color('#77793e'),.56+.51*patch+.12*rock)
+    const turf=color('#303753').lerp(color('#7d8727'),.67+.51*patch+.12*rock)
     turf.lerp(color('#8a8188'),.69*seam+.24*ease((-rock+.34)))
     return [x,y,z,tone(turf,.68+.19*patch+.3*rock)]
   })
-  cast(hillside,'Rock','#645e57',[0,0,0])
+  const uv=hillside.attributes.uv
+  for(let j=0;j<uv.count;j++)uv.setX(j,uv.getX(j)+72)
+  cast(hillside,'Rock','#636e5a',[0,0,0])
 }
 
 // A strip laid on top would float at switchbacks when one LOD changes.
@@ -208,7 +220,7 @@ function cutLane(mesh){
     const w=ease((.083+.075*grain-gap(x,z))/.184)
     if(!w)continue
     p[k+1]-=w*(.052+.018*grain)
-    const ink=color('#777577').lerp(color('#e9cc97'),ease((x+30)/6))
+    const ink=color('#9a9ca4').lerp(color('#fae0aa'),ease((x+30)/6))
     ink.multiplyScalar(.92+.24*grain+.11*sin(18*z+x))
     const rgb=ink.toArray()
     for(let a=0;a<3;a++)colors[k+a]+=(rgb[a]-colors[k+a])*w

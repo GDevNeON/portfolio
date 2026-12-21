@@ -438,6 +438,29 @@ def material(kind,source):
             # Drive roughness and reflectance from the same material profile as the GLB.
             profile=source['extras']
             put(bs,'Specular IOR Level',profile['specular'])
+            if valley and kind=='Rock' and settings.get('mineralBeds'):
+                # Both exposed sod and polished stone use Rock in the GLB.
+                # The two local unwrap ranges stay attached to their meshes.
+                chart=node('ShaderNodeUVMap',-1770,-5080)
+                chart.uv_map='Unwrap'
+                split=node('ShaderNodeSeparateXYZ',-1540,-5060)
+                put(split,0,chart.outputs[0])
+                u=split.outputs[0]
+                bank=op(-1260,-5250,'COMPARE',u,72.5)
+                bank.node.inputs[2].default_value=.55
+                blade=op(-1260,-4980,'COMPARE',u,64.5)
+                blade.node.inputs[2].default_value=.55
+                # Falloff across the tip keeps the chipped mineral fibres
+                # narrower than the broad planes of the folded ridge.
+                stretch=node('ShaderNodeVectorMath',-1180,-5480)
+                stretch.operation='MULTIPLY'
+                put(stretch,0,chart.outputs[0]);put(stretch,1,(15.,108.,1.))
+                marked=remap(-580,-5300,noise(-880,-5300,stretch.outputs[0],1.08,3,.53,.24),.33,.69,.61,1.39)
+                paint=mix(780,1960,blade,paint,marked,'MULTIPLY')
+                # Matte turf receives the cool open-sky fill. Limit the
+                # white grazing reflection to keep it out of the grooves.
+                put(bs,'Specular IOR Level',remap(640,-5130,bank,0.,1.,profile['specular'],.012))
+                put(bs,'Base Color',paint)
             centre,spread=pbr['roughnessFactor'],profile['variation']
             texture_field=op(-280,-2020,'ADD',op(-540,-2130,'MULTIPLY',grain,.66),
                              op(-540,-2310,'MULTIPLY',big,.34))
