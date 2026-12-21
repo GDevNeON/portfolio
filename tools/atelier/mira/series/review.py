@@ -20,14 +20,28 @@ def run(id):
     descriptor=load(out/(id+'.mesh.json'))
     renders=load(out/'renders.json')
     prior=load(folder/'source.json')
+    manifest=load(Path('portfolio/src/foundation/config/source-manifest.json'))
+    original=next(row for row in manifest['sources'] if row['sourceId']==id)
+    assert sha(ref)==original['sha256']==sha(Path('portfolio-planning/sketches/resources')/original['filename'])
     assert sha(raw/(id+'.blend'))==prior['sourceHash']==v['source']
     assert len(renders)==3 and renders[0]['camera']!=renders[1]['camera'] and renders[0]['camera']==renders[2]['camera']
+    assert [r['file'] for r in renders]==[id+suffix for suffix in ['.png','-offset.png','-2x.png']]
+    # A mesh-only rebuild leaves the previous renders beside the new edition.
+    saved=(out/(id+'.blend')).stat().st_mtime_ns
+    assert all((out/r['file']).stat().st_mtime_ns>=saved for r in renders),f'Render again after updating {id}'
     assert v['editionSha256']==sha(out/(id+'.blend'))
     assert v['meshSha256']==survey['geometryHash']==web['hash']==sha(out/(id+'.mesh'))==descriptor['geometryHash']
     assert web['totalTriangles']==v['triangles'] and not web['external'] and not web['issues']
-    assert len(web['captures'])>=14
+    shots={shot['name'] for shot in web['captures']}
+    assert len(shots)>=15 and {'front','offset','clay','recovered','web-390','web-320'}<=shots
+    assert web['recovery']=='restored'
     for shot in web['captures']:assert sha(folder/'browser'/(shot['name']+'.png'))==shot['sha256']
     assert sum(o['collapsed'] for o in survey['objects'])==0 and v['clearanceLowerBound']>0
+    details={item['name'] for item in v['additions']+v.get('carvings',[])}
+    assert details=={o['name'] for o in v['objects'] if o['name'].startswith('Mira |')}
+    for obj in v['objects']:
+        assert not (obj['collapsed'] or obj['winding'] or obj['nonManifold']),obj['name']
+        if id=='A01' or obj['name'] in details:assert not obj['boundary'],obj['name']
     placement=load(fit/'placement.json')
     assert v['miraRevision']==placement['revision'] and len(v['additions'])>0
     assert all(x['status']=='applied' for x in placement['contacts'])

@@ -3,6 +3,7 @@ from pathlib import Path
 import bpy,bmesh,numpy as np,sys,json,hashlib,time,gc
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from export_space import column,write,geometry
 
@@ -122,8 +123,11 @@ def refine(sc,id,fit,source):
         v=view@np.array(o.matrix_world)
         eye=xyz@v[:3,:3].T+v[:3,3]
         d=-eye[:,2]
-        x=((.5-.5*eye[:,0]/(xmin*np.maximum(d,.0001)))*w).astype('i4')
-        y=((.5+.5*eye[:,1]/(ymin*np.maximum(d,.0001)))*h).astype('i4')
+        # Behind-camera vertices on the sky vault never receive pigment.
+        # Keep them out of the int32 projection even for very large worlds.
+        depth=np.where(d>0,d,np.inf)
+        x=np.clip((.5-.5*eye[:,0]/(xmin*depth))*w,-1,w).astype('i4')
+        y=np.clip((.5+.5*eye[:,1]/(ymin*depth))*h,-1,h).astype('i4')
         valid=(x>=0)&(x<w)&(y>=0)&(y<h)&(d>0)
         if id=='A08':valid &= (y<h*.89)
         if id=='A09':valid &= ~((y>h*.93)&(x>w*.85))
@@ -146,6 +150,10 @@ def refine(sc,id,fit,source):
         target=img[y,x]
         err=np.abs(base[:,:3]**.5-target**.5).mean(axis=1)
         mask=valid&(d<=visibility[y,x]*1.015)&(err<.32)
+        # Do not copy the silhouette of the guardian or the white tower onto
+        # the disoccluded sky. Retain the sculpted vault's native pigment.
+        if id in ('A06','A09') and o.name.startswith('01 |'):
+            mask[:]=False
         weight={'A01':.31,'A03':.62,'A04':.54,'A05':.48,'A06':.52,'A07':.56,'A08':.46,'A09':.54}[id]
         if transparent or o.get('Atmosphere'):weight*=.38
         if o.name.startswith('Relief |'):weight*=.6
@@ -169,9 +177,16 @@ def build(id):
     sc=bpy.context.scene
     sc.render.resolution_percentage=100
     samples,refined=refine(sc,id,fit,source)
+    carvings=[]
+    if id=='A01':
+        from mira.series.valley import finish
+        carvings=finish(sc)
     group=bpy.data.collections.new(id+' | Mira | terrain details')
     sc.collection.children.link(group)
     placed=detail(sc,id,fit,group)
+    if id in ('A05','A06','A08','A09'):
+        from mira.series.margins import dress
+        carvings.append(dress(sc,id,group))
     sc['Atelier source']=source['sourceHash']
     sc['Pigment samples']=samples
     sc.render.filepath='//'+id+'.png'
@@ -218,10 +233,12 @@ def build(id):
         items.append(info)
     report=dict(scene=id,source=source['sourceHash'],miraRevision=sc['Mira commit'],meshSha256=desc['geometryHash'],
         editionSha256=desc['blendHash'],triangles=sum(o['triangles'] for o in items),objects=items,clearanceLowerBound=clear,
-        pigmentSamples=samples,subdivision=refined,additions=placed)
+        pigmentSamples=samples,subdivision=refined,additions=placed,carvings=carvings)
     (out/'verified.json').write_text(json.dumps(report,indent=2))
     print('CHECKED',id,report['triangles'],clear,len(placed),len(refined),samples,flush=True)
     assert not any(item['collapsed'] for item in items),'Check collapsed faces'
+    if id=='A01':
+        assert all(not (v['boundary'] or v['winding'] or v['nonManifold']) for v in items),'Check valley shells'
     assert clear>0,'Check camera clearance'
     return sc,out
 
@@ -245,7 +262,8 @@ def render(sc,out,id):
     sc.cycles.volume_step_rate=1.6
     sc.cycles.max_bounces=4
     renders=[]
-    for tag,cam,res,samples in [('',front,1,9),('-offset',offset,1,5),('-2x',front,2,5)]:
+    counts=(14,9,10) if id=='A01' else (9,5,5)
+    for (tag,cam,res),samples in zip([('',front,1),('-offset',offset,1),('-2x',front,2)],counts):
         t=time.perf_counter()
         sc.camera=cam
         sc.render.filepath=str(out/(id+tag+'.png'))

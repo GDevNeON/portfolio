@@ -1,5 +1,5 @@
 """Review boards with unaltered aspect ratios, source comparisons and mesh previews."""
-import json,sys,math
+import json,sys
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 
@@ -17,8 +17,22 @@ def save(board,path):
     board.save(path)
     board.thumbnail((1460,1580))
     board.save(work/(path.stem+'-preview.jpg'),quality=94)
-if ids:
-    heights={id:520 if id in ['A03','A04'] else 208 if id=='A01' else 298 for id in ids}
+if ids==['A01']:
+    rows=[('Tranh gốc',base/'A01-Mira/offline/A01.jpg'),
+          ('Atelier số 3    ·    Bản tạm duyệt',base/'A01/A01.png'),
+          ('Mira    ·    Góc gốc',base/'A01-Mira/A01.png'),
+          ('Mira    ·    Góc lệch',base/'A01-Mira/A01-offset.png'),
+          ('Mira    ·    Hình khối',work/'A01/browser/clay.png')]
+    sheet=Image.new('RGB',(1968,92+540*len(rows)),(24,25,28))
+    draw=ImageDraw.Draw(sheet)
+    draw.text((24,16),'A01     /     '+names['A01'],font=title,fill='#f6e4c4')
+    for i,(label,path) in enumerate(rows):
+        y=72+540*i
+        draw.text((24,y),label,font=font,fill='#f7e7cd')
+        place(sheet,path,24,y+39,1920,476)
+    save(sheet,base/'Mira-A01-A01.png')
+elif ids:
+    heights={id:520 if id in ['A03','A04'] else 298 for id in ids}
     strip=Image.new('RGB',(1920,104+sum(heights.values())+58*len(ids)),(24,25,28))
     draw=ImageDraw.Draw(strip)
     for i,label in enumerate(['Ảnh gốc','Cycles','Góc lệch','Hình khối']):
@@ -36,14 +50,39 @@ if ids:
         y+=heights[id]+19
     save(strip,base/('Mira-'+ids[0]+'-'+ids[-1]+'.png'))
 else:
-    grid=Image.new('RGB',(2432,2150),(21,22,26))
+    # Give each work its natural aspect ratio and align its caption to its edges.
+    files={id:base/(id+'-Mira')/(id+'.png') for id in names}
+    aspect={}
+    for id,path in files.items():
+        with Image.open(path) as im:aspect[id]=im.width/im.height
+    width,gap,label=2384,18,40
+    boxes={}
+    def row(ids,x,y,w,h):
+        right=x+w
+        for id in ids:
+            span=round(h*aspect[id]) if id!=ids[-1] else right-x
+            boxes[id]=(x,y,span,h)
+            x+=span+gap
+    hero=round(width/aspect['A01'])
+    boxes['A01']=(24,84,width,hero)
+    y=84+label+hero+gap
+    vertical=['A02','A03','A04']
+    stack=1/(1/aspect['A05']+1/aspect['A06'])
+    h=round((width-3*gap+stack*(label+gap))/(stack+sum(aspect[k] for k in vertical)))
+    w=round(stack*(h-label-gap))
+    row(vertical,24,y,width-w-gap,h)
+    upper=round(w/aspect['A05'])
+    boxes['A05']=(24+width-w,y,w,upper)
+    boxes['A06']=(24+width-w,y+upper+gap+label,w,h-upper-gap-label)
+    y+=h+label+gap
+    bottom=['A07','A08','A09']
+    h=round((width-2*gap)/sum(aspect[k] for k in bottom))
+    row(bottom,24,y,width,h)
+    grid=Image.new('RGB',(width+48,y+h+label+24),(21,22,26))
     draw=ImageDraw.Draw(grid)
     draw.text((27,19),'Mira-Scene     /     Blender',font=title,fill='#f6e4c4')
     draw.text((2400,28),'PHASE 01      ·      CYCLES',font=font,fill='#dfbe80',anchor='ra')
-    boxes=[(24,90,2384,550),(24,654,418,775),(460,654,508,775),(986,654,418,775),
-           (1422,654,986,375),(1422,1045,986,384),(24,1448,778,660),(816,1448,778,660),(1608,1448,800,660)]
-    for id,(x,y,w,h) in zip(names,boxes):
-        path=base/(id+'-Mira')/(id+'.png')
+    for id,(x,y,w,h) in boxes.items():
         draw.text((x,y),id+'     '+names[id],font=font,fill='#f3e2c5')
-        place(grid,path,x,y+38,w,h-38)
+        place(grid,files[id],x,y+label,w,h)
     save(grid,base/'Mira-Phase01.png')
