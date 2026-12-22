@@ -12,6 +12,8 @@ const app = path.resolve(here, '../..')
 const root = path.resolve(process.argv[2] || path.join(app, '../Worlds-3D'))
 const edition = /^--atelier-a0[1-9]$/.test(process.argv[3]) ? process.argv[3].slice(-3).toUpperCase() : undefined
 const mira = edition && process.argv.includes('--mira')
+const hyWorld = edition && process.argv.includes('--hy-world')
+assert.ok(!(mira && hyWorld), 'Choose one scene edition')
 const title = ({A01:'Thung lũng hoàng kim',A02:'Hang pha lê muối',A03:'Gió trên vực',A04:'Bờ biển',
   A05:'Khách qua thung lũng',A06:'Người bảo hộ',A07:'Thành phố trên mây',A08:'Quỹ đạo pha lê',A09:'Thành cổ giữa trời'})[edition]
 const out = path.join(root, 'offline')
@@ -49,7 +51,7 @@ await build({
 let template = await readFile(path.join(here,'index.html'), 'utf8')
 if (edition) {
   template = template.replace('<html lang="vi">','<html lang="vi" data-atelier="'+edition+'">')
-    .replace(/Không gian 3D/g,(mira ? 'Mira · ' : 'Atelier · ')+title)
+    .replace(/Không gian 3D/g,(mira ? 'Mira · ' : hyWorld ? 'HY-World · ' : 'Atelier · ')+title)
     .replace(/<select [^>]*id="scene">[^]*?<\/select>/, '<span id="scene">'+edition+'</span>')
     .replace('data-angle="side"', 'data-angle="offset"').replace('Góc bên','Góc lệch')
     .replace(/<button data-angle="rear"[^<]+<\/button>/, '')
